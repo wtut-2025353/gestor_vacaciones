@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Comprobantes')}"></head>
+<body data-page="comprobantes">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('comprobantes')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb"><a th:href="@{/dashboard}">Documentos</a> / Comprobantes emitidos</p>
+
+            <div class="page-head">
+                <div>
+                    <h1>Comprobantes emitidos</h1>
+                    <p class="sub">Consulta, reimprime y descarga constancias de vacaciones.</p>
+                </div>
+            </div>
+
+            <form class="card filters" th:action="@{/comprobantes}" method="get">
+                <div class="filters-row">
+                    <div class="field">
+                        <label for="empresa">Empresa</label>
+                        <select class="select" id="empresa" name="empresa">
+                            <option value="TODAS">Todas las empresas</option>
+                            <option th:each="e : ${empresas}" th:value="${e.nombre}" th:text="${e.nombre}"
+                                    th:selected="${empresaFiltro == e.nombre}">Empresa Central</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="q">Buscar colaborador</label>
+                        <div class="input-icon">
+                            <svg fill="none"><use href="#i-search"/></svg>
+                            <input class="input" id="q" name="q" type="search" th:value="${q}"
+                                   placeholder="Nombre o código">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="departamento">Departamento</label>
+                        <select class="select" id="departamento" name="departamento">
+                            <option value="TODOS">Todos los departamentos</option>
+                            <option th:each="d : ${departamentos}" th:value="${d}" th:text="${d}"
+                                    th:selected="${departamentoFiltro == d}">Recepción</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="estado">Estado de vacaciones</label>
+                        <select class="select" id="estado" name="estado">
+                            <option value="TODOS">Todos los estados</option>
+                            <option th:each="e : ${estados}" th:value="${e.name()}" th:text="${e.etiqueta}"
+                                    th:selected="${estadoFiltro == e.name()}">Próximo(a) a gozar</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filters-row">
+                    <div class="field">
+                        <label for="desde">Emisión desde</label>
+                        <input class="input" id="desde" name="desde" type="date"
+                               th:value="${fmt.iso(desde)}">
+                    </div>
+                    <div class="field">
+                        <label for="hasta">Emisión hasta</label>
+                        <input class="input" id="hasta" name="hasta" type="date"
+                               th:value="${fmt.iso(hasta)}">
+                    </div>
+                    <div class="filters-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <svg fill="none"><use href="#i-filter"/></svg>Aplicar filtros
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-export="pdf"
+                                data-export-name="comprobantes">
+                            <svg fill="none"><use href="#i-download"/></svg>Exportar PDF
+                        </button>
+                        <a class="btn btn-ghost" th:href="@{/comprobantes}">Limpiar</a>
+                    </div>
+                </div>
+            </form>
+
+            <section class="card mt-16">
+                <div class="table-card-head">
+                    <h2>Constancias de vacaciones</h2>
+                    <span class="count" th:text="${pagina.total} + ' documentos en el periodo'">25 documentos en el periodo</span>
+                </div>
+                <p class="aviso-foot" style="padding-top:0">
+                    <span th:text="${fmt.fecha(desde)} + ' – ' + ${fmt.fecha(hasta)}">01/10/2026 – 27/10/2026</span>
+                    · Orden: fecha de emisión, más reciente primero
+                </p>
+
+                <div class="table-wrap">
+                    <table class="table document-table" data-sortable>
+                        <thead>
+                        <tr>
+                            <th data-sort="date">Emisión</th>
+                            <th data-sort="text">Colaborador</th>
+                            <th data-sort="text">Departamento</th>
+                            <th>Correspondientes al periodo</th>
+                            <th data-sort="number">Goce / días</th>
+                            <th data-sort="text">Estado</th>
+                            <th class="actions-cell">Documento</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${pagina.items}">
+                            <td th:text="${fmt.fecha(c.emision)}">27/10/2026</td>
+                            <td>
+                                <div class="cell-person">
+                                    <span>
+                                        <strong th:text="${c.empleado}">Ana Sofía Ramírez</strong>
+                                        <small th:text="${c.codigo}">EMP-024</small>
+                                    </span>
+                                </div>
+                            </td>
+                            <td th:text="${c.departamento}">Recepción</td>
+                            <td th:text="${c.periodoOrigen}">2024–2025</td>
+                            <td>
+                                <span class="doc-range" th:text="${fmt.fecha(c.goceInicio)} + ' – ' + ${fmt.fecha(c.goceFin)}">02/11/2026 – 08/11/2026</span>
+                                <span class="doc-days" th:text="${fmt.dias(c.dias)} + ' días'">7 días</span>
+                            </td>
+                            <td>
+                                <span class="status"
+                                      th:classappend="${c.estado.name() == 'ANULADO' ? 'status-error' : (c.estado.name() == 'EN_CURSO' ? 'status-warn' : (c.estado.name() == 'PROXIMO' ? 'status-wine' : 'status-green'))}"
+                                      th:text="${c.estado.etiqueta}">Próximo(a) a gozar</span>
+                            </td>
+                            <td class="actions-cell">
+                                <a class="doc-link" th:if="${c.estado.name() != 'ANULADO'}"
+                                   th:href="@{/comprobantes/{id}(id=${c.id})}">Reimprimir →</a>
+                                <a class="doc-link" th:if="${c.estado.name() == 'ANULADO'}"
+                                   th:href="@{/comprobantes/{id}/anulada(id=${c.id})}">PDF →</a>
+                                <a class="doc-link" th:if="${c.estado.name() != 'ANULADO'}" style="margin-left:12px"
+                                   th:href="@{/comprobantes/{id}(id=${c.id})}">PDF →</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(pagina.items)}">
+                            <td colspan="7" class="empty-state">
+                                <svg fill="none"><use href="#i-info"/></svg>
+                                No hay comprobantes con los filtros seleccionados.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-foot">
+                    <span>Mostrando <span th:text="${pagina.desde}">1</span>–<span th:text="${pagina.hasta}">7</span>
+                        de <span th:text="${pagina.total}">25</span> documentos</span>
+                    <div class="pagination">
+                        <a th:classappend="${!pagina.tieneAnterior} ? ' disabled'"
+                           th:href="@{/comprobantes(empresa=${empresaFiltro}, q=${q}, departamento=${departamentoFiltro}, desde=${fmt.iso(desde)}, hasta=${fmt.iso(hasta)}, estado=${estadoFiltro}, page=${pagina.page - 1})}">Anterior</a>
+                        <span class="current" th:text="${pagina.numeroPagina}">1</span>
+                        <a th:classappend="${!pagina.tieneSiguiente} ? ' disabled'"
+                           th:href="@{/comprobantes(empresa=${empresaFiltro}, q=${q}, departamento=${departamentoFiltro}, desde=${fmt.iso(desde)}, hasta=${fmt.iso(hasta)}, estado=${estadoFiltro}, page=${pagina.page + 1})}">Siguiente →</a>
+                    </div>
+                </div>
+            </section>
+
+            <div class="alert alert-info mt-16">
+                <svg fill="none"><use href="#i-info"/></svg>
+                <div>
+                    <strong>Cada comprobante conserva el detalle histórico</strong>
+                    <p>El periodo de origen, los días gozados y el saldo del momento no cambian aunque después se
+                        modifiquen las reglas o se anule el registro. Los comprobantes anulados se conservan para
+                        auditoría.</p>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>
