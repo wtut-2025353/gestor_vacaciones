@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ficha de empleado')}"></head>
+<body data-page="ficha">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('empleados')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb">
+                <a th:href="@{/empleados}">Empleados</a> /
+                <span th:text="${#strings.toUpperCase(emp.nombre)}">ANA SOFÍA RAMÍREZ</span>
+            </p>
+
+            <div class="page-head">
+                <div>
+                    <h1>
+                        <span th:text="${emp.nombre}">Ana Sofía Ramírez</span>
+                        <span th:if="${esBaja}" th:text="' · ' + ${emp.estado.etiqueta}"> · Dado de baja</span>
+                    </h1>
+                    <p class="sub">
+                        <span th:text="${emp.codigo}">EMP-024</span> ·
+                        <span th:text="${emp.puesto}">Recepcionista</span> ·
+                        <span th:text="${emp.departamento}">Recepción</span> ·
+                        Ingreso: <span th:text="${fmt.fecha(emp.ingreso)}">15/03/2024</span> ·
+                        <span th:if="${!esBaja}" th:text="'Estado: ' + ${emp.estado.etiqueta}">Estado: Activo</span>
+                        <span th:if="${esBaja and vistaBaja}">Vista de baja de referencia</span>
+                        <span th:if="${esBaja and !vistaBaja}" th:text="'Estado: ' + ${emp.estado.etiqueta}">Estado: Dado de baja</span>
+                    </p>
+                    <div class="badge-line">
+                        <span class="status status-green" th:if="${!esBaja and !avisoTresAnios}">Colaboradora activa</span>
+                        <span class="status status-green" th:if="${!esBaja and avisoTresAnios}">Colaboradora activa</span>
+                        <span class="status status-error" th:if="${esBaja}">Solo consulta · banco congelado</span>
+                    </div>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-secondary" th:href="@{/empleados}">
+                        <svg fill="none"><use href="#i-arrow-left"/></svg>Volver al buscador
+                    </a>
+                    <button type="button" class="btn btn-secondary" data-export="pdf" data-export-name="ficha-empleado">
+                        <svg fill="none"><use href="#i-download"/></svg>Exportar PDF
+                    </button>
+                </div>
+            </div>
+
+            <div class="ficha-grid">
+                <!-- ================= columna izquierda ================= -->
+                <div class="ficha-col">
+                    <section class="card info-card">
+                        <h2>Datos de la colaboradora</h2>
+                        <dl class="data-list">
+                            <div><dt>Correo (opcional)</dt><dd th:text="${emp.correo}">ana.ramirez@dhic.com</dd></div>
+                            <div><dt>Teléfono</dt><dd th:text="${emp.telefono}">+502 5897-8258</dd></div>
+                            <div><dt>Departamento</dt><dd th:text="${emp.departamento}">Recepción</dd></div>
+                            <div><dt>Puesto</dt><dd th:text="${emp.puesto}">Recepcionista</dd></div>
+                            <div><dt>Fecha de ingreso</dt><dd th:text="${fmt.fecha(emp.ingreso)}">15/03/2024</dd></div>
+                            <div><dt>Empresa</dt><dd th:text="${emp.empresa}">Empresa Central</dd></div>
+                        </dl>
+                    </section>
+
+                    <section class="card info-card">
+                        <h2 th:text="${esBaja ? 'Periodo de origen' : 'Periodo no cerrado'}">Periodo no cerrado</h2>
+                        <p class="big-period" th:text="${periodoNoCerrado}">2024–2025</p>
+                        <div class="period-block" th:if="${!esBaja and periodoFuturo != null}">
+                            <span class="label">Próximo aniversario</span>
+                            <strong>
+                                <span th:text="${fmt.fecha(periodoFuturo.acreditacion)}">15/03/2027</span> ·
+                                +<span th:text="${periodoFuturo.otorgados}">15</span> días ·
+                                Periodo <span th:text="${periodoFuturo.etiqueta}">2026–2027</span>
+                            </strong>
+                        </div>
+                        <div class="period-block" th:if="${esBaja}">
+                            <span class="label">Próximo aniversario</span>
+                            <strong>Sin nuevas acreditaciones</strong>
+                        </div>
+                        <p class="period-block fine">Acreditación por aniversario de ingreso, no por año calendario.
+                            Año laboral: 364 días; 365 en bisiesto. En estado Activo, el banco sigue acumulando y
+                            consumiendo días.</p>
+                    </section>
+
+                    <section class="card info-card">
+                        <h2>Regla individual</h2>
+                        <p class="rule-formula">
+                            Fórmula: min(base + incremento × max(0, aniversario − N + 1), tope). N es el aniversario
+                            desde el cual empieza el incremento.
+                        </p>
+                        <form class="rule-form" id="reglaForm">
+                            <div class="field">
+                                <label for="base">Días base</label>
+                                <input class="input" id="base" type="number" min="0" th:value="${emp.reglaBase}"
+                                       th:readonly="${esBaja}">
+                            </div>
+                            <div class="field">
+                                <label for="incremento">Incremento anual</label>
+                                <input class="input" id="incremento" type="number" min="0" th:value="${emp.reglaIncremento}"
+                                       th:readonly="${esBaja}">
+                                <span class="hint" th:unless="${esBaja}">Permite 0 para mantener base fija.</span>
+                            </div>
+                            <div class="field">
+                                <label for="tope">Tope máximo de días</label>
+                                <input class="input" id="tope" type="number" min="0" th:value="${emp.reglaTope}"
+                                       th:readonly="${esBaja}">
+                            </div>
+                            <div class="field">
+                                <label for="desde">Aplicar incremento desde el aniversario No.</label>
+                                <input class="input" id="desde" type="number" min="1" th:value="${emp.reglaDesdeAniversario}"
+                                       th:readonly="${esBaja}">
+                            </div>
+                            <button type="submit" class="btn btn-secondary" th:unless="${esBaja}">Guardar cambios</button>
+                            <p class="hint" th:if="${esBaja}">Solo lectura. Los periodos acreditados se conservan sin
+                                recálculo. No se generan nuevas acreditaciones durante la baja.</p>
+                        </form>
+                    </section>
+                </div>
+
+                <!-- ================= columna derecha ================= -->
+                <div class="ficha-col">
+                    <div class="summary-cards">
+                        <article class="summary-card is-wine">
+                            <span class="label" th:text="${esBaja ? 'Total acumulados' : 'Total acumulados'}">Total acumulados</span>
+                            <p class="value">
+                                <span th:text="${fmt.dias(saldo.acumuladoTotal)}">17</span> días
+                            </p>
+                            <p class="foot" th:if="${!esBaja}">
+                                <span th:text="${fmt.dias(periodosAcreditados > 1 ? (saldo.acumuladoTotal - 15) : saldo.acumuladoTotal)}">2</span>
+                                de <span th:text="${periodoNoCerrado}">2024–2025</span> +
+                                <span th:text="${periodosAcreditados > 1 ? '15' : saldo.otorgados}">15</span> de
+                                <span th:text="${periodoFuturo != null ? '2025–2026' : periodoNoCerrado}">2025–2026</span>
+                            </p>
+                            <p class="foot" th:if="${esBaja}">Banco congelado</p>
+                        </article>
+                        <article class="summary-card">
+                            <span class="label">Días disponibles del periodo no cerrado</span>
+                            <p class="value"><span th:text="${fmt.dias(saldo.disponiblePeriodoNoCerrado)}">2</span> días</p>
+                            <p class="foot">
+                                <span th:text="${periodoNoCerrado}"></span>
+                                <span th:text="${esBaja ? ' · saldo congelado' : ' aún no cerrado.'}"></span>
+                            </p>
+                        </article>
+                    </div>
+
+                    <!-- ---------- registrar vacaciones (activo) ---------- -->
+                    <section class="card" th:if="${!esBaja}">
+                        <div class="section-card-head">
+                            <h2>Registrar vacaciones</h2>
+                            <span class="meta">Los campos * son obligatorios</span>
+                        </div>
+                        <div class="section-card-body">
+                            <form id="registrarForm" data-validate>
+                                <div class="registrar-grid">
+                                    <div class="field">
+                                        <label for="inicio">Fecha de inicio *</label>
+                                        <input class="input" id="inicio" name="inicio" type="date" required
+                                               th:value="${inicioSugerido}">
+                                    </div>
+                                    <div class="field">
+                                        <label for="fin">Fecha de fin *</label>
+                                        <input class="input" id="fin" name="fin" type="date" required
+                                               th:value="${finSugerido}">
+                                    </div>
+                                    <div class="field">
+                                        <label for="dias">Días a descontar *</label>
+                                        <input class="input" id="dias" name="dias" type="number" step="0.5" min="0.5" required
+                                               th:value="${diasSugeridos}">
+                                    </div>
+                                    <div class="field">
+                                        <label for="regreso">Fecha de regreso</label>
+                                        <input class="input" id="regreso" name="regreso" type="date" readonly
+                                               th:value="${regresoSugerido}">
+                                    </div>
+                                </div>
+                                <p class="hint-stack">
+                                    <span id="diasHint" th:text="${diasSugeridos} + ' días sugeridos automáticamente · rango inclusive · editable.'">7 días sugeridos automáticamente</span><br>
+                                    Sugerido según fechas. Ajusta si aplica feriado u otra excepción.
+                                </p>
+
+                                <div class="alert alert-warn mt-12" id="overlapAlert">
+                                    <svg fill="none"><use href="#i-alert-circle"/></svg>
+                                    <div>
+                                        <strong>
+                                            El <span id="overlapPct">40</span>% de
+                                            <span th:text="${emp.departamento}">Recepción</span> ya tiene vacaciones en fechas similares
+                                        </strong>
+                                        <p><span th:text="${deptoCoinciden}">2</span> de <span th:text="${deptoActivos}">5</span>
+                                            personas activas del departamento tienen fechas superpuestas. Umbral configurado:
+                                            <span th:text="${umbral}">30</span> %.</p>
+                                        <p>Aviso informativo: puedes continuar con el registro de la solicitud.</p>
+                                    </div>
+                                </div>
+
+                                <div class="alert alert-success mt-12" id="validAlert">
+                                    <svg fill="none"><use href="#i-check-circle"/></svg>
+                                    <div>
+                                        <strong>Fechas y saldo válidos</strong>
+                                        <p id="validText">La fecha final es posterior al inicio y los días no superan el
+                                            disponible.</p>
+                                    </div>
+                                </div>
+
+                                <div class="alert alert-error mt-12 hidden" id="excedeAlert">
+                                    <svg fill="none"><use href="#i-alert-triangle"/></svg>
+                                    <div>
+                                        <strong id="excedeTitle">La solicitud excede el saldo disponible</strong>
+                                        <p id="excedeText">Puedes continuar. Antes de registrar se pedirá confirmación del
+                                            saldo negativo.</p>
+                                    </div>
+                                </div>
+
+                                <div class="field mt-16">
+                                    <label for="notas">Notas</label>
+                                    <input class="input" id="notas" name="notas" type="text"
+                                           placeholder="Notas opcionales del registro">
+                                </div>
+
+                                <div class="fifo-box">
+                                    <h3>Distribución FIFO <span th:if="${esBaja}"></span></h3>
+                                    <p class="fifo-lead">Primero se consume el saldo del periodo más antiguo.</p>
+                                    <table class="fifo-table" id="fifoTable">
+                                        <thead>
+                                        <tr>
+                                            <th>Periodo de origen · acreditación</th>
+                                            <th>Días acreditados</th>
+                                            <th>Días gozados</th>
+                                            <th>Pendientes a gozar</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr th:each="p : ${periodos}" th:if="${!p.futuro}"
+                                            th:attr="data-pendiente=${p.pendientes},data-etiqueta=${p.etiqueta}">
+                                            <td>
+                                                <span th:text="${p.etiqueta}">2024–2025</span> ·
+                                                <span class="muted" th:text="${fmt.fecha(p.acreditacion)}">15/03/2025</span>
+                                            </td>
+                                            <td class="num" th:text="${fmt.dias(p.otorgados)}">15</td>
+                                            <td class="num" th:text="${fmt.dias(p.utilizados)}">13</td>
+                                            <td class="num" data-pendiente-cell th:text="${fmt.dias(p.pendientes)}">2</td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                    <div class="fifo-total">
+                                        <span id="fifoTotal">Total: 2 + 15 = 17 días</span>
+                                        <span><span id="fifoDisponible" th:text="${fmt.dias(saldo.acumuladoTotal)}">17</span> días disponibles</span>
+                                    </div>
+                                    <p class="fifo-note">El saldo no utilizado se acumula sin límite ni reinicio. Los
+                                        periodos ya acreditados no se recalculan.</p>
+                                </div>
+
+                                <div class="form-actions">
+                                    <a class="btn btn-secondary left" th:href="@{/empleados/{id}(id=${emp.id})}">Cancelar</a>
+                                    <button type="submit" class="btn btn-primary" id="btnRegistrar">
+                                        <svg fill="none"><use href="#i-file-check"/></svg>Registrar y crear comprobante
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <!-- ---------- consulta en baja ---------- -->
+                    <section class="card" th:if="${esBaja}">
+                        <div class="section-card-head">
+                            <h2>Consulta de vacaciones</h2>
+                            <span class="status status-gray">Solo lectura</span>
+                        </div>
+                        <div class="section-card-body">
+                            <div class="alert alert-info">
+                                <svg fill="none"><use href="#i-lock"/></svg>
+                                <div>
+                                    <strong>Saldo congelado</strong>
+                                    <p>No se pueden registrar nuevas vacaciones, acreditar días ni generar comprobantes.
+                                        El historial y el FIFO siguen disponibles para consulta.</p>
+                                </div>
+                            </div>
+                            <div class="fifo-box">
+                                <h3>Distribución FIFO</h3>
+                                <p class="fifo-lead">Primero se consume el saldo del periodo más antiguo.</p>
+                                <table class="fifo-table">
+                                    <thead>
+                                    <tr>
+                                        <th>Periodo de origen · acreditación</th>
+                                        <th>Días acreditados</th>
+                                        <th>Días gozados</th>
+                                        <th>Pendientes a gozar</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="p : ${periodos}" th:if="${!p.futuro}">
+                                        <td><span th:text="${p.etiqueta}">2024–2025</span> · <span class="muted" th:text="${fmt.fecha(p.acreditacion)}">15/03/2025</span></td>
+                                        <td class="num" th:text="${fmt.dias(p.otorgados)}">15</td>
+                                        <td class="num" th:text="${fmt.dias(p.utilizados)}">13</td>
+                                        <td class="num" th:text="${fmt.dias(p.pendientes)}">2</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                                <div class="fifo-total">
+                                    <span th:text="'Total: ' + ${fmt.dias(saldo.otorgados)} + ' días'">Total</span>
+                                    <span><span th:text="${fmt.dias(saldo.acumuladoTotal)}">17</span> días congelados en total</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ---------- aviso 3+ años ---------- -->
+                    <section class="card" th:if="${avisoTresAnios}">
+                        <div class="section-card-head">
+                            <h2>Aviso individual por antigüedad del saldo</h2>
+                            <span class="status status-warn">Colaboradora activa</span>
+                        </div>
+                        <div class="section-card-body">
+                            <div class="alert alert-warn">
+                                <svg fill="none"><use href="#i-alert-circle"/></svg>
+                                <div>
+                                    <strong th:text="${emp.nombre} + ' tiene 3 años acumulados sin usar'">Estela Choc tiene 3 años acumulados sin usar</strong>
+                                    <p>Hay saldo acreditado pendiente desde hace 3 años. Coordina el descanso y revisa el
+                                        detalle por periodo antes de registrar nuevas vacaciones.</p>
+                                    <p>Aviso informativo · no modifica ni limita el banco de días.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ---------- últimas vacaciones ---------- -->
+                    <section class="card">
+                        <div class="section-card-head">
+                            <h2>Últimas 3 vacaciones registradas</h2>
+                            <span class="meta" th:text="${#lists.size(anulaciones) > 0 ? fmt.dias(saldo.utilizados) + ' días utilizados' : ''}">13 días utilizados</span>
+                        </div>
+                        <div class="table-wrap mt-12">
+                            <table class="table record-table" data-sortable>
+                                <thead>
+                                <tr>
+                                    <th data-sort="date">Inicio / fin</th>
+                                    <th data-sort="number">Días</th>
+                                    <th>Periodo de origen</th>
+                                    <th>Documento</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="r, it : ${registros}" th:if="${it.index < 3}"
+                                    th:classappend="${r.anulado} ? ' record-row anulado'">
+                                    <td>
+                                        <span th:text="${fmt.fecha(r.inicio)} + ' – ' + ${fmt.fecha(r.fin)}">02/11/2026 – 08/11/2026</span>
+                                        <span th:if="${r.anulado}"> ANULADO</span>
+                                    </td>
+                                    <td class="num" th:text="${fmt.dias(r.dias)}">7</td>
+                                    <td th:text="${r.periodoOrigen}">2024–2025</td>
+                                    <td>
+                                        <span th:if="${!r.anulado}">
+                                            <a class="doc-link" th:href="@{/comprobantes/1}">Reimprimir</a>
+                                            <button type="button" class="doc-link" data-open-modal="modalAnular" style="margin-left:10px">Anular</button>
+                                        </span>
+                                        <span th:if="${r.anulado}" class="strong">ANULADO</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="anulado-detail" th:if="${!#lists.isEmpty(anulaciones)}" th:with="a=${anulaciones[0]}">
+                            <dl>
+                                <dt>Motivo</dt><dd th:text="${a.motivoAnulacion}">Registro duplicado</dd>
+                                <dt>Usuario</dt><dd th:text="${a.anuladoPor}">Lucía Mendoza</dd>
+                                <dt>Fecha</dt><dd th:text="${fmt.fecha(a.fechaAnulacion)}">27/10/2026</dd>
+                                <dt>Comprobante</dt>
+                                <dd th:text="'ANULADO · ' + ${fmt.dias(a.dias)} + ' días devueltos a ' + ${a.periodoOrigen}">ANULADO</dd>
+                            </dl>
+                        </div>
+                    </section>
+
+                    <!-- ---------- acumulado ---------- -->
+                    <section class="card collapsible">
+                        <svg class="chev" width="14" height="14" fill="none" style="width:14px;height:14px"><use href="#i-chevron-right"/></svg>
+                        <div class="grow">
+                            <h2>Acumulado histórico</h2>
+                            <p>
+                                <span th:text="${periodosAcreditados}">2</span> periodos acreditados ·
+                                <span th:text="${fmt.dias(saldo.otorgados)}">30</span> días otorgados ·
+                                <span th:text="${fmt.dias(saldo.utilizados)}">13</span> utilizados ·
+                                <span th:text="${fmt.dias(saldo.acumuladoTotal)}">17</span> acumulados ·
+                                Periodo vigente: <span th:text="${periodoFuturo != null ? periodoFuturo.etiqueta : periodoNoCerrado}">2026–2027</span>
+                            </p>
+                        </div>
+                        <div class="actions">
+                            <a class="btn btn-secondary btn-sm" th:href="@{/empleados/{id}/acumulado(id=${emp.id})}">
+                                <svg fill="none"><use href="#i-arrow-up-right"/></svg>Ver detalle histórico
+                            </a>
+                            <button type="button" class="btn btn-secondary btn-sm" data-open-modal="modalBaja" th:unless="${esBaja}">Dar de baja</button>
+                            <a class="btn btn-secondary btn-sm" th:href="@{/empleados/{id}/eliminar(id=${emp.id})}" th:if="${esBaja}">Eliminar</a>
+                        </div>
+                    </section>
+
+                    <!-- ---------- historial de cambios ---------- -->
+                    <section class="card">
+                        <div class="section-card-head">
+                            <h2>Historial de cambios de regla</h2>
+                            <span class="meta wine-text">Sin cambios registrados</span>
+                        </div>
+                        <p class="card-sub" style="padding:0 22px">Quién cambió qué valor, cuándo y el valor anterior.</p>
+                        <div class="table-wrap mt-12">
+                            <table class="table" style="font-size:10px">
+                                <thead>
+                                <tr>
+                                    <th>Usuario</th>
+                                    <th>Fecha / hora</th>
+                                    <th>Campo</th>
+                                    <th>Anterior</th>
+                                    <th>Nuevo</th>
+                                    <th>Vigencia</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${#lists.isEmpty(cambios)}">
+                                    <td colspan="6" class="empty-state">
+                                        <svg fill="none"><use href="#i-info"/></svg>Sin cambios registrados
+                                    </td>
+                                </tr>
+                                <tr th:each="c : ${cambios}">
+                                    <td th:text="${c.usuario}"></td>
+                                    <td th:text="${fmt.hora(c.fechaHora)}"></td>
+                                    <td th:text="${c.campo}"></td>
+                                    <td th:text="${c.anterior}"></td>
+                                    <td th:text="${c.nuevo}"></td>
+                                    <td th:text="${c.vigencia}"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- ---------- dar de baja ---------- -->
+                    <section class="card" th:unless="${esBaja}">
+                        <div class="section-card-head">
+                            <h2>Dar de baja</h2>
+                            <span class="status status-green">Estado Activo</span>
+                        </div>
+                        <div class="section-card-body">
+                            <p class="card-sub" style="padding:0">Estado "Dado de baja" por renuncia o despido. Congela el
+                                banco de días, retira al empleado de listas activas y conserva el historial para consulta.</p>
+                            <div class="alert alert-error mt-16">
+                                <svg fill="none"><use href="#i-alert-circle"/></svg>
+                                <div>
+                                    <strong>Cambio de estado</strong>
+                                    <p>Al dar de baja, el banco de días se congela y el empleado sale de las listas activas.
+                                        No se acreditarán nuevos días ni se podrán registrar nuevos descuentos. El historial
+                                        de vacaciones, comprobantes y cambios de regla quedan disponibles para consulta.</p>
+                                </div>
+                            </div>
+                            <form class="mt-16" id="bajaForm" data-validate>
+                                <div class="field">
+                                    <label for="motivoBaja">Motivo</label>
+                                    <input class="input" id="motivoBaja" type="text" value="Renuncia / despido" readonly>
+                                </div>
+                                <div class="field mt-12">
+                                    <label for="fechaBaja">Fecha de baja</label>
+                                    <input class="input" id="fechaBaja" type="date">
+                                </div>
+                                <div class="field mt-12">
+                                    <label for="notasBaja">Notas</label>
+                                    <input class="input" id="notasBaja" type="text" placeholder="Notas opcionales sobre la baja">
+                                </div>
+                                <div class="alert alert-success mt-16">
+                                    <svg fill="none"><use href="#i-info"/></svg>
+                                    <div>
+                                        <strong>Confirmación</strong>
+                                        <p>Si la baja ocurre a mitad de periodo, se acreditan días proporcionales por regla
+                                            de 3 simple: días del periodo × días trabajados ÷ días del periodo laboral. Al
+                                            confirmar, se congela el banco resultante y el historial queda solo para consulta.</p>
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="reset" class="btn btn-secondary left">Cancelar</button>
+                                    <button type="submit" class="btn btn-danger">Confirmar baja</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <!-- ---------- reactivar / eliminar (baja) ---------- -->
+                    <section class="card" th:if="${esBaja}">
+                        <div class="section-card-head">
+                            <h2>Reactivar colaborador</h2>
+                            <span class="meta">Banco se reinicia desde cero · historial anterior solo consulta</span>
+                        </div>
+                        <div class="section-card-body">
+                            <form id="reactivarForm">
+                                <div class="field">
+                                    <label for="nuevoIngreso">Fecha de ingreso</label>
+                                    <input class="input" id="nuevoIngreso" type="date">
+                                    <span class="hint">Esta será la nueva fecha de ingreso para iniciar la acumulación desde cero.</span>
+                                </div>
+                                <p class="hint mt-8">Solo puede existir un registro Activo por persona. Si ya existe otro
+                                    Activo, no se permite confirmar la reactivación.</p>
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-primary">Reactivar colaborador</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <section class="card" th:if="${esBaja}">
+                        <div class="section-card-head">
+                            <h2>Eliminación permanente</h2>
+                            <span class="status status-error">Irreversible</span>
+                        </div>
+                        <div class="section-card-body">
+                            <div class="alert alert-error">
+                                <svg fill="none"><use href="#i-alert-triangle"/></svg>
+                                <div>
+                                    <strong>Esta acción es irreversible.</strong>
+                                    <p>Se eliminarán la ficha, el historial completo, los comprobantes y las reglas, incluso
+                                        de la base de datos.</p>
+                                    <p>Disponible solo para empleados con estado Inactivo. Requiere doble confirmación.</p>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <a class="btn btn-danger" th:href="@{/empleados/{id}/eliminar(id=${emp.id})}">Eliminar permanentemente</a>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<!-- ================= modal: anular ================= -->
+<div class="overlay" id="modalAnular" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal" th:replace="~{fragments/modales :: anular(${emp}, ${#lists.isEmpty(anulaciones) ? null : anulaciones[0]}, false, true)}"></div>
+</div>
+
+<!-- ================= modal: dar de baja ================= -->
+<div class="overlay" id="modalBaja" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal">
+        <div class="modal-head">
+            <p class="modal-kicker">Cambio de estado</p>
+            <h2>Dar de baja</h2>
+            <p>Estado "Dado de baja" por renuncia o despido. Congela el banco de días y conserva el historial.</p>
+            <button type="button" class="modal-close" data-close-modal aria-label="Cerrar">
+                <svg fill="none"><use href="#i-x"/></svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="subject-block">
+                <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
+                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span> · Estado: Activo</p>
+            </div>
+            <div class="alert alert-error">
+                <svg fill="none"><use href="#i-alert-circle"/></svg>
+                <div>
+                    <strong>Al confirmar se congela el banco</strong>
+                    <p>No se acreditarán nuevos días ni se podrán registrar nuevos descuentos. El historial y los
+                        comprobantes quedan disponibles para consulta.</p>
+                </div>
+            </div>
+            <div class="field">
+                <label for="bajaMotivoModal">Motivo</label>
+                <input class="input" id="bajaMotivoModal" type="text" value="Renuncia / despido" readonly>
+            </div>
+            <div class="field">
+                <label for="bajaFechaModal">Fecha de baja</label>
+                <input class="input" id="bajaFechaModal" type="date">
+            </div>
+            <p class="small-note">Si la baja ocurre a mitad de periodo, se acreditan días proporcionales por regla de
+                3 simple. Al confirmar, se congela el banco resultante.</p>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+            <button type="button" class="btn btn-danger" id="confirmarBajaModal">Confirmar baja</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= modal: saldo negativo ================= -->
+<div class="overlay" id="modalSaldo" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal">
+        <div class="modal-head">
+            <p class="modal-kicker">Confirmación</p>
+            <h2>Confirmar saldo negativo</h2>
+            <p>Esto dejará un saldo de <span id="modalSaldoValor" class="wine-text strong">-7</span> días para
+                <span th:text="${emp.nombre}">Ana Sofía Ramírez</span>. ¿Confirmas el registro?</p>
+            <button type="button" class="modal-close" data-close-modal aria-label="Cerrar">
+                <svg fill="none"><use href="#i-x"/></svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="subject-block">
+                <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
+                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span></p>
+                <div class="days">
+                    <span id="modalSaldoRango">01/12/2026 – 24/12/2026</span>
+                    <b id="modalSaldoDias">24 días</b>
+                </div>
+            </div>
+            <p class="body-text">Se consumirán los días disponibles y se abrirá anticipadamente el siguiente periodo
+                con <b>Otorgados: 0</b>.</p>
+            <div class="alert alert-error">
+                <svg fill="none"><use href="#i-alert-triangle"/></svg>
+                <div>
+                    <strong>Saldo disponible al confirmar: <span id="modalSaldoDisponible">-7</span> días</strong>
+                    <p>No hay límite de saldo negativo. Al llegar el aniversario real, se compensará automáticamente con
+                        los nuevos días acreditados.</p>
+                </div>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+            <button type="button" class="btn btn-primary" id="confirmarSaldoNegativo">Confirmar registro</button>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:src="@{/js/ficha.js}" defer></script>
+</body>
+</html>

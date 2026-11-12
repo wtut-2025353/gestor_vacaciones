@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Página general')}"></head>
+
+<body data-page="dashboard">
+    <div th:replace="~{fragments/layout :: sprite}"></div>
+
+    <div class="app">
+        <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+        <main>
+            <header th:replace="~{fragments/layout :: topbar}"></header>
+
+            <div class="page">
+                <p class="breadcrumb">Vista general / <span th:text="${fmt.fecha(fechaHoy)}">27/10/2026</span></p>
+
+                <div class="page-head">
+                    <div>
+                        <h1>Cada ausencia, bajo control</h1>
+                        <p class="sub">Buenos días, Lucía. Este es el panorama de vacaciones de tu equipo.</p>
+                    </div>
+                </div>
+
+                <div class="stat-grid">
+                    <article class="stat">
+                        <span class="stat-label">Plantilla activa</span>
+                        <span class="stat-value" th:text="${d.plantillaActiva}">128</span>
+                        <span class="stat-foot" th:text="'En ' + ${d.empresas} + ' empresas'">En 8 empresas</span>
+                    </article>
+                    <article class="stat">
+                        <span class="stat-label">De vacaciones hoy</span>
+                        <span class="stat-value" th:text="${#numbers.formatInteger(d.deVacacionesHoy, 2)}">06</span>
+                        <span class="stat-foot">
+                            <span th:text="${fmt.fecha(d.deVacacionesFecha)}">27/10/2026</span> ·
+                            <a th:href="@{/comprobantes}">Ver colaboradores →</a>
+                        </span>
+                    </article>
+                    <article class="stat">
+                        <span class="stat-label">Vacaciones esta semana</span>
+                        <span class="stat-value" th:text="${#numbers.formatInteger(d.vacacionesSemana, 2)}">09</span>
+                        <span class="stat-foot">
+                            Del <span th:text="${fmt.fecha(d.semanaDesde)}">26/10/2026</span> al
+                            <span th:text="${fmt.fecha(d.semanaHasta)}">01/11/2026</span><br>Lunes a domingos
+                        </span>
+                    </article>
+                    <article class="stat">
+                        <span class="stat-label">Personas a regresar esta semana</span>
+                        <span class="stat-value" th:text="${#numbers.formatInteger(d.personasRegresan, 2)}">04</span>
+                        <span class="stat-foot">Próximo regreso: <span
+                                th:text="${fmt.fecha(d.proximoRegreso)}">28/10/2026</span></span>
+                    </article>
+                </div>
+
+                <section class="card negative-banner">
+                    <div class="grow">
+                        <strong th:text="${d.saldosNegativos} + ' empleado con saldo negativo'">1 empleado con saldo
+                            negativo</strong>
+                        <p>Solo notificación: no bloquea nuevas solicitudes.</p>
+                    </div>
+                    <a class="link-arrow" th:href="@{/empleados(ejemplo='negativo')}">Ver personas con saldo negativo
+                        <svg fill="none">
+                            <use href="#i-arrow-right" />
+                        </svg></a>
+                </section>
+
+                <section class="card aviso-card">
+                    <div class="card-pad">
+                        <p class="section-label">Acumulado sin usar 3+ años</p>
+                        <p class="card-sub">Personas con saldo acreditado pendiente desde hace 3 años o más.</p>
+                    </div>
+                    <div class="aviso-inner">
+                        <strong
+                            th:text="${d.avisoAcumuladoNombre} + ' tiene ' + ${d.avisoAcumuladoAnios} + ' años acumulados sin usar'">Estela
+                            Choc tiene 3 años acumulados sin usar</strong>
+                        <p>Revisar los periodos pendientes y coordinar el descanso con la colaboradora.</p>
+                        <a th:href="@{/empleados/9}">Ver ficha de Estela Choc →</a>
+                    </div>
+                    <p class="aviso-foot">Ejemplo de aviso por antigüedad · solo se incluyen personas que cumplen la
+                        condición.</p>
+                </section>
+
+                <div class="dashboard-split">
+                    <section class="card">
+                        <div class="section-card-head">
+                            <h2>Solicitudes recientes</h2>
+                            <a class="link-arrow" th:href="@{/comprobantes}">Ver todas →</a>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Colaborador</th>
+                                        <th>Vacaciones</th>
+                                        <th>Días</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="s : ${d.solicitudes}">
+                                        <td>
+                                            <div class="cell-person">
+                                                <span>
+                                                    <strong th:text="${s.empleado}">Ana Sofía Ramírez</strong>
+                                                    <small th:text="${s.codigo}">EMP-024</small>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td th:text="${s.rango}">02/11/2026 – 08/11/2026</td>
+                                        <td class="num" th:text="${s.dias}">7</td>
+                                        <td><span class="status" th:classappend="'status-' + ${s.estadoClase}"
+                                                th:text="${s.estado}">Próximo(a) a gozar</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="aviso-foot" th:text="'Último registro: ' + ${d.ultimoRegistro}">Último registro</p>
+                    </section>
+
+                    <section class="card">
+                        <div class="section-card-head">
+                            <h2>Próximos regresos</h2>
+                            <span class="status status-wine" th:text="${d.personasRegresan} + ' esta semana'">4 esta
+                                semana</span>
+                        </div>
+                        <div class="return-list mt-12">
+                            <div class="return-item" th:each="r : ${d.proximosRegresos}">
+                                <span class="avatar sm" th:text="${r.iniciales}">EP</span>
+                                <span class="grow">
+                                    <strong th:text="${r.nombre}">Elena Paredes</strong>
+                                    <small>
+                                        <span th:text="${r.departamento}">Recepción</span> ·
+                                        <span th:text="${fmt.fecha(r.fecha)}">28/10/2026</span>
+                                    </small>
+                                </span>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="card mt-16">
+                    <div class="section-card-head">
+                        <h2>Accesos rápidos</h2>
+                    </div>
+                    <div class="quick-grid">
+                        <a class="quick" th:href="@{/empleados}">
+                            <svg fill="none">
+                                <use href="#i-users" />
+                            </svg>
+                            <strong>Buscar empleado <svg width="11" height="11" fill="none"
+                                    style="width:11px;height:11px">
+                                    <use href="#i-arrow-up-right" />
+                                </svg></strong>
+                            <span>Consulta saldos y periodos</span>
+                        </a>
+                        <a class="quick" th:href="@{/comprobantes}">
+                            <svg fill="none">
+                                <use href="#i-file" />
+                            </svg>
+                            <strong>Comprobantes <svg width="11" height="11" fill="none" style="width:11px;height:11px">
+                                    <use href="#i-arrow-up-right" />
+                                </svg></strong>
+                            <span>Consulta y reimprime</span>
+                        </a>
+                        <a class="quick" th:href="@{/empleados/1/acumulado}">
+                            <svg fill="none">
+                                <use href="#i-refresh" />
+                            </svg>
+                            <strong>Acumulado histórico <svg width="11" height="11" fill="none"
+                                    style="width:11px;height:11px">
+                                    <use href="#i-arrow-up-right" />
+                                </svg></strong>
+                            <span>Detalle por colaborador</span>
+                        </a>
+                    </div>
+                </section>
+
+                <section class="card mt-16">
+                    <div class="section-card-head">
+                        <h2>Ajustes generales</h2>
+                    </div>
+                    <form class="settings-form" id="umbralForm">
+                        <div class="field">
+                            <label for="umbral">Umbral de alerta (%)</label>
+                            <input class="input" id="umbral" name="umbral" type="number" min="1" max="100"
+                                th:value="${d.umbralAlerta}">
+                        </div>
+                        <p class="hint">Se muestra un aviso cuando el porcentaje de personas activas del mismo
+                            departamento con
+                            vacaciones superpuestas es mayor al umbral. No impide registrar la solicitud.</p>
+                        <p class="hint">Valor de ejemplo: <span th:text="${d.umbralAlerta} + ' %'">30 %</span>. Con 40 %
+                            de
+                            coincidencia se activa el aviso. Si el porcentaje es igual al umbral, no se activa.</p>
+                        <button type="submit" class="btn btn-primary">Guardar ajustes</button>
+                    </form>
+                </section>
+            </div>
+
+            <footer th:replace="~{fragments/layout :: pie}"></footer>
+        </main>
+    </div>
+
+    <div th:replace="~{fragments/layout :: toasts}"></div>
+    <script th:src="@{/js/dashboard.js}" defer></script>
+</body>
+
+</html>

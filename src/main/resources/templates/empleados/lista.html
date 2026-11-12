@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Empleados')}"></head>
+<body data-page="empleados">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('empleados')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb"><a th:href="@{/dashboard}">Directorio</a> / Empleados</p>
+
+            <div class="page-head">
+                <div>
+                    <h1>El saldo de cada persona</h1>
+                    <p class="sub">Consulta el banco de vacaciones y accede al expediente de cada colaborador.</p>
+                </div>
+            </div>
+
+            <form class="card filters" th:action="@{/empleados}" method="get">
+                <div class="filters-row">
+                    <div class="field">
+                        <label for="q">Nombre del colaborador</label>
+                        <div class="input-icon">
+                            <svg fill="none"><use href="#i-search"/></svg>
+                            <input class="input" id="q" name="q" type="search" th:value="${q}"
+                                   placeholder="Buscar por nombre o apellidos">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="empresa">Empresa</label>
+                        <select class="select" id="empresa" name="empresa">
+                            <option value="TODAS">Todas las empresas</option>
+                            <option th:each="e : ${empresas}" th:value="${e.nombre}" th:text="${e.nombre}"
+                                    th:selected="${empresaFiltro == e.nombre}">Empresa Central</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="departamento">Departamento</label>
+                        <select class="select" id="departamento" name="departamento">
+                            <option value="TODOS">Todos los departamentos</option>
+                            <option th:each="d : ${departamentos}" th:value="${d}" th:text="${d}"
+                                    th:selected="${departamentoFiltro == d}">Recepción</option>
+                        </select>
+                    </div>
+                    <div class="filters-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <svg fill="none"><use href="#i-search"/></svg>Buscar
+                        </button>
+                        <a class="btn btn-secondary" th:href="@{/empleados}">Limpiar</a>
+                    </div>
+                </div>
+                <div class="filters-row">
+                    <div class="field estado-field">
+                        <label>Estado</label>
+                        <div class="estado-toggle-group">
+                            <input type="hidden" id="estadoInput" name="estado" th:value="${estadoFiltro}">
+                            <button type="button" class="estado-btn" data-val="ACTIVO"
+                                    th:classappend="${estadoFiltro == 'ACTIVO' or estadoFiltro == 'TODOS'} ? ' selected'">
+                                <span>Activo</span>
+                                <svg class="chevron" fill="none"><use href="#i-chevron-down"/></svg>
+                            </button>
+                            <button type="button" class="estado-btn" data-val="BAJA"
+                                    th:classappend="${estadoFiltro == 'BAJA'} ? ' selected'">
+                                <span>Dado de baja</span>
+                                <svg class="chevron" fill="none"><use href="#i-chevron-down"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <section class="card mt-16">
+                <div class="table-card-head">
+                    <h2>Plantilla activa</h2>
+                    <span class="count" th:text="${totalActivos} + ' colaboradores'">128 colaboradores</span>
+                </div>
+
+                <div class="alert alert-error directory-note" th:if="${ejemploNegativo}">
+                    <svg fill="none"><use href="#i-alert-circle"/></svg>
+                    <div>
+                        <strong>Estado de ejemplo: saldo negativo</strong>
+                        <p>El banco incluye los periodos acreditados y puede quedar en negativo, sin límite inferior.
+                            Esta vista muestra el estado de un colaborador con saldo negativo.</p>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="table" data-sortable>
+                        <thead>
+                        <tr>
+                            <th data-sort="text">Colaborador / código</th>
+                            <th data-sort="text">Empresa</th>
+                            <th data-sort="text">Departamento</th>
+                            <th data-sort="date">Ingreso</th>
+                            <th data-sort="number">Disponibles del periodo no cerrado</th>
+                            <th data-sort="number">Acumulado total en su historial laboral</th>
+                            <th class="actions-cell">Expediente</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="fila, i : ${filas}">
+                            <td>
+                                <div class="cell-person">
+                                    <span>
+                                        <strong th:text="${fila.empleado.nombre}">Ana Sofía Ramírez</strong>
+                                        <small th:text="${fila.empleado.codigo}">EMP-024</small>
+                                    </span>
+                                </div>
+                            </td>
+                            <td th:text="${fila.empleado.empresa}">Empresa Central</td>
+                            <td th:text="${fila.empleado.departamento}">Recepción</td>
+                            <td th:text="${fmt.fecha(fila.empleado.ingreso)}">15/03/2024</td>
+                            <td class="num">
+                                <span th:if="${ejemploNegativo and fila.empleado.id == 1}" class="error-text strong">-7 días</span>
+                                <span th:unless="${ejemploNegativo and fila.empleado.id == 1}"
+                                      th:text="${fmt.dias(fila.saldo.disponiblePeriodoNoCerrado)} + ' días'">2 días</span>
+                            </td>
+                            <td class="num">
+                                <span th:if="${ejemploNegativo and fila.empleado.id == 1}" class="error-text strong">-7 días</span>
+                                <span th:unless="${ejemploNegativo and fila.empleado.id == 1}"
+                                      th:text="${fmt.dias(fila.saldo.acumuladoTotal)} + ' días'">17 días</span>
+                            </td>
+                            <td class="actions-cell">
+                                <a class="link-arrow" th:href="@{/empleados/{id}(id=${fila.empleado.id})}">Ver ficha →</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(filas)}">
+                            <td colspan="7" class="empty-state">
+                                <svg fill="none"><use href="#i-search"/></svg>
+                                No se encontraron colaboradores con los filtros aplicados.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-info history-note" th:unless="${ejemploNegativo}">
+                    <svg fill="none"><use href="#i-info"/></svg>
+                    <div>
+                        <strong>Acceso al historial de estados</strong>
+                        <p>Al cambiar el filtro a Dado de baja o Inactivo, podrás consultar el historial de empleados
+                            fuera de plantilla activa sin modificar la plantilla actual.</p>
+                    </div>
+                </div>
+
+                <div class="table-foot">
+                    <span>Mostrando <span th:text="${pagina.desde}">1</span>–<span th:text="${pagina.hasta}">8</span>
+                        de <span th:text="${pagina.total}">128</span> colaboradores</span>
+                    <div class="pagination">
+                        <a th:classappend="${!pagina.tieneAnterior} ? ' disabled'"
+                           th:href="@{/empleados(q=${q}, estado=${estadoFiltro}, empresa=${empresaFiltro}, departamento=${departamentoFiltro}, page=${pagina.page - 1})}">Anterior</a>
+                        <span class="current" th:text="${pagina.numeroPagina}">1</span>
+                        <a th:classappend="${!pagina.tieneSiguiente} ? ' disabled'"
+                           th:href="@{/empleados(q=${q}, estado=${estadoFiltro}, empresa=${empresaFiltro}, departamento=${departamentoFiltro}, page=${pagina.page + 1})}">Siguiente →</a>
+                    </div>
+                </div>
+            </section>
+
+            <div class="card card-pad bank-note">
+                <div class="alert alert-info" th:unless="${ejemploNegativo}" style="background:var(--soft);padding:0">
+                    <svg fill="none"><use href="#i-info"/></svg>
+                    <div>
+                        <strong>El disponible es el banco acumulado no utilizado</strong>
+                        <p>Incluye todos los periodos ya acreditados, sin límite ni reinicio. El periodo vigente no
+                            genera saldo hasta el próximo aniversario. Los registros descuentan por FIFO.</p>
+                    </div>
+                </div>
+                <div class="alert alert-info" th:if="${ejemploNegativo}" style="background:var(--soft);padding:0">
+                    <svg fill="none"><use href="#i-info"/></svg>
+                    <div>
+                        <strong>Saldo negativo sin límite inferior</strong>
+                        <p>El banco incluye los periodos acreditados y puede quedar en negativo, sin límite inferior.
+                            Si se agotan los días, el siguiente periodo se abre anticipadamente con Otorgados: 0. En su
+                            aniversario real, la acreditación compensa automáticamente el negativo.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    var buttons = document.querySelectorAll(".estado-btn");
+    var input = document.getElementById("estadoInput");
+    var form = document.querySelector(".filters");
+
+    buttons.forEach(function(btn) {
+        btn.addEventListener("click", function() {
+            var val = btn.dataset.val;
+            if (input.value === val) {
+                // Si hace click en el mismo, muestra todos o mantiene
+                input.value = "TODOS";
+            } else {
+                input.value = val;
+            }
+            if (form) form.submit();
+        });
+    });
+});
+</script>
+</body>
+</html>
