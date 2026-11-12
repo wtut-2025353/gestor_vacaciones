@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Constancia anulada')}"></head>
+<body class="letter-page">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="letter-bar no-print">
+    <a class="back" th:href="@{/comprobantes}">← Volver a comprobantes</a>
+    <div class="report-sub exports" style="margin:0">
+        <button type="button" class="btn btn-ghost" data-print>
+            <svg fill="none"><use href="#i-printer"/></svg> Imprimir copia
+        </button>
+    </div>
+</div>
+
+<article class="letter">
+    <div class="letter-top">
+        <img th:src="@{/images/logo.png}" alt="Desarrollos Hoteleros International" style="width:168px">
+        <div class="letter-emision">
+            <p th:text="'Consulta: ' + ${fmt.fecha(c.emision)} + ' · ' + ${c.empresa}">Consulta: 27/10/2026 · Empresa Central</p>
+            <p>Documento invalidado</p>
+        </div>
+    </div>
+
+    <div class="letter-title-row">
+        <h1>Constancia de anulación goce de vacaciones</h1>
+        <span class="stamp">ANULADO</span>
+    </div>
+
+    <p class="letter-period-title" th:text="'Periodo al cual fue anulado: ' + ${c.periodoOrigen}">
+        Periodo al cual fue anulado: 2024–2025
+    </p>
+
+    <div class="person">
+        <div>
+            <strong th:text="${c.empleado} + ' · ' + ${c.codigo} + ' · ' + ${c.empresa} + ' · Documento invalidado'">
+                Ana Sofía Ramírez · EMP-024 · Empresa Central · Documento invalidado
+            </strong>
+            <p class="person-line" th:text="${c.puesto} + ' · Departamento: ' + ${c.departamento}">
+                Recepcionista · Departamento: Recepción
+            </p>
+        </div>
+        <span th:text="'Fecha de ingreso: ' + ${fmt.fecha(c.ingreso)}">Fecha de ingreso: 15/03/2024</span>
+    </div>
+
+    <div class="band">
+        <div>
+            <p th:text="'Días solicitados: ' + ${fmt.fecha(c.goceInicio)} + ' al ' + ${fmt.fecha(c.goceFin)} + ' · Registro invalidado'">
+                Días solicitados: 12/04/2025 al 13/04/2025 · Registro invalidado
+            </p>
+            <p th:text="'Reincorporación: ' + ${fmt.fecha(fmt.siguiente(c.goceFin))}">Reincorporación: 14/04/2025</p>
+        </div>
+        <strong th:text="'Solicitados originalmente: ' + ${fmt.dias(c.dias)} + ' días'">Solicitados originalmente: 2 días</strong>
+    </div>
+
+    <p class="letter-block-title">Distribución FIFO original y restitución por anulación</p>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Periodo de origen</th>
+            <th class="num">Aplicados originalmente</th>
+            <th class="num">Días restituidos</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td th:text="${c.periodoOrigen} + ' · acreditado el ' + ${fmt.fecha(c.emision)}">2024–2025 · acreditado el 15/03/2025</td>
+            <td class="num" th:text="${fmt.dias(c.dias)} + ' días'">2 días</td>
+            <td class="num" th:text="${fmt.dias(c.restituidos > 0 ? c.restituidos : c.dias)} + ' días a ' + ${c.periodoOrigen}">
+                2 días a 2024–2025
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="letter-void">
+        <strong>ANULADO · Documento invalidado · sin efecto</strong>
+        <p th:text="'Motivo: ' + ${c.motivoAnulacion != null ? c.motivoAnulacion : 'Registro duplicado'}">
+            Motivo: Registro duplicado
+        </p>
+        <p th:text="'Anulado por: ' + ${c.anuladoPor != null ? c.anuladoPor : 'Lucía Mendoza'} + ' · Recursos Humanos'">
+            Anulado por: Lucía Mendoza · Recursos Humanos
+        </p>
+        <p th:text="'Fecha de anulación: ' + ${fmt.fecha(c.fechaAnulacion != null ? c.fechaAnulacion : c.emision)}">
+            Fecha de anulación: 27/10/2026
+        </p>
+        <p th:text="'Restitución: ' + ${fmt.dias(c.restituidos > 0 ? c.restituidos : c.dias)} + ' días devueltos al periodo de origen ' + ${c.periodoOrigen} + '.'">
+            Restitución: 2 días devueltos al periodo de origen 2024–2025.
+        </p>
+    </div>
+
+    <p class="note">
+        Este documento conserva los datos del registro original, pero queda invalidado. No acredita un nuevo goce,
+        no descuenta días adicionales ni genera un pago.
+    </p>
+
+    <div class="signatures">
+        <div class="sig">
+            <strong th:text="${c.empleado}">Ana Sofía Ramírez</strong>
+            <span>Firma del colaborador</span>
+        </div>
+        <div class="sig">
+            <strong>Autorización de RRHH · documento invalidado</strong>
+            <span>Referencia de anulación</span>
+        </div>
+        <div class="qr">
+            <div class="qr-box"><figure></figure></div>
+            <small>QR informativo de muestra.<br>Sin verificación real.</small>
+        </div>
+    </div>
+
+    <div class="letter-foot">
+        <span>Desarrollos Hoteleros International Company Limited</span>
+        <span>Documento invalidado · RRHH</span>
+    </div>
+</article>
+
+</body>
+</html>

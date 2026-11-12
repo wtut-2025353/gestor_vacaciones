@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- ============================================================
+     MODAL: Anular vacaciones
+     ============================================================ -->
+<div class="modal" th:fragment="anular(emp, registro, motivoError, enPagina)" role="document">
+    <div class="modal-head">
+        <p class="modal-kicker">Vacaciones / anular</p>
+        <h2>Anular vacaciones</h2>
+        <p>El registro vuelve a quedar disponible en el banco. La acción queda registrada en el historial.</p>
+        <button type="button" class="modal-close" th:if="${enPagina}" data-close-modal aria-label="Cerrar">
+            <svg fill="none"><use href="#i-x"/></svg>
+        </button>
+        <a class="modal-close" th:unless="${enPagina}" th:href="@{/empleados/{id}(id=${emp.id})}" aria-label="Cerrar">
+            <svg fill="none"><use href="#i-x"/></svg>
+        </a>
+    </div>
+
+    <form th:action="@{/empleados/{id}/anular(id=${emp.id})}" method="get" data-validate>
+        <div class="modal-body">
+            <div class="subject-block" th:if="${registro != null}">
+                <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
+                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span></p>
+                <div class="days">
+                    <span th:text="${fmt.fecha(registro.inicio)} + ' – ' + ${fmt.fecha(registro.fin)}">12/04/2025 – 13/04/2025</span>
+                    <b th:text="${fmt.dias(registro.dias)} + ' días'">2 días</b>
+                </div>
+            </div>
+
+            <p class="body-text"><b>Registro a anular.</b> Los días vuelven al periodo de origen
+                (<span th:text="${registro != null ? registro.periodoOrigen : '2024–2025'}">2024–2025</span>) y el
+                comprobante queda marcado como anulado.</p>
+
+            <div class="field">
+                <label for="motivoAnulacion">Motivo de la anulación *</label>
+                <textarea class="input" id="motivoAnulacion" name="motivo" rows="4" required
+                          th:classappend="${motivoError} ? ' is-error'"
+                          placeholder="Explica brevemente por qué se anula este registro." th:text="${motivo}"></textarea>
+                <span class="hint">El motivo es obligatorio y quedará visible en el historial de la colaboradora.</span>
+            </div>
+
+            <div class="alert alert-error" th:if="${motivoError}">
+                <svg fill="none"><use href="#i-alert-triangle"/></svg>
+                <div>
+                    <strong>El motivo es obligatorio</strong>
+                    <p>Escribe una explicación antes de anular el registro. El texto quedará en el historial.</p>
+                </div>
+            </div>
+
+            <p class="small-note">Esta acción no elimina el registro: lo marca como anulado y devuelve los días al
+                banco. Podrás consultarlo en el historial y en los comprobantes.</p>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" th:if="${enPagina}" data-close-modal>Volver</button>
+            <a class="btn btn-secondary" th:unless="${enPagina}" th:href="@{/empleados/{id}(id=${emp.id})}">Volver</a>
+            <button type="submit" class="btn btn-primary">Anular registro</button>
+        </div>
+    </form>
+</div>
+
+<!-- ============================================================
+     MODAL: Eliminar permanentemente · paso 1
+     ============================================================ -->
+<div class="modal" th:fragment="eliminarPaso1(emp)" role="document">
+    <div class="modal-head">
+        <p class="modal-kicker kicker-wine">Eliminación permanente · paso 1 de 2</p>
+        <h2>Eliminar permanentemente</h2>
+        <p>Estás a punto de eliminar la ficha y todo el historial de esta persona.</p>
+        <a class="modal-close" th:href="@{/empleados/{id}(id=${emp.id})}" aria-label="Cerrar">
+            <svg fill="none"><use href="#i-x"/></svg>
+        </a>
+    </div>
+
+    <div class="modal-body">
+        <div class="subject-block">
+            <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
+            <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span> ·
+                <span th:text="${emp.departamento}">Recepción</span></p>
+        </div>
+
+        <span class="delete-badge">Acción irreversible</span>
+
+        <p class="body-text">Se eliminarán de forma definitiva:</p>
+        <ul class="danger-list">
+            <li>La ficha y los datos personales del colaborador.</li>
+            <li>Todos los periodos acreditados y proyectados.</li>
+            <li>Todos los registros de vacaciones, incluidos los anulados.</li>
+            <li>Los comprobantes emitidos y sus constancias.</li>
+            <li>Las reglas individuales y el historial de cambios.</li>
+        </ul>
+
+        <div class="alert alert-error">
+            <svg fill="none"><use href="#i-alert-triangle"/></svg>
+            <div>
+                <strong>Esta acción no se puede deshacer</strong>
+                <p>Solo está disponible para empleados con estado Inactivo. Si necesitas conservar el historial,
+                    utiliza primero la baja del colaborador.</p>
+            </div>
+        </div>
+
+        <p class="danger-note">Si esta persona todavía tiene saldo o registros activos, el sistema no permitirá
+            continuar hasta resolverlos. En los datos de demostración el paso 2 siempre está habilitado.</p>
+    </div>
+
+    <div class="modal-actions">
+        <a class="btn btn-secondary" th:href="@{/empleados/{id}(id=${emp.id})}">Cancelar</a>
+        <a class="btn btn-danger" th:href="@{/empleados/{id}/eliminar/confirmar(id=${emp.id})}">Continuar</a>
+    </div>
+</div>
+
+<!-- ============================================================
+     MODAL: Eliminar permanentemente · paso 2
+     ============================================================ -->
+<div class="modal" th:fragment="eliminarPaso2(emp, nombre, coincide)" role="document">
+    <div class="modal-head">
+        <p class="modal-kicker kicker-wine">Paso 2 de 2 · confirmación</p>
+        <h2>Eliminar permanentemente</h2>
+        <p>Para confirmar, escribe el nombre completo de la persona tal como aparece en su ficha.</p>
+        <a class="modal-close" th:href="@{/empleados/{id}(id=${emp.id})}" aria-label="Cerrar">
+            <svg fill="none"><use href="#i-x"/></svg>
+        </a>
+    </div>
+
+    <form th:action="@{/empleados/{id}/eliminar/confirmar(id=${emp.id})}" method="get" novalidate>
+        <div class="modal-body">
+            <div class="subject-block">
+                <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
+                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span></p>
+            </div>
+
+            <div class="field">
+                <label for="nombreConfirmacion">Nombre completo *</label>
+                <input class="input confirm-name" id="nombreConfirmacion" name="nombre" type="text" autocomplete="off"
+                       th:value="${nombre}" th:classappend="${coincide} ? ' is-ok'"
+                       placeholder="Escribe el nombre exactamente como aparece arriba">
+                <span class="hint">Debe coincidir exactamente con el nombre registrado. Se distinguen mayúsculas,
+                    espacios y acentos.</span>
+            </div>
+
+            <p class="ok-line" th:if="${coincide}">Nombre coincidente. La eliminación será definitiva.</p>
+
+            <div class="alert alert-error" th:if="${coincide}">
+                <svg fill="none"><use href="#i-alert-triangle"/></svg>
+                <div>
+                    <strong>Última advertencia</strong>
+                    <p>Al confirmar se borrarán la ficha, los periodos, los registros, los comprobantes y las reglas.
+                        No existirá forma de recuperarlos.</p>
+                </div>
+            </div>
+
+            <p class="small-note" th:unless="${coincide}">El nombre no coincide todavía con el registrado. La acción
+                permanece bloqueada.</p>
+            <p class="small-note" th:if="${coincide}">Se eliminarán la ficha, el historial completo, los comprobantes y
+                las reglas, incluso de la base de datos. Requiere doble confirmación.</p>
+        </div>
+
+        <div class="modal-actions">
+            <a class="btn btn-secondary" th:href="@{/empleados/{id}/eliminar(id=${emp.id})}">Volver</a>
+            <button type="submit" class="btn btn-danger" th:disabled="${!coincide}">Eliminar permanentemente</button>
+        </div>
+    </form>
+</div>
+
+<!-- ============================================================
+     MODAL: Registrar vacaciones que generan saldo negativo
+     ============================================================ -->
+<div class="modal" th:fragment="registrarSaldo(emp, inicioTexto, finTexto, dias, proyectado)" role="document">
+    <div class="modal-head">
+        <p class="modal-kicker kicker-wine">Confirmación requerida</p>
+        <h2>Confirmar saldo negativo</h2>
+        <p>Esto dejará un saldo de <b class="wine-text" th:text="${fmt.dias(proyectado)}">-7</b> días para
+            <span th:text="${emp.nombre}">Ana Sofía Ramírez</span>. ¿Confirmas el registro?</p>
+        <a class="modal-close" th:href="@{/empleados/{id}(id=${emp.id})}" aria-label="Cerrar">
+            <svg fill="none"><use href="#i-x"/></svg>
+        </a>
+    </div>
+
+    <div class="modal-body">
+        <div class="subject-block">
+            <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
+            <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span></p>
+            <div class="days">
+                <span th:text="${inicioTexto} + ' – ' + ${finTexto}">01/12/2026 – 24/12/2026</span>
+                <b th:text="${fmt.dias(dias)} + ' días'">24 días</b>
+            </div>
+        </div>
+
+        <p class="body-text">Se consumirán los días disponibles y se abrirá anticipadamente el siguiente periodo con
+            <b>Otorgados: 0</b>.</p>
+
+        <div class="alert alert-error">
+            <svg fill="none"><use href="#i-alert-triangle"/></svg>
+            <div>
+                <strong>Saldo disponible al confirmar: <span th:text="${fmt.dias(proyectado)}">-7</span> días</strong>
+                <p>No hay límite de saldo negativo. Al llegar el aniversario real, se compensará automáticamente con los
+                    nuevos días acreditados.</p>
+            </div>
+        </div>
+
+        <p class="small-note">El comprobante se emitirá con el detalle de los días consumidos por FIFO y quedará
+            disponible en el historial.</p>
+    </div>
+
+    <div class="modal-actions">
+        <a class="btn btn-secondary" th:href="@{/empleados/{id}(id=${emp.id})}">Cancelar</a>
+        <a class="btn btn-primary" th:href="@{/empleados/{id}(id=${emp.id}, registrado='negativo')}">Confirmar registro</a>
+    </div>
+</div>
+
+</body>
+</html>

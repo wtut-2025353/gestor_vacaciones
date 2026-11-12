@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Importación de vacaciones')}"></head>
+<body data-page="importacion">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('importacion')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb"><a th:href="@{/empleados}">Empleados</a> / Importación de vacaciones</p>
+
+            <div class="page-head">
+                <div>
+                    <h1>Importación de vacaciones</h1>
+                    <p class="sub">Integra periodos y días gozados desde archivos con cualquier estructura.</p>
+                </div>
+                <div class="file-chip" id="fileChip" hidden>
+                    <svg fill="none"><use href="#i-file"/></svg>
+                    <span id="fileChipName">Libro1.xlsx</span>
+                    <button type="button" id="clearFile" aria-label="Quitar archivo">
+                        <svg fill="none"><use href="#i-x"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="stepper" id="stepper" aria-label="Progreso de importación">
+                <button type="button" th:each="p, it : ${pasos}" th:data-step="${it.index}"
+                        th:classappend="${it.index == 0} ? ' current'" th:disabled="${it.index > 0}">
+                    <span th:text="${it.index + 1}">1</span>
+                    <div>
+                        <small th:text="'PASO ' + ${it.index + 1}">PASO 1</small>
+                        <strong th:text="${p}">Importar</strong>
+                    </div>
+                </button>
+            </div>
+
+            <!-- ============================ PASO 1: ARCHIVO ============================ -->
+            <section class="step-panel" data-panel="0">
+                <div class="card upload-intro">
+                    <div class="file-badge"><svg fill="none"><use href="#i-file"/></svg></div>
+                    <div>
+                        <h2>Selecciona el archivo de vacaciones</h2>
+                        <p>Puedes importar uno o varios colaboradores. La estructura puede variar; tú indicarás
+                            dónde está cada dato en el siguiente paso.</p>
+                    </div>
+                </div>
+
+                <div class="dropzone" id="dropzone">
+                    <div id="dzIdle">
+                        <div class="upload-icon"><svg fill="none"><use href="#i-upload"/></svg></div>
+                        <h3>Arrastra tu archivo aquí</h3>
+                        <p>o selecciónalo desde tu equipo</p>
+                        <button type="button" class="btn btn-primary" id="pickFile">Seleccionar archivo</button>
+                        <small>Formatos permitidos: .xlsx y .json · Máximo 10 MB</small>
+                    </div>
+                    <div id="dzLoading" hidden>
+                        <div class="spinner"></div>
+                        <h3>Analizando archivo...</h3>
+                        <p>Identificando hojas, celdas y estructura de datos.</p>
+                        <div class="progress"><i></i></div>
+                    </div>
+                    <input type="file" id="fileInput" accept=".xlsx,.json" hidden>
+                </div>
+
+                <div id="uploadAlert"></div>
+
+                <div class="sample-row">
+                    <span>¿Quieres explorar el flujo sin un archivo?</span>
+                    <button type="button" class="text-button" id="useSample">
+                        Usar archivo de ejemplo <svg fill="none"><use href="#i-arrow-right"/></svg>
+                    </button>
+                </div>
+
+                <div class="alert alert-info" style="margin-top:16px">
+                    <svg fill="none"><use href="#i-info"/></svg>
+                    <div>
+                        <strong>Antes de comenzar</strong>
+                        <ul class="danger-list" style="margin-top:4px">
+                            <li>Puedes relacionar colaboradores existentes o registrar nuevos perfiles.</li>
+                            <li>No se crearán registros duplicados.</li>
+                            <li>Podrás revisar y corregir la información antes de guardarla.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== PASOS 2-4: WORKSPACE (EXCEL + PANELES) ==================== -->
+            <section class="step-panel" data-panel="workspace" hidden>
+                <div class="workspace" id="workspace">
+                    <div class="grid-area">
+                        <div class="workspace-heading">
+                            <div>
+                                <h2 id="workTitle">Explora la estructura del archivo</h2>
+                                <p id="workSub">Revisa las hojas y localiza la información. No asumimos una plantilla fija.</p>
+                            </div>
+                        </div>
+
+                        <div class="sheet-shell">
+                            <div class="sheet-toolbar">
+                                <div>
+                                    <svg fill="none"><use href="#i-grid"/></svg>
+                                    <strong id="sheetFile">Libro1.xlsx</strong>
+                                    <span class="badge-mini">Hoja 1</span>
+                                </div>
+                                <div class="selection-pill">Selección: <strong id="selectionLabel">—</strong></div>
+                            </div>
+                            <div class="formula-bar">
+                                <span>fx</span>
+                                <div id="formulaValue">Selecciona una celda o arrastra para elegir un rango</div>
+                            </div>
+                            <div class="sheet-scroll" id="sheetScroll">
+                                <table class="spreadsheet" id="spreadsheetTable">
+                                    <thead><tr id="sheetHead"><th class="corner"></th></tr></thead>
+                                    <tbody id="sheetBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="sheet-tabs">
+                                <button type="button" class="active">Hoja 1</button>
+                                <button type="button">Resumen</button>
+                                <span>+</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANEL PASO 3: ASIGNAR INFORMACIÓN -->
+                    <aside class="config-panel" id="mappingPanel" hidden>
+                        <div class="panel-head">
+                            <small>PASO 3</small>
+                            <h2>Colaborador</h2>
+                            <p>Relaciona la selección con un empleado existente o registra uno nuevo.</p>
+                        </div>
+                        <div class="selected-range">
+                            <span>Rango seleccionado</span>
+                            <strong id="mappingRange">Ninguno</strong>
+                        </div>
+
+                        <!-- Tabs Existente vs Nuevo -->
+                        <div class="assign-tabs">
+                            <button type="button" class="assign-tab active" id="tabExisting">Empleado existente</button>
+                            <button type="button" class="assign-tab" id="tabNew">Registrar nuevo</button>
+                        </div>
+
+                        <!-- Form Empleado Existente -->
+                        <div id="formExisting" class="panel-form-section">
+                            <div class="field">
+                                <label for="existingSearch">Buscar en el directorio *</label>
+                                <input type="text" id="existingSearch" class="input" value="Ana Sofía Ramírez" readonly>
+                                <small class="text-success" style="display:block;margin-top:4px;font-size:8.5px;color:var(--green)">
+                                    ✓ Vinculado a Ana Sofía Ramírez · EMP-024
+                                </small>
+                            </div>
+
+                            <div class="field-detect">
+                                <div class="field-detect-header">
+                                    <label>Nombre detectado en Excel *</label>
+                                    <button type="button" class="btn-link-action" id="btnUseRangeName">Usar selección</button>
+                                </div>
+                                <input type="text" class="input" id="detectedName" value="Ana Sofía Ramírez">
+                                <small class="hint-muted">Origen: A3:A8</small>
+                            </div>
+
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Correo electrónico *</label>
+                                    <input type="text" class="input" value="ana.ramirez@dhic.com" readonly>
+                                </div>
+                                <div class="field">
+                                    <label>Teléfono</label>
+                                    <input type="text" class="input" value="+52 55 4821 1098" readonly>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label>Empresa *</label>
+                                <input type="text" class="input" value="Hotel Marqués Reforma" readonly>
+                            </div>
+
+                            <div class="field">
+                                <label>Departamento *</label>
+                                <input type="text" class="input" value="Recepción" readonly>
+                            </div>
+
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Fecha de ingreso en directorio *</label>
+                                    <input type="text" class="input" value="15/03/2024" readonly>
+                                </div>
+                                <div class="field">
+                                    <label>Fecha detectada en Excel *</label>
+                                    <input type="text" class="input" value="15/03/2024" readonly>
+                                </div>
+                            </div>
+
+                            <div class="panel-section-title">
+                                <strong>Regla individual</strong>
+                                <p>Configuración actual de la ficha del empleado</p>
+                            </div>
+
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Días base *</label>
+                                    <input type="number" class="input" value="15" readonly>
+                                </div>
+                                <div class="field">
+                                    <label>Incremento anual *</label>
+                                    <input type="number" class="input" value="1" readonly>
+                                </div>
+                            </div>
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Tope máximo *</label>
+                                    <input type="number" class="input" value="24" readonly>
+                                </div>
+                                <div class="field">
+                                    <label>Incrementar desde aniversario N *</label>
+                                    <input type="number" class="input" value="2" readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Registrar Nuevo -->
+                        <div id="formNew" class="panel-form-section" hidden>
+                            <div class="field">
+                                <label for="newName">Nombre completo *</label>
+                                <div class="input-with-action">
+                                    <input type="text" id="newName" class="input" value="Juan Esteban Block Man">
+                                    <button type="button" class="btn-link-action" id="btnUseRangeNewName">Usar selección</button>
+                                </div>
+                                <small class="hint-muted">Origen: E5</small>
+                            </div>
+
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Correo electrónico *</label>
+                                    <input type="email" class="input" id="newEmail" value="juan.block@dhic.com">
+                                </div>
+                                <div class="field">
+                                    <label>Teléfono</label>
+                                    <input type="text" class="input" id="newPhone" placeholder="+52 55 ...">
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label>Empresa *</label>
+                                <select class="select" id="newCompany">
+                                    <option value="Hotel Marqués Reforma">Hotel Marqués Reforma</option>
+                                    <option value="Desarrollos Hoteleros International">Desarrollos Hoteleros International</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label>Departamento *</label>
+                                <input type="text" class="input" id="newDept" value="Ventas">
+                            </div>
+
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Fecha de ingreso en directorio *</label>
+                                    <input type="text" class="input" value="02/06/2000">
+                                </div>
+                                <div class="field">
+                                    <label>Fecha detectada en Excel *</label>
+                                    <input type="text" class="input" value="2/6/00">
+                                </div>
+                            </div>
+
+                            <div class="panel-section-title">
+                                <strong>Regla individual</strong>
+                                <p>Define la regla del nuevo empleado</p>
+                            </div>
+
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Días base *</label>
+                                    <input type="number" class="input" value="15">
+                                </div>
+                                <div class="field">
+                                    <label>Incremento anual *</label>
+                                    <input type="number" class="input" value="1">
+                                </div>
+                            </div>
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>Tope máximo *</label>
+                                    <input type="number" class="input" value="24">
+                                </div>
+                                <div class="field">
+                                    <label>Incrementar desde aniversario N *</label>
+                                    <input type="number" class="input" value="2">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Campos detectados en Excel -->
+                        <div class="detected-excel-box">
+                            <strong>Campos detectados en Excel</strong>
+                            <div class="detect-item">
+                                <div>
+                                    <span>Fecha de ingreso</span>
+                                    <strong id="badgeHiredRange">B3:B8</strong>
+                                </div>
+                                <button type="button" class="btn-use-curr" data-target="hired">Usar selección actual</button>
+                            </div>
+                            <div class="detect-item">
+                                <div>
+                                    <span>Departamento</span>
+                                    <strong id="badgeDeptRange">C3:C8</strong>
+                                </div>
+                                <button type="button" class="btn-use-curr" data-target="dept">Usar selección actual</button>
+                            </div>
+                            <div class="detect-item">
+                                <div>
+                                    <span>Puesto</span>
+                                    <strong id="badgePosRange">D3:D8</strong>
+                                </div>
+                                <button type="button" class="btn-use-curr" data-target="pos">Usar selección actual</button>
+                            </div>
+                        </div>
+                    </aside>
+
+                    <!-- PANEL PASO 4: CONFIGURAR PERIODOS -->
+                    <aside class="config-panel periods-panel" id="periodPanel" hidden>
+                        <div class="panel-head">
+                            <small>PASO 4</small>
+                            <h2>Configurar periodos</h2>
+                            <p>Separa el periodo laboral de cada ausencia. Puedes agregar tantos registros como necesites.</p>
+                        </div>
+
+                        <div class="selected-range">
+                            <span>Rango seleccionado</span>
+                            <strong id="periodRange">Ninguno</strong>
+                        </div>
+
+                        <div class="period-list" id="periodList"></div>
+
+                        <button type="button" class="add-period" id="addPeriod">
+                            <svg fill="none"><use href="#i-plus"/></svg> Agregar otro periodo
+                        </button>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- ============================ PASO 5: VISTA PREVIA ============================ -->
+            <section class="step-panel" data-panel="4" hidden>
+                <div class="preview-summary" id="previewSummary">
+                    <div>
+                        <span>Colaboradores preparados</span>
+                        <strong id="prevEmpCount">1</strong>
+                        <small>1 expediente existente</small>
+                    </div>
+                    <div>
+                        <span>Periodos configurados</span>
+                        <strong id="prevPeriodCount">2</strong>
+                        <small id="prevDaysCount">8.5 días gozados en total</small>
+                    </div>
+                    <div class="warn">
+                        <span>Elementos a revisar</span>
+                        <strong id="prevWarnCount">2</strong>
+                        <small>2 avisos de saldo</small>
+                    </div>
+                </div>
+
+                <div class="alert alert-info" style="margin-bottom:16px">
+                    <svg fill="none"><use href="#i-info"/></svg>
+                    <div>
+                        <strong>La información obligatoria está completa</strong>
+                        <p>Los avisos de saldo son informativos y no bloquean la importación.</p>
+                    </div>
+                </div>
+
+                <div class="preview-card-full" id="previewCardFull">
+                    <div class="preview-card-header">
+                        <div class="avatar-circle">AS</div>
+                        <div>
+                            <h3>Ana Sofía Ramírez</h3>
+                            <p>EMP-024 · Hotel Marqués Reforma · ana.ramirez@dhic.com</p>
+                        </div>
+                        <span class="badge badge-warn status-tag">Con advertencias</span>
+                    </div>
+
+                    <div class="preview-table-container">
+                        <table class="table-preview-exact">
+                            <thead>
+                                <tr>
+                                    <th>Periodo</th>
+                                    <th>Otorgados</th>
+                                    <th>Acumulado anterior</th>
+                                    <th>Días gozados</th>
+                                    <th>Pendientes</th>
+                                    <th>Regla aplicada</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <strong>15 mar 2024 – 14 mar 2025</strong>
+                                        <small class="row-sub">1 registro(s) de vacaciones</small>
+                                    </td>
+                                    <td>15 días</td>
+                                    <td>0 días</td>
+                                    <td>5 días</td>
+                                    <td><strong class="text-warn">10 días</strong></td>
+                                    <td>15 base · +1/año · tope 24</td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>15 mar 2025 – 14 mar 2026</strong>
+                                        <small class="row-sub">2 registro(s) de vacaciones</small>
+                                    </td>
+                                    <td>16 días</td>
+                                    <td>10 días</td>
+                                    <td>3.5 días</td>
+                                    <td><strong class="text-warn">22.5 días</strong></td>
+                                    <td>15 base · +1/año · tope 24</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="preview-alert-note">
+                        <svg fill="none"><use href="#i-info"/></svg>
+                        <span>Hay 2 periodo(s) con días pendientes o excedidos. Se conservarán y procesarán según la regla individual.</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================ PASO 6: CONFIRMACIÓN ============================ -->
+            <section class="step-panel" data-panel="5" hidden>
+                <!-- Pantalla 6A: Confirmación obligatoria -->
+                <div class="confirm-box" id="confirmScreen">
+                    <div class="confirm-box-header">
+                        <h2>Todo listo para guardar</h2>
+                        <p>Revisa el resumen final antes de escribir la información en MySQL.</p>
+                    </div>
+
+                    <div class="summary-table-strip">
+                        <div class="strip-row">
+                            <span>Archivo</span>
+                            <strong id="confirmFileName">Libro1.xlsx</strong>
+                        </div>
+                        <div class="strip-row">
+                            <span>Colaborador</span>
+                            <strong id="confirmColabName">Ana Sofía Ramírez · EMP-024</strong>
+                        </div>
+                        <div class="strip-row">
+                            <span>Periodos por guardar</span>
+                            <strong id="confirmPeriodsCount">2</strong>
+                        </div>
+                        <div class="strip-row">
+                            <span>Ausencias registradas</span>
+                            <strong id="confirmAbsencesCount">3</strong>
+                        </div>
+                    </div>
+
+                    <div class="identity-confirm-card">
+                        <div class="id-header">
+                            <svg fill="none"><use href="#i-shield"/></svg>
+                            <strong>Confirmación de identidad obligatoria</strong>
+                        </div>
+                        <p class="id-sub">El Excel indica <strong id="idExcelName">Ana Sofía Ramírez</strong> y se agregará el historial al expediente de <strong id="idTargetName">Ana Sofía Ramírez</strong>.</p>
+                        
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="checkConfirmIdentity" checked>
+                            <span class="checkmark"></span>
+                            <span class="chk-label">¿Confirmas que estos datos del Excel corresponden a <strong id="idLabelTarget">Ana Sofía Ramírez</strong>?</span>
+                        </label>
+
+                        <button type="button" class="btn-link-danger" id="btnRejectMatch">No coincide · Volver a seleccionar empleado</button>
+                    </div>
+
+                    <div class="security-disclaimer">
+                        <div class="sec-item">
+                            <svg fill="none"><use href="#i-database"/></svg>
+                            <div>
+                                <strong>El archivo Excel no se almacena</strong>
+                                <p>Se procesa únicamente para extraer información. No se sube a la nube ni se conserva después de importar.</p>
+                            </div>
+                        </div>
+                        <div class="sec-item">
+                            <svg fill="none"><use href="#i-user-check"/></svg>
+                            <div>
+                                <strong>Registro de auditoría</strong>
+                                <p>La importación quedará registrada con fecha, hora, archivo de origen y responsable: Lucía Mendoza.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="confirm-footer-actions">
+                        <button type="button" class="btn btn-ghost" id="backToPreview">← Regresar</button>
+                        <button type="button" class="btn btn-primary" id="saveButton">
+                            Confirma la identidad para guardar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pantalla 6B: Éxito final (PDF --8.pdf) -->
+                <div class="confirm-box success-view" id="successScreen" hidden>
+                    <div class="success-icon-badge">
+                        <svg fill="none"><use href="#i-check"/></svg>
+                    </div>
+                    <h2>Importación completada</h2>
+                    <p class="success-sub">La información de vacaciones se guardó correctamente en MySQL.</p>
+
+                    <div class="success-metrics-row">
+                        <div class="metric-card">
+                            <strong id="succCountEmployees">1</strong>
+                            <span>historial agregado a <strong id="succName">Ana Sofía Ramírez</strong></span>
+                        </div>
+                        <div class="metric-card">
+                            <strong id="succCountPeriods">2</strong>
+                            <span>periodos guardados</span>
+                        </div>
+                        <div class="metric-card">
+                            <strong id="succCountRecords">3</strong>
+                            <span>registros procesados</span>
+                        </div>
+                    </div>
+
+                    <div class="success-actions-row">
+                        <a class="btn btn-primary" th:href="@{/empleados}">Ver historial de vacaciones</a>
+                        <button type="button" class="btn btn-ghost" id="restartButton">Realizar otra importación</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Barra inferior de acciones -->
+            <div class="step-actions" id="stepActions" hidden>
+                <div class="left" id="stepHint">Puedes regresar para corregir cualquier dato.</div>
+                <div style="display:flex;gap:8px">
+                    <button type="button" class="btn btn-ghost" id="prevBtn">← Regresar</button>
+                    <button type="button" class="btn btn-primary" id="nextBtn">
+                        Continuar <svg fill="none"><use href="#i-arrow-right"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:src="@{/js/importacion.js}" defer></script>
+</body>
+</html>

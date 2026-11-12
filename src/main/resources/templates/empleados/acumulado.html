@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Acumulado histórico')}"></head>
+<body data-page="acumulado">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('empleados')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb">
+                <a th:href="@{/empleados}">Empleados</a> /
+                <a th:href="@{/empleados/{id}(id=${emp.id})}" th:text="${emp.nombre}">Ana Sofía Ramírez</a> /
+                Acumulado histórico
+            </p>
+
+            <div class="page-head">
+                <div>
+                    <h1>Acumulado histórico de vacaciones</h1>
+                    <p class="sub">
+                        <span th:text="${emp.nombre}">Ana Sofía Ramírez</span> ·
+                        <span th:text="${emp.codigo}">EMP-024</span> ·
+                        Periodo no cerrado <span th:text="${periodoNoCerrado}">2024–2025</span>
+                    </p>
+                </div>
+                <div class="page-actions">
+                    <button type="button" class="btn btn-secondary" data-print>
+                        <svg fill="none"><use href="#i-printer"/></svg>Imprimir
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-export="pdf">
+                        <svg fill="none"><use href="#i-download"/></svg>Exportar PDF
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-export="word" data-export-target="#periodTable"
+                            data-export-name="acumulado-vacaciones">
+                        <svg fill="none"><use href="#i-file"/></svg>Exportar Word
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-export="excel" data-export-target="#periodTable"
+                            data-export-name="acumulado-vacaciones">
+                        <svg fill="none"><use href="#i-download"/></svg>Exportar Excel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Alcance de la consulta -->
+            <section class="card">
+                <div class="section-card-head">
+                    <h2>Alcance de la consulta</h2>
+                </div>
+                <form class="acumulado-form" id="alcanceForm">
+                    <div class="radio-row" style="width:100%">
+                        <label><input type="radio" name="alcance" value="todos" checked> Todos los periodos</label>
+                        <label><input type="radio" name="alcance" value="rango"> Rango de periodos</label>
+                    </div>
+                    <p class="hint" style="width:100%">Los periodos se acreditan en el aniversario de ingreso. El año
+                        laboral es de 364 días (365 en bisiesto).</p>
+                    <div class="field">
+                        <label for="desdeAnio">Desde el año</label>
+                        <select class="select" id="desdeAnio" name="desde" th:disabled="true">
+                            <option th:each="a : ${#numbers.sequence(2022, 2026)}" th:value="${a}" th:text="${a}"
+                                    th:selected="${a == desdeAnio}">2024</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="hastaAnio">Hasta el año</label>
+                        <select class="select" id="hastaAnio" name="hasta" th:disabled="true">
+                            <option th:each="a : ${#numbers.sequence(2022, 2026)}" th:value="${a}" th:text="${a}"
+                                    th:selected="${a == hastaAnio}">2026</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="aplicarRango" disabled>Aplicar rango</button>
+                </form>
+            </section>
+
+            <!-- Detalle por periodo -->
+            <section class="card mt-16">
+                <div class="section-card-head">
+                    <h2>Detalle por periodo</h2>
+                </div>
+                <div class="table-wrap mt-12">
+                    <table class="table period-table" id="periodTable" data-sortable>
+                        <thead>
+                        <tr>
+                            <th data-sort="text">Periodo laboral</th>
+                            <th data-sort="date">Acreditación</th>
+                            <th data-sort="number">Otorgados</th>
+                            <th data-sort="number">Utilizados</th>
+                            <th data-sort="number">Pendientes a gozar</th>
+                            <th>Condición</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="p : ${periodosAcreditados}">
+                            <td th:text="${p.etiqueta}">2024–2025</td>
+                            <td th:text="${fmt.fecha(p.acreditacion)}">15/03/2025</td>
+                            <td class="num" th:text="${fmt.dias(p.otorgados)}">15</td>
+                            <td class="num" th:text="${fmt.dias(p.utilizados)}">13</td>
+                            <td class="num" th:text="${fmt.dias(p.pendientes)}">2</td>
+                            <td th:text="${p.condicion}">Disponible</td>
+                        </tr>
+                        <tr class="vigente-row" th:if="${periodoFuturo != null}">
+                            <td>
+                                Periodo vigente <span th:text="${periodoFuturo.etiqueta}">2026–2027</span>
+                                · <span th:text="${periodoFuturo.condicion}">Próximo aniversario</span>
+                            </td>
+                            <td th:text="${fmt.fecha(periodoFuturo.acreditacion)}">15/03/2027</td>
+                            <td class="num">—</td>
+                            <td class="num">—</td>
+                            <td class="num">—</td>
+                            <td>Sin saldo hasta la acreditación</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="aviso-foot" th:if="${!#lists.isEmpty(anulaciones)}"
+                   th:with="a=${anulaciones[0]}"
+                   th:text="'Último movimiento: ' + ${fmt.fecha(a.fechaAnulacion)} + ' · anulación de ' + ${fmt.dias(a.dias)} + ' días · ' + ${a.motivoAnulacion}">
+                    Último movimiento
+                </p>
+            </section>
+
+            <!-- Detalle de las vacaciones -->
+            <section class="card mt-16">
+                <div class="section-card-head">
+                    <h2>Detalle de las vacaciones</h2>
+                    <span class="meta">Un bloque por periodo con los mismos días</span>
+                </div>
+                <div class="mt-12" th:each="entry : ${registrosPorPeriodo}">
+                    <div class="vacation-detail" th:if="${!#lists.isEmpty(entry.value)}">
+                        <h3 th:text="${entry.key}">2024–2025</h3>
+                        <div class="detail-pair">
+                            <table>
+                                <caption>Detalle de días tomados</caption>
+                                <thead>
+                                <tr><th>Del</th><th>Al</th><th>Total días</th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="r : ${entry.value}">
+                                    <td th:text="${fmt.fecha(r.inicio)}">05/05/2025</td>
+                                    <td th:text="${fmt.fecha(r.fin)}">10/05/2025</td>
+                                    <td th:text="${fmt.dias(r.dias)}">6</td>
+                                </tr>
+                                <tr class="total">
+                                    <td colspan="2">Total</td>
+                                    <td th:text="${fmt.dias(totalesPorPeriodo[entry.key])}">8</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <table>
+                                <caption>Correspondientes al periodo</caption>
+                                <thead>
+                                <tr><th>Del</th><th>Al</th><th>Notas</th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="r : ${entry.value}">
+                                    <td th:text="${fmt.fecha(r.inicio)}">05/05/2025</td>
+                                    <td th:text="${fmt.fecha(r.fin)}">10/05/2025</td>
+                                    <td th:text="${r.anulado ? 'ANULADO · ' + (r.motivoAnulacion == null ? '' : r.motivoAnulacion) : (r.nota == null ? '—' : r.nota)}">—</td>
+                                </tr>
+                                <tr class="total">
+                                    <td colspan="2">Total</td>
+                                    <td th:text="${entry.value.size()} + ' registros'">2 registros</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <p class="aviso-foot" th:if="${#lists.isEmpty(registros)}">Sin registros de vacaciones en el historial.</p>            </section>
+
+            <!-- Resumen final -->
+            <section class="summary-final">
+                <div class="head">
+                    <h2>Resumen final</h2>
+                    <span class="tag-note">Todos los periodos acreditados</span>
+                </div>
+                <div class="figures">
+                    <div>
+                        <strong th:text="${fmt.dias(saldo.otorgados)}">30</strong>
+                        <span>Días otorgados</span>
+                    </div>
+                    <div>
+                        <strong th:text="${fmt.dias(saldo.utilizados)}">13</strong>
+                        <span>Días gozados</span>
+                    </div>
+                    <div>
+                        <strong th:text="${fmt.dias(saldo.acumuladoTotal)}">17</strong>
+                        <span>Días disponibles</span>
+                    </div>
+                </div>
+                <p class="note">El disponible es el banco acumulado no utilizado, sin límite ni reinicio. El periodo
+                    vigente no genera saldo hasta el próximo aniversario. Los registros descuentan por FIFO y las
+                    anulaciones devuelven los días al periodo de origen.</p>
+            </section>
+
+            <!-- Registros anulados -->
+            <section class="card mt-16">
+                <div class="section-card-head">
+                    <h2>Registros anulados</h2>
+                    <span class="meta" th:text="${anulaciones.size()} + ' anulación(es) registrada(s)'">1 anulación registrada</span>
+                </div>
+                <div class="table-wrap mt-12">
+                    <table class="table" data-sortable>
+                        <thead>
+                        <tr>
+                            <th data-sort="date">Fecha de anulación</th>
+                            <th>Registro</th>
+                            <th data-sort="number">Días</th>
+                            <th>Periodo de origen</th>
+                            <th>Motivo</th>
+                            <th>Usuario</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="a : ${anulaciones}">
+                            <td th:text="${fmt.fecha(a.fechaAnulacion)}">27/10/2026</td>
+                            <td th:text="${fmt.fecha(a.inicio)} + ' – ' + ${fmt.fecha(a.fin)}">12/04/2025 – 13/04/2025</td>
+                            <td class="num" th:text="${fmt.dias(a.dias)}">2</td>
+                            <td th:text="${a.periodoOrigen}">2024–2025</td>
+                            <td th:text="${a.motivoAnulacion}">Registro duplicado</td>
+                            <td th:text="${a.anuladoPor}">Lucía Mendoza</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(anulaciones)}">
+                            <td colspan="6" class="empty-state">
+                                <svg fill="none"><use href="#i-info"/></svg>Sin registros anulados
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:src="@{/js/acumulado.js}" defer></script>
+</body>
+</html>
