@@ -367,159 +367,159 @@
                             </dl>
                         </div>
                     </section>
-
-                    <!-- ---------- acumulado ---------- -->
-                    <section class="card collapsible">
-                        <svg class="chev" width="14" height="14" fill="none" style="width:14px;height:14px"><use href="#i-chevron-right"/></svg>
-                        <div class="grow">
-                            <h2>Acumulado histórico</h2>
-                            <p>
-                                <span th:text="${periodosAcreditados}">2</span> periodos acreditados ·
-                                <span th:text="${fmt.dias(saldo.otorgados)}">30</span> días otorgados ·
-                                <span th:text="${fmt.dias(saldo.utilizados)}">13</span> utilizados ·
-                                <span th:text="${fmt.dias(saldo.acumuladoTotal)}">17</span> acumulados ·
-                                Periodo vigente: <span th:text="${periodoFuturo != null ? periodoFuturo.etiqueta : periodoNoCerrado}">2026–2027</span>
-                            </p>
-                        </div>
-                        <div class="actions">
-                            <a class="btn btn-secondary btn-sm" th:href="@{/empleados/{id}/acumulado(id=${emp.id})}">
-                                <svg fill="none"><use href="#i-arrow-up-right"/></svg>Ver detalle histórico
-                            </a>
-                            <button type="button" class="btn btn-secondary btn-sm" data-open-modal="modalBaja" th:unless="${esBaja}">Dar de baja</button>
-                            <a class="btn btn-secondary btn-sm" th:href="@{/empleados/{id}/eliminar(id=${emp.id})}" th:if="${esBaja}">Eliminar</a>
-                        </div>
-                    </section>
-
-                    <!-- ---------- historial de cambios ---------- -->
-                    <section class="card">
-                        <div class="section-card-head">
-                            <h2>Historial de cambios de regla</h2>
-                            <span class="meta wine-text">Sin cambios registrados</span>
-                        </div>
-                        <p class="card-sub" style="padding:0 22px">Quién cambió qué valor, cuándo y el valor anterior.</p>
-                        <div class="table-wrap mt-12">
-                            <table class="table" style="font-size:10px">
-                                <thead>
-                                <tr>
-                                    <th>Usuario</th>
-                                    <th>Fecha / hora</th>
-                                    <th>Campo</th>
-                                    <th>Anterior</th>
-                                    <th>Nuevo</th>
-                                    <th>Vigencia</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr th:if="${#lists.isEmpty(cambios)}">
-                                    <td colspan="6" class="empty-state">
-                                        <svg fill="none"><use href="#i-info"/></svg>Sin cambios registrados
-                                    </td>
-                                </tr>
-                                <tr th:each="c : ${cambios}">
-                                    <td th:text="${c.usuario}"></td>
-                                    <td th:text="${fmt.hora(c.fechaHora)}"></td>
-                                    <td th:text="${c.campo}"></td>
-                                    <td th:text="${c.anterior}"></td>
-                                    <td th:text="${c.nuevo}"></td>
-                                    <td th:text="${c.vigencia}"></td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-
-                    <!-- ---------- dar de baja ---------- -->
-                    <section class="card" th:unless="${esBaja}">
-                        <div class="section-card-head">
-                            <h2>Dar de baja</h2>
-                            <span class="status status-green">Estado Activo</span>
-                        </div>
-                        <div class="section-card-body">
-                            <p class="card-sub" style="padding:0">Estado "Dado de baja" por renuncia o despido. Congela el
-                                banco de días, retira al empleado de listas activas y conserva el historial para consulta.</p>
-                            <div class="alert alert-error mt-16">
-                                <svg fill="none"><use href="#i-alert-circle"/></svg>
-                                <div>
-                                    <strong>Cambio de estado</strong>
-                                    <p>Al dar de baja, el banco de días se congela y el empleado sale de las listas activas.
-                                        No se acreditarán nuevos días ni se podrán registrar nuevos descuentos. El historial
-                                        de vacaciones, comprobantes y cambios de regla quedan disponibles para consulta.</p>
-                                </div>
-                            </div>
-                            <form class="mt-16" id="bajaForm" data-validate>
-                                <div class="field">
-                                    <label for="motivoBaja">Motivo</label>
-                                    <input class="input" id="motivoBaja" type="text" value="Renuncia / despido" readonly>
-                                </div>
-                                <div class="field mt-12">
-                                    <label for="fechaBaja">Fecha de baja</label>
-                                    <input class="input" id="fechaBaja" type="date">
-                                </div>
-                                <div class="field mt-12">
-                                    <label for="notasBaja">Notas</label>
-                                    <input class="input" id="notasBaja" type="text" placeholder="Notas opcionales sobre la baja">
-                                </div>
-                                <div class="alert alert-success mt-16">
-                                    <svg fill="none"><use href="#i-info"/></svg>
-                                    <div>
-                                        <strong>Confirmación</strong>
-                                        <p>Si la baja ocurre a mitad de periodo, se acreditan días proporcionales por regla
-                                            de 3 simple: días del periodo × días trabajados ÷ días del periodo laboral. Al
-                                            confirmar, se congela el banco resultante y el historial queda solo para consulta.</p>
-                                    </div>
-                                </div>
-                                <div class="form-actions">
-                                    <button type="reset" class="btn btn-secondary left">Cancelar</button>
-                                    <button type="submit" class="btn btn-danger">Confirmar baja</button>
-                                </div>
-                            </form>
-                        </div>
-                    </section>
-
-                    <!-- ---------- reactivar / eliminar (baja) ---------- -->
-                    <section class="card" th:if="${esBaja}">
-                        <div class="section-card-head">
-                            <h2>Reactivar colaborador</h2>
-                            <span class="meta">Banco se reinicia desde cero · historial anterior solo consulta</span>
-                        </div>
-                        <div class="section-card-body">
-                            <form id="reactivarForm">
-                                <div class="field">
-                                    <label for="nuevoIngreso">Fecha de ingreso</label>
-                                    <input class="input" id="nuevoIngreso" type="date">
-                                    <span class="hint">Esta será la nueva fecha de ingreso para iniciar la acumulación desde cero.</span>
-                                </div>
-                                <p class="hint mt-8">Solo puede existir un registro Activo por persona. Si ya existe otro
-                                    Activo, no se permite confirmar la reactivación.</p>
-                                <div class="form-actions">
-                                    <button type="submit" class="btn btn-primary">Reactivar colaborador</button>
-                                </div>
-                            </form>
-                        </div>
-                    </section>
-
-                    <section class="card" th:if="${esBaja}">
-                        <div class="section-card-head">
-                            <h2>Eliminación permanente</h2>
-                            <span class="status status-error">Irreversible</span>
-                        </div>
-                        <div class="section-card-body">
-                            <div class="alert alert-error">
-                                <svg fill="none"><use href="#i-alert-triangle"/></svg>
-                                <div>
-                                    <strong>Esta acción es irreversible.</strong>
-                                    <p>Se eliminarán la ficha, el historial completo, los comprobantes y las reglas, incluso
-                                        de la base de datos.</p>
-                                    <p>Disponible solo para empleados con estado Inactivo. Requiere doble confirmación.</p>
-                                </div>
-                            </div>
-                            <div class="form-actions">
-                                <a class="btn btn-danger" th:href="@{/empleados/{id}/eliminar(id=${emp.id})}">Eliminar permanentemente</a>
-                            </div>
-                        </div>
-                    </section>
                 </div>
             </div>
+
+            <!-- ---------- acumulado ---------- -->
+            <section class="card collapsible mt-16">
+                <svg class="chev" width="14" height="14" fill="none" style="width:14px;height:14px"><use href="#i-chevron-right"/></svg>
+                <div class="grow">
+                    <h2>Acumulado histórico</h2>
+                    <p>
+                        <span th:text="${periodosAcreditados}">2</span> periodos acreditados ·
+                        <span th:text="${fmt.dias(saldo.otorgados)}">30</span> días otorgados ·
+                        <span th:text="${fmt.dias(saldo.utilizados)}">13</span> utilizados ·
+                        <span th:text="${fmt.dias(saldo.acumuladoTotal)}">17</span> acumulados ·
+                        Periodo vigente: <span th:text="${periodoFuturo != null ? periodoFuturo.etiqueta : periodoNoCerrado}">2026–2027</span>
+                    </p>
+                </div>
+                <div class="actions">
+                    <a class="btn btn-secondary btn-sm" th:href="@{/empleados/{id}/acumulado(id=${emp.id})}">
+                        <svg fill="none"><use href="#i-arrow-up-right"/></svg>Ver detalle histórico
+                    </a>
+                    <button type="button" class="btn btn-secondary btn-sm" data-open-modal="modalBaja" th:unless="${esBaja}">Dar de baja</button>
+                    <a class="btn btn-secondary btn-sm" th:href="@{/empleados/{id}/eliminar(id=${emp.id})}" th:if="${esBaja}">Eliminar</a>
+                </div>
+            </section>
+
+            <!-- ---------- historial de cambios ---------- -->
+            <section class="card mt-16">
+                <div class="section-card-head">
+                    <h2>Historial de cambios de regla</h2>
+                    <span class="meta wine-text">Sin cambios registrados</span>
+                </div>
+                <p class="card-sub" style="padding:0 22px">Quién cambió qué valor, cuándo y el valor anterior.</p>
+                <div class="table-wrap mt-12">
+                    <table class="table" style="font-size:10px">
+                        <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Fecha / hora</th>
+                            <th>Campo</th>
+                            <th>Anterior</th>
+                            <th>Nuevo</th>
+                            <th>Vigencia</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(cambios)}">
+                            <td colspan="6" class="empty-state">
+                                <svg fill="none"><use href="#i-info"/></svg>Sin cambios registrados
+                            </td>
+                        </tr>
+                        <tr th:each="c : ${cambios}">
+                            <td th:text="${c.usuario}"></td>
+                            <td th:text="${fmt.hora(c.fechaHora)}"></td>
+                            <td th:text="${c.campo}"></td>
+                            <td th:text="${c.anterior}"></td>
+                            <td th:text="${c.nuevo}"></td>
+                            <td th:text="${c.vigencia}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ---------- dar de baja ---------- -->
+            <section class="card mt-16" th:unless="${esBaja}">
+                <div class="section-card-head">
+                    <h2>Dar de baja</h2>
+                    <span class="status status-green">Estado Activo</span>
+                </div>
+                <div class="section-card-body">
+                    <p class="card-sub" style="padding:0">Estado "Dado de baja" por renuncia o despido. Congela el
+                        banco de días, retira al empleado de listas activas y conserva el historial para consulta.</p>
+                    <div class="alert alert-error mt-16">
+                        <svg fill="none"><use href="#i-alert-circle"/></svg>
+                        <div>
+                            <strong>Cambio de estado</strong>
+                            <p>Al dar de baja, el banco de días se congela y el empleado sale de las listas activas.
+                                No se acreditarán nuevos días ni se podrán registrar nuevos descuentos. El historial
+                                de vacaciones, comprobantes y cambios de regla quedan disponibles para consulta.</p>
+                        </div>
+                    </div>
+                    <form class="mt-16" id="bajaForm" data-validate>
+                        <div class="field">
+                            <label for="motivoBaja">Motivo</label>
+                            <input class="input" id="motivoBaja" type="text" value="Renuncia / despido" readonly>
+                        </div>
+                        <div class="field mt-12">
+                            <label for="fechaBaja">Fecha de baja</label>
+                            <input class="input" id="fechaBaja" type="date">
+                        </div>
+                        <div class="field mt-12">
+                            <label for="notasBaja">Notas</label>
+                            <input class="input" id="notasBaja" type="text" placeholder="Notas opcionales sobre la baja">
+                        </div>
+                        <div class="alert alert-success mt-16">
+                            <svg fill="none"><use href="#i-info"/></svg>
+                            <div>
+                                <strong>Confirmación</strong>
+                                <p>Si la baja ocurre a mitad de periodo, se acreditan días proporcionales por regla
+                                    de 3 simple: días del periodo × días trabajados ÷ días del periodo laboral. Al
+                                    confirmar, se congela el banco resultante y el historial queda solo para consulta.</p>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="reset" class="btn btn-secondary left">Cancelar</button>
+                            <button type="submit" class="btn btn-danger">Confirmar baja</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ---------- reactivar / eliminar (baja) ---------- -->
+            <section class="card mt-16" th:if="${esBaja}">
+                <div class="section-card-head">
+                    <h2>Reactivar colaborador</h2>
+                    <span class="meta">Banco se reinicia desde cero · historial anterior solo consulta</span>
+                </div>
+                <div class="section-card-body">
+                    <form id="reactivarForm">
+                        <div class="field">
+                            <label for="nuevoIngreso">Fecha de ingreso</label>
+                            <input class="input" id="nuevoIngreso" type="date">
+                            <span class="hint">Esta será la nueva fecha de ingreso para iniciar la acumulación desde cero.</span>
+                        </div>
+                        <p class="hint mt-8">Solo puede existir un registro Activo por persona. Si ya existe otro
+                            Activo, no se permite confirmar la reactivación.</p>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Reactivar colaborador</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card mt-16" th:if="${esBaja}">
+                <div class="section-card-head">
+                    <h2>Eliminación permanente</h2>
+                    <span class="status status-error">Irreversible</span>
+                </div>
+                <div class="section-card-body">
+                    <div class="alert alert-error">
+                        <svg fill="none"><use href="#i-alert-triangle"/></svg>
+                        <div>
+                            <strong>Esta acción es irreversible.</strong>
+                            <p>Se eliminarán la ficha, el historial completo, los comprobantes y las reglas, incluso
+                                de la base de datos.</p>
+                            <p>Disponible solo para empleados con estado Inactivo. Requiere doble confirmación.</p>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <a class="btn btn-danger" th:href="@{/empleados/{id}/eliminar(id=${emp.id})}">Eliminar permanentemente</a>
+                    </div>
+                </div>
+            </section>
         </div>
 
         <footer th:replace="~{fragments/layout :: pie}"></footer>

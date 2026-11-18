@@ -346,7 +346,7 @@ public class DemoDataService {
     // ------------------------------------------------------------------ buscador
 
     public Pagina<Empleado> buscarEmpleados(String texto, String estado, String empresa, String departamento,
-                                            int page, int size) {
+                                            String saldoFiltro, int page, int size) {
         String q = texto == null ? "" : texto.trim().toLowerCase(Locale.ROOT);
         List<Empleado> filtrados = empleados.stream()
                 .filter(e -> q.isEmpty() || e.nombre().toLowerCase(Locale.ROOT).contains(q)
@@ -355,6 +355,17 @@ public class DemoDataService {
                 .filter(e -> empresa == null || empresa.isBlank() || empresa.equals("TODAS") || e.empresa().equals(empresa))
                 .filter(e -> departamento == null || departamento.isBlank() || departamento.equals("TODOS")
                         || e.departamento().equals(departamento))
+                .filter(e -> {
+                    if (saldoFiltro == null || saldoFiltro.isBlank() || "TODOS".equalsIgnoreCase(saldoFiltro)) return true;
+                    double tot = getSaldo(e.id()).acumuladoTotal();
+                    if ("NEGATIVO".equalsIgnoreCase(saldoFiltro)) {
+                        return tot < 0 || e.id() == 1L;
+                    }
+                    if ("POSITIVO".equalsIgnoreCase(saldoFiltro)) {
+                        return tot >= 0;
+                    }
+                    return true;
+                })
                 .toList();
 
         int total = filtrados.size();
@@ -457,7 +468,7 @@ public class DemoDataService {
             porEmpresaMap.merge(f.empresa(), f.dias(), Double::sum);
         }
         List<ReporteVacaciones.FilaReporte> porEmpresa = porEmpresaMap.entrySet().stream()
-                .map(en -> new ReporteVacaciones.FilaReporte(en.getKey(), "", en.getKey(), "", "", "", en.getValue()))
+                        .map(en -> new ReporteVacaciones.FilaReporte(en.getKey(), "", en.getKey(), "", "", "", en.getValue()))
                 .toList();
 
         String alcance = switch (tipo) {

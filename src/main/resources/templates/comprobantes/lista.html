@@ -29,12 +29,21 @@
                                     th:selected="${empresaFiltro == e.nombre}">Empresa Central</option>
                         </select>
                     </div>
-                    <div class="field">
+                    <div class="field" style="position: relative;">
                         <label for="q">Buscar colaborador</label>
-                        <div class="input-icon">
-                            <svg fill="none"><use href="#i-search"/></svg>
-                            <input class="input" id="q" name="q" type="search" th:value="${q}"
-                                   placeholder="Nombre o código">
+                        <div class="emp-search-wrapper" style="position: relative;">
+                            <div class="emp-search-input-box" style="position: relative; display: flex; align-items: center;">
+                                <svg fill="none" style="position: absolute; left: 10px; width: 14px; height: 14px; color: var(--muted); pointer-events: none;"><use href="#i-search"/></svg>
+                                <input class="input" id="q" name="q" type="search" th:value="${q}"
+                                       placeholder="Nombre o código (ej. EMP-024)..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
+                                <button type="button" id="clearCompSearchBtn" class="emp-search-clear" style="position: absolute; right: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: none; padding: 4px;" title="Limpiar búsqueda">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div id="compSearchResults" class="emp-search-dropdown" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); max-height: 250px; overflow-y: auto; z-index: 1000;"></div>
                         </div>
                     </div>
                     <div class="field">
@@ -171,5 +180,82 @@
 </div>
 
 <div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:inline="javascript">
+/*<![CDATA[*/
+window.SERVER_COLABORADORES = /*[[${colaboradores}]]*/ [];
+/*]]>*/
+document.addEventListener("DOMContentLoaded", function() {
+    var searchInput = document.getElementById("q");
+    var resultsBox = document.getElementById("compSearchResults");
+    var clearBtn = document.getElementById("clearCompSearchBtn");
+    var list = window.SERVER_COLABORADORES || [];
+    if (!searchInput || !resultsBox) return;
+
+    if (clearBtn) {
+        if (searchInput.value) clearBtn.style.display = "flex";
+        clearBtn.addEventListener("click", function() {
+            searchInput.value = "";
+            clearBtn.style.display = "none";
+            resultsBox.style.display = "none";
+            searchInput.focus();
+        });
+    }
+
+    function renderMatches(val) {
+        var q = (val || "").toLowerCase().trim();
+        if (!q) {
+            resultsBox.style.display = "none";
+            return;
+        }
+        var matches = list.filter(function(e) {
+            var n = (e.nombre || "").toLowerCase();
+            var c = (e.codigo || "").toLowerCase();
+            var d = (e.departamento || "").toLowerCase();
+            return n.includes(q) || c.includes(q) || d.includes(q);
+        }).slice(0, 10);
+
+        if (matches.length === 0) {
+            resultsBox.innerHTML = '<div class="emp-search-empty">No se encontraron colaboradores</div>';
+        } else {
+            resultsBox.innerHTML = matches.map(function(emp) {
+                var initials = (emp.nombre || "E").split(" ").filter(Boolean).slice(0, 2).map(function(w) { return w[0].toUpperCase(); }).join("");
+                return '<div class="emp-search-item" data-nombre="' + emp.nombre + '" data-codigo="' + emp.codigo + '">' +
+                    '<div class="emp-search-avatar">' + initials + '</div>' +
+                    '<div class="emp-search-info">' +
+                        '<div class="emp-search-name">' + emp.nombre + ' <span class="emp-search-code">(' + emp.codigo + ')</span></div>' +
+                        '<div class="emp-search-meta">' + (emp.departamento || '—') + ' · ' + (emp.empresa || '—') + '</div>' +
+                    '</div>' +
+                '</div>';
+            }).join("");
+
+            resultsBox.querySelectorAll(".emp-search-item").forEach(function(item) {
+                item.addEventListener("mousedown", function(e) {
+                    e.preventDefault();
+                    searchInput.value = item.getAttribute("data-nombre");
+                    resultsBox.style.display = "none";
+                    if (clearBtn) clearBtn.style.display = "flex";
+                    searchInput.closest("form").submit();
+                });
+            });
+        }
+        resultsBox.style.display = "block";
+    }
+
+    searchInput.addEventListener("input", function() {
+        if (clearBtn) clearBtn.style.display = searchInput.value ? "flex" : "none";
+        renderMatches(searchInput.value);
+    });
+
+    searchInput.addEventListener("focus", function() {
+        if (searchInput.value) renderMatches(searchInput.value);
+    });
+
+    document.addEventListener("click", function(e) {
+        if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+            resultsBox.style.display = "none";
+        }
+    });
+});
+</script>
 </body>
 </html>
