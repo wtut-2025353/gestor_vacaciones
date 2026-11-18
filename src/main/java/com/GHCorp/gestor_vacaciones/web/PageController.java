@@ -83,10 +83,12 @@ public class PageController {
                             @RequestParam(required = false) String estado,
                             @RequestParam(required = false) String empresa,
                             @RequestParam(required = false) String departamento,
+                            @RequestParam(required = false) String saldo,
                             @RequestParam(defaultValue = "0") int page,
                             @RequestParam(required = false) String ejemplo,
                             Model model) {
-        Pagina<Empleado> pagina = data.buscarEmpleados(q, estado, empresa, departamento, page, 8);
+        String saldoFiltro = (saldo != null && !saldo.isBlank()) ? saldo.toUpperCase() : ("negativo".equalsIgnoreCase(ejemplo) ? "NEGATIVO" : "TODOS");
+        Pagina<Empleado> pagina = data.buscarEmpleados(q, estado, empresa, departamento, saldoFiltro, page, 8);
         List<FilaDirectorio> filas = pagina.items().stream()
                 .map(e -> new FilaDirectorio(e, data.getSaldo(e)))
                 .toList();
@@ -100,8 +102,10 @@ public class PageController {
         model.addAttribute("estadoFiltro", estado == null ? "TODOS" : estado);
         model.addAttribute("empresaFiltro", empresa == null ? "TODAS" : empresa);
         model.addAttribute("departamentoFiltro", departamento == null ? "TODOS" : departamento);
-        model.addAttribute("ejemploNegativo", "negativo".equals(ejemplo));
+        model.addAttribute("saldoFiltro", saldoFiltro);
+        model.addAttribute("ejemploNegativo", "NEGATIVO".equals(saldoFiltro) || "negativo".equals(ejemplo));
         model.addAttribute("totalActivos", data.getEmpleados().stream().filter(Empleado::isActivo).count());
+        model.addAttribute("colaboradores", data.getEmpleados());
         return "empleados/lista";
     }
 
@@ -153,6 +157,7 @@ public class PageController {
         model.addAttribute("emp", empleado);
         model.addAttribute("saldo", saldo);
         model.addAttribute("periodos", periodos);
+        model.addAttribute("periodoNoCerrado", saldo.periodoNoCerrado());
         model.addAttribute("periodosAcreditados", periodos.stream().filter(p -> !p.futuro()).toList());
         model.addAttribute("periodoFuturo", periodos.stream().filter(Periodo::futuro).findFirst().orElse(null));
         model.addAttribute("registros", data.getRegistros(id));
@@ -270,6 +275,7 @@ public class PageController {
         model.addAttribute("estadoFiltro", estado == null ? "TODOS" : estado);
         model.addAttribute("estados", EstadoRegistro.values());
         model.addAttribute("totalDocumentos", data.getComprobantes().size());
+        model.addAttribute("colaboradores", data.getEmpleados());
         return "comprobantes/lista";
     }
 
@@ -364,9 +370,11 @@ public class PageController {
     @GetMapping("/importacion")
     public String importacion(Model model) {
         model.addAttribute("seccion", "importacion");
-        model.addAttribute("pasos", List.of("Importar", "Explorar Excel", "Asignar información",
+        model.addAttribute("pasos", List.of("Tipo y origen", "Explorar Excel", "Asignar información",
                 "Configurar periodos", "Vista previa", "Confirmación"));
-        model.addAttribute("colaboradores", data.getEmpleados().subList(0, 5));
+        model.addAttribute("colaboradores", data.getEmpleados());
+        model.addAttribute("empresas", data.getEmpresas());
+        model.addAttribute("departamentos", data.getDepartamentos());
         return "importacion";
     }
 }

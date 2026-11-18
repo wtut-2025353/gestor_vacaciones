@@ -58,7 +58,17 @@ document.addEventListener("DOMContentLoaded", function () {
     filasFifo().forEach(function (f) {
       var aplicado = Math.min(Math.max(0, f.pendiente), restante);
       restante = Math.round((restante - aplicado) * 100) / 100;
-      if (f.celda) f.celda.textContent = formatear(f.pendiente - aplicado);
+      var nuevoPendiente = f.pendiente - aplicado;
+      
+      if (f.celda) {
+        if (solicitados > 0 && aplicado > 0) {
+          f.celda.innerHTML = `<span class="fifo-badge-deduct">-${formatear(aplicado)}</span> <strong class="fifo-rem-val">${formatear(nuevoPendiente)}</strong>`;
+          f.row.classList.add("fifo-row-active");
+        } else {
+          f.celda.textContent = formatear(f.pendiente);
+          f.row.classList.remove("fifo-row-active");
+        }
+      }
       if (aplicado > 0) reparto.push(formatear(aplicado) + " de " + f.etiqueta);
     });
 

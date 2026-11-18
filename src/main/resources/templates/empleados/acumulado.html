@@ -101,7 +101,7 @@
                         </tr>
                         <tr class="vigente-row" th:if="${periodoFuturo != null}">
                             <td>
-                                Periodo vigente <span th:text="${periodoFuturo.etiqueta}">2026–2027</span>
+                                Periodo siguiente (proyectado) <span th:text="${periodoFuturo.etiqueta}">2026–2027</span>
                                 · <span th:text="${periodoFuturo.condicion}">Próximo aniversario</span>
                             </td>
                             <td th:text="${fmt.fecha(periodoFuturo.acreditacion)}">15/03/2027</td>
@@ -137,7 +137,7 @@
                                 </thead>
                                 <tbody>
                                 <tr th:each="r : ${entry.value}">
-                                    <td th:text="${fmt.fecha(r.inicio)}">05/05/2025</td>
+                                    <td th:text="${fmt.fecha(r.inicio)}">03/05/2025</td>
                                     <td th:text="${fmt.fecha(r.fin)}">10/05/2025</td>
                                     <td th:text="${fmt.dias(r.dias)}">6</td>
                                 </tr>
@@ -154,8 +154,8 @@
                                 </thead>
                                 <tbody>
                                 <tr th:each="r : ${entry.value}">
-                                    <td th:text="${fmt.fecha(r.inicio)}">05/05/2025</td>
-                                    <td th:text="${fmt.fecha(r.fin)}">10/05/2025</td>
+                                    <td th:text="${fmt.fecha(r.inicio)}">03/05/2025</td>
+                                    <td th:text="${fmt.fecha(r.fin)}">21/05/2025</td>
                                     <td th:text="${r.anulado ? 'ANULADO · ' + (r.motivoAnulacion == null ? '' : r.motivoAnulacion) : (r.nota == null ? '—' : r.nota)}">—</td>
                                 </tr>
                                 <tr class="total">
@@ -190,7 +190,7 @@
                     </div>
                 </div>
                 <p class="note">El disponible es el banco acumulado no utilizado, sin límite ni reinicio. El periodo
-                    vigente no genera saldo hasta el próximo aniversario. Los registros descuentan por FIFO y las
+                    en curso/proyectado no genera saldo hasta su aniversario. Los registros descuentan estrictamente por FIFO (liquidando primero el periodo más antiguo) y las
                     anulaciones devuelven los días al periodo de origen.</p>
             </section>
 

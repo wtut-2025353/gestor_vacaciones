@@ -10,6 +10,7 @@
   const ICONS = {
     success: "#i-check-circle",
     warning: "#i-alert-circle",
+    warn: "#i-alert-circle",
     error: "#i-alert-triangle",
     info: "#i-info",
   };
@@ -30,11 +31,31 @@
     else p.remove();
     el.querySelector(".toast-close").addEventListener("click", () => el.remove());
     stack.appendChild(el);
-    window.setTimeout(() => {
-      el.style.opacity = "0";
-      el.style.transition = "opacity .2s ease";
-      window.setTimeout(() => el.remove(), 220);
-    }, timeout || 5200);
+
+    let dismissTimer = null;
+    const duration = timeout || 5000;
+
+    function scheduleDismiss(ms) {
+      if (dismissTimer) clearTimeout(dismissTimer);
+      dismissTimer = window.setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(4px)";
+        el.style.transition = "opacity .2s ease, transform .2s ease";
+        window.setTimeout(() => el.remove(), 220);
+      }, ms);
+    }
+
+    // Si el usuario mantiene el puntero del mouse sobre la alerta, no se quita
+    el.addEventListener("mouseenter", () => {
+      if (dismissTimer) clearTimeout(dismissTimer);
+    });
+
+    // Al quitar el puntero, se reanuda el tiempo para cerrarla
+    el.addEventListener("mouseleave", () => {
+      scheduleDismiss(2500);
+    });
+
+    scheduleDismiss(duration);
   };
 
   /* ------------------------------ overlays ------------------------------ */
@@ -271,6 +292,111 @@
         field.addEventListener("input", () => field.classList.remove("is-error"));
       });
     });
+
+    
+    /* Liquid Glass Select Replacement */
+    function initLiquidGlassSelects() {
+      document.querySelectorAll("select.select:not([data-glass-init])").forEach(function(nativeSelect) {
+        // Ignorar selects ocultos o que no deben transformarse
+        if (nativeSelect.multiple || nativeSelect.size > 1) return;
+        nativeSelect.setAttribute("data-glass-init", "true");
+        nativeSelect.style.display = "none";
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "glass-select-wrapper";
+
+        const trigger = document.createElement("div");
+        trigger.className = "glass-select-trigger";
+        trigger.tabIndex = 0;
+
+        const currentText = document.createElement("span");
+        currentText.className = "glass-select-text";
+        const selectedOpt = nativeSelect.options[nativeSelect.selectedIndex] || nativeSelect.options[0];
+        currentText.textContent = selectedOpt ? selectedOpt.textContent : "";
+
+        const arrowSvg = document.createElement("span");
+        arrowSvg.className = "glass-select-arrow";
+        arrowSvg.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+        trigger.appendChild(currentText);
+        trigger.appendChild(arrowSvg);
+        wrapper.appendChild(trigger);
+
+        const dropdown = document.createElement("div");
+        dropdown.className = "glass-select-dropdown";
+
+        function buildOptions() {
+          dropdown.innerHTML = "";
+          Array.from(nativeSelect.options).forEach(function(opt, index) {
+            const item = document.createElement("div");
+            item.className = "glass-select-option" + (index === nativeSelect.selectedIndex ? " selected" : "");
+            item.textContent = opt.textContent;
+            item.dataset.value = opt.value;
+            item.dataset.index = index;
+
+            item.addEventListener("click", function(e) {
+              e.stopPropagation();
+              nativeSelect.selectedIndex = index;
+              currentText.textContent = opt.textContent;
+              dropdown.querySelectorAll(".glass-select-option").forEach(el => el.classList.remove("selected"));
+              item.classList.add("selected");
+              wrapper.classList.remove("open");
+
+              // Disparar evento change nativo
+              const evt = new Event("change", { bubbles: true });
+              nativeSelect.dispatchEvent(evt);
+            });
+
+            dropdown.appendChild(item);
+          });
+        }
+
+        buildOptions();
+        wrapper.appendChild(dropdown);
+
+        // Abrir / Cerrar dropdown
+        trigger.addEventListener("click", function(e) {
+          e.stopPropagation();
+          const isOpen = wrapper.classList.contains("open");
+          document.querySelectorAll(".glass-select-wrapper.open").forEach(w => {
+            if (w !== wrapper) w.classList.remove("open");
+          });
+          wrapper.classList.toggle("open", !isOpen);
+        });
+
+        // Manejo de teclado (Enter, Space, Escape)
+        trigger.addEventListener("keydown", function(e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            trigger.click();
+          } else if (e.key === "Escape") {
+            wrapper.classList.remove("open");
+          }
+        });
+
+        // Insertar en DOM justo al lado del select nativo
+        nativeSelect.parentNode.insertBefore(wrapper, nativeSelect.nextSibling);
+
+        // Si el select cambia externamente (ej. reset o script)
+        nativeSelect.addEventListener("change", function() {
+          const sel = nativeSelect.options[nativeSelect.selectedIndex];
+          if (sel) {
+            currentText.textContent = sel.textContent;
+            dropdown.querySelectorAll(".glass-select-option").forEach((el, i) => {
+              el.classList.toggle("selected", i === nativeSelect.selectedIndex);
+            });
+          }
+        });
+      });
+
+      // Cerrar al hacer clic fuera
+      document.addEventListener("click", function() {
+        document.querySelectorAll(".glass-select-wrapper.open").forEach(w => w.classList.remove("open"));
+      });
+    }
+
+    initLiquidGlassSelects();
+    Vac.initLiquidGlassSelects = initLiquidGlassSelects;
 
     Vac.initSortableTables();
   });
