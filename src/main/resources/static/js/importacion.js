@@ -1018,20 +1018,75 @@
       actualizarFichaExistente(defaultEmp.id);
     }
 
+    function normalizar(str) {
+      return (str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    }
+
+    function resaltarCoincidencias(textoOriginal, busqueda) {
+      if (!textoOriginal || !busqueda) return textoOriginal || "";
+      const str = textoOriginal + "";
+      const qTokens = normalizar(busqueda).trim().split(/\s+/).filter(Boolean);
+      if (qTokens.length === 0) return str;
+
+      const normStr = normalizar(str);
+      const intervals = [];
+
+      qTokens.forEach(token => {
+        let pos = 0;
+        while (pos < normStr.length) {
+          const idx = normStr.indexOf(token, pos);
+          if (idx === -1) break;
+          intervals.push([idx, idx + token.length]);
+          pos = idx + token.length;
+        }
+      });
+
+      if (intervals.length === 0) return str;
+
+      intervals.sort((a, b) => a[0] - b[0]);
+      const merged = [intervals[0]];
+      for (let i = 1; i < intervals.length; i++) {
+        const last = merged[merged.length - 1];
+        const curr = intervals[i];
+        if (curr[0] <= last[1]) {
+          last[1] = Math.max(last[1], curr[1]);
+        } else {
+          merged.push(curr);
+        }
+      }
+
+      let result = "";
+      let lastIdx = 0;
+      merged.forEach(interval => {
+        result += str.substring(lastIdx, interval[0]);
+        result += '<mark class="search-highlight">' + str.substring(interval[0], interval[1]) + '</mark>';
+        lastIdx = interval[1];
+      });
+      result += str.substring(lastIdx);
+      return result;
+    }
+
     function renderResults(query) {
-      const q = (query || "").toLowerCase().trim();
+      const rawQ = (query || "").trim();
+      const qNorm = normalizar(rawQ);
       let matches = [];
-      if (!q) {
+      if (!qNorm) {
         matches = list.slice(0, 8);
       } else {
+        const tokens = qNorm.split(/\s+/).filter(Boolean);
         matches = list.filter(e => {
-          const n = (e.nombre || "").toLowerCase();
-          const c = (e.codigo || "").toLowerCase();
-          const d = (e.departamento || "").toLowerCase();
-          const p = (e.puesto || "").toLowerCase();
-          const emp = (e.empresa || "").toLowerCase();
-          return n.includes(q) || c.includes(q) || d.includes(q) || p.includes(q) || emp.includes(q);
-        }).slice(0, 15); // Máximo 15 resultados para evitar listas eternas
+          const haystack = normalizar(
+            (e.nombre || "") + " " +
+            (e.codigo || "") + " " +
+            (e.departamento || "") + " " +
+            (e.puesto || "") + " " +
+            (e.empresa || "")
+          );
+          return tokens.every(t => haystack.indexOf(t) !== -1);
+        }).slice(0, 15);
       }
 
       highlightedIndex = -1;
@@ -1049,15 +1104,19 @@
             .slice(0, 2)
             .map(w => w[0].toUpperCase())
             .join("");
+          const nombreResaltado = resaltarCoincidencias(emp.nombre, rawQ);
+          const codigoResaltado = resaltarCoincidencias(emp.codigo, rawQ);
+          const deptoResaltado = resaltarCoincidencias(emp.departamento || '—', rawQ);
+          const puestoResaltado = resaltarCoincidencias(emp.puesto || '—', rawQ);
           return `
             <div class="emp-search-item" data-id="${emp.id}" data-idx="${idx}">
               <div class="emp-search-avatar">${initials}</div>
               <div class="emp-search-info">
                 <div class="emp-search-name">
-                  ${emp.nombre} <span class="emp-search-code">(${emp.codigo})</span>
+                  ${nombreResaltado} <span class="emp-search-code">(${codigoResaltado})</span>
                 </div>
                 <div class="emp-search-meta">
-                  ${emp.departamento || '—'} · ${emp.puesto || '—'} · ${emp.empresa || '—'}
+                  ${deptoResaltado} · ${puestoResaltado} · ${emp.empresa || '—'}
                 </div>
               </div>
             </div>
@@ -2067,7 +2126,7 @@
     if (p6Panel) p6Panel.hidden = (newStep !== 5);
 
     if (stepActions) {
-      stepActions.hidden = (newStep === 0 || (newStep === 5 && $("#successScreen") && !$("#successScreen").hidden));
+      stepActions.hidden = (newStep === 0 || newStep === 5);
     }
     if (fileChip) {
       fileChip.hidden = (newStep === 0 || isManual);
@@ -2438,6 +2497,15 @@
         const selStr = getRangeString(state.selection);
         const originLabel = btnUseRangeName.closest(".field-detect")?.querySelector(".hint-muted");
         if (originLabel) originLabel.textContent = "Origen: " + selStr;
+      });
+    }
+
+        const btnUseRangeNewDept = $("#btnUseRangeNewDept");
+    if (btnUseRangeNewDept) {
+      btnUseRangeNewDept.addEventListener("click", () => {
+        const selText = getSelectedTextFromGrid();
+        const newDept = $("#newDept");
+        if (newDept && selText) newDept.value = selText;
       });
     }
 
