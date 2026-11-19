@@ -256,12 +256,13 @@ public class PageController {
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                @RequestParam(required = false) String estado,
+                               @RequestParam(required = false) String filtro,
                                @RequestParam(defaultValue = "0") int page,
                                Model model) {
         Pagina<Comprobante> pagina = data.buscarComprobantes(empresa, q, departamento,
                 desde == null ? LocalDate.of(2026, 10, 1) : desde,
                 hasta == null ? DemoDataService.HOY : hasta,
-                estado, page, 7);
+                estado, filtro, page, 7);
 
         model.addAttribute("seccion", "comprobantes");
         model.addAttribute("pagina", pagina);
@@ -276,6 +277,7 @@ public class PageController {
         model.addAttribute("estados", EstadoRegistro.values());
         model.addAttribute("totalDocumentos", data.getComprobantes().size());
         model.addAttribute("colaboradores", data.getEmpleados());
+        model.addAttribute("filtro", filtro == null ? "" : filtro);
         return "comprobantes/lista";
     }
 
@@ -357,7 +359,8 @@ public class PageController {
                 "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"));
         model.addAttribute("anios", List.of(2023, 2024, 2025, 2026, 2027));
         model.addAttribute("empresas", data.getEmpresas());
-        model.addAttribute("empleados", data.getEmpleados().subList(0, 12));
+        model.addAttribute("empleados", data.getEmpleados());
+        model.addAttribute("colaboradores", data.getEmpleados());
         model.addAttribute("rangoTexto", fmt.fecha(desde) + " – " + fmt.fecha(hasta));
         model.addAttribute("maxDias", Math.max(1, maxDias));
         model.addAttribute("ticks", ticks);

@@ -36,8 +36,7 @@
                             data-export-name="acumulado-vacaciones">
                         <svg fill="none"><use href="#i-file"/></svg>Exportar Word
                     </button>
-                    <button type="button" class="btn btn-secondary" data-export="excel" data-export-target="#periodTable"
-                            data-export-name="acumulado-vacaciones">
+                    <button type="button" class="btn btn-secondary" id="btnExportAcumuladoExcel">
                         <svg fill="none"><use href="#i-download"/></svg>Exportar Excel
                     </button>
                 </div>
@@ -237,6 +236,7 @@
 </div>
 
 <div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:src="@{/js/xlsx.full.min.js}"></script>
 <script th:src="@{/js/acumulado.js}" defer></script>
 </body>
 </html>

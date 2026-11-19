@@ -422,15 +422,10 @@
                                 <input type="text" class="input" value="Recepción" readonly>
                             </div>
 
-                            <div class="field-row">
-                                <div class="field">
-                                    <label>Fecha de ingreso en directorio *</label>
-                                    <input type="text" class="input" value="15/03/2024" readonly>
-                                </div>
-                                <div class="field">
-                                    <label>Fecha detectada en Excel *</label>
-                                    <input type="text" class="input" value="15/03/2024" readonly>
-                                </div>
+                            <div class="field">
+                                <label>Fecha de ingreso registrada en el expediente</label>
+                                <input type="text" class="input" id="existingIngresoVal" value="15/03/2024" readonly>
+                                <small class="hint-muted">Tomada automáticamente del directorio del colaborador.</small>
                             </div>
 
                             <div class="panel-section-title">
@@ -491,19 +486,17 @@
                             </div>
 
                             <div class="field">
-                                <label>Departamento *</label>
-                                <input type="text" class="input" id="newDept" value="Ventas">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <label for="newDept">Departamento *</label>
+                                    <button type="button" class="btn-link-action" id="btnUseRangeNewDept">Usar selección del Excel</button>
+                                </div>
+                                <input type="text" class="input" id="newDept" placeholder="Ej. Ventas, Recepción...">
                             </div>
 
-                            <div class="field-row">
-                                <div class="field">
-                                    <label>Fecha de ingreso en directorio *</label>
-                                    <input type="date" id="newIngreso" class="input" value="2000-06-02" min="1978-01-01">
-                                </div>
-                                <div class="field">
-                                    <label>Fecha detectada en Excel *</label>
-                                    <input type="text" id="newIngresoDetected" class="input" value="2/6/00">
-                                </div>
+                            <div class="field">
+                                <label for="newIngreso">Fecha de ingreso laboral *</label>
+                                <input type="date" id="newIngreso" class="input" min="1978-01-01">
+                                <small class="hint-muted">Fecha en que comenzó a laborar en la empresa.</small>
                             </div>
 
                             <div class="panel-section-title">
@@ -551,31 +544,7 @@
                             </div>
                         </div>
 
-                        <!-- Campos detectados en Excel -->
-                        <div class="detected-excel-box">
-                            <strong>Campos detectados en Excel</strong>
-                            <div class="detect-item">
-                                <div>
-                                    <span>Fecha de ingreso</span>
-                                    <strong id="badgeHiredRange">B3:B8</strong>
-                                </div>
-                                <button type="button" class="btn-use-curr" data-target="hired">Usar selección actual</button>
-                            </div>
-                            <div class="detect-item">
-                                <div>
-                                    <span>Departamento</span>
-                                    <strong id="badgeDeptRange">C3:C8</strong>
-                                </div>
-                                <button type="button" class="btn-use-curr" data-target="dept">Usar selección actual</button>
-                            </div>
-                            <div class="detect-item">
-                                <div>
-                                    <span>Puesto</span>
-                                    <strong id="badgePosRange">D3:D8</strong>
-                                </div>
-                                <button type="button" class="btn-use-curr" data-target="pos">Usar selección actual</button>
-                            </div>
-                        </div>
+
                     </aside>
 
                     <!-- PANEL PASO 4: CONFIGURAR PERIODOS -->

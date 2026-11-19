@@ -40,12 +40,21 @@
                     </div>
 
                     <div class="report-col">
-                        <div class="field">
+                        <div class="field" style="position: relative;">
                             <label for="persona">Persona · para Por persona</label>
-                            <div class="input-icon">
-                                <svg fill="none"><use href="#i-search"/></svg>
-                                <input class="input" id="persona" name="persona" type="search" th:value="${persona}"
-                                       placeholder="Buscar por nombre o apellidos">
+                            <div class="emp-search-wrapper" style="position: relative;">
+                                <div class="emp-search-input-box" style="position: relative; display: flex; align-items: center;">
+                                    <svg fill="none" style="position: absolute; left: 10px; width: 14px; height: 14px; color: var(--muted); pointer-events: none;"><use href="#i-search"/></svg>
+                                    <input class="input" id="persona" name="persona" type="text" th:value="${persona}"
+                                           placeholder="Buscar por nombre o código (ej. EMP-024)..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
+                                    <button type="button" id="clearPersonaBtn" class="emp-search-clear" style="position: absolute; right: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: none; padding: 4px;" title="Limpiar búsqueda">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div id="personaSearchResults" class="emp-search-dropdown" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 250px; overflow-y: auto; z-index: 1000;"></div>
                             </div>
                         </div>
                         <div class="field">
@@ -127,9 +136,9 @@
                     <span class="foot" th:text="${reporte.notaTotal}">Del 1 al 27 de octubre de 2026</span>
                 </div>
                 <div class="summary-card">
-                    <span class="label">Personas con goce esta semana</span>
+                    <span class="label">Personas con goce</span>
                     <strong class="value" th:text="${reporte.personas}">5</strong>
-                    <span class="foot" th:text="${reporte.notaPersonas}">5 registros para esta semana</span>
+                    <span class="foot" th:text="${reporte.notaPersonas}">5 registros en el periodo</span>
                 </div>
                 <div class="summary-card">
                     <span class="label">Empresas</span>
@@ -141,7 +150,7 @@
             <section class="card chart">
                 <div class="section-card-head" style="padding:0;border:0;background:none">
                     <div>
-                        <h2>Días gozados por empresa</h2>
+                        <h2 th:text="${tipo == 'PERSONA' ? 'Días gozados de la persona' : 'Días gozados por empresa'}">Días gozados por empresa</h2>
                         <p class="card-sub" th:text="${reporte.periodoTexto} + ' · días contabilizados al ' + ${fmt.fecha(fechaHoy)}">
                             Octubre 2026 · días contabilizados al 27/10/2026
                         </p>
@@ -171,7 +180,7 @@
                     <div>
                         <h2>Detalle por persona</h2>
                     </div>
-                    <span class="meta" th:text="${reporte.personas} + ' registros'">5 registros</span>
+                    <span class="meta" th:text="${#lists.size(reporte.detalle)} + ' registros'">5 registros</span>
                 </div>
 
                 <div class="table-wrap">
@@ -225,6 +234,11 @@
 </div>
 
 <div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:inline="javascript">
+/*<![CDATA[*/
+window.SERVER_COLABORADORES = /*[[${colaboradores}]]*/ [];
+/*]]>*/
+</script>
 <script th:src="@{/js/reportes.js}" defer></script>
 </body>
 </html>

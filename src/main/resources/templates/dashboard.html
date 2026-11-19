@@ -32,7 +32,7 @@
                         <span class="stat-value" th:text="${#numbers.formatInteger(d.deVacacionesHoy, 2)}">06</span>
                         <span class="stat-foot">
                             <span th:text="${fmt.fecha(d.deVacacionesFecha)}">27/10/2026</span> ·
-                            <a th:href="@{/comprobantes}">Ver colaboradores →</a>
+                            <a th:href="@{/comprobantes(filtro='hoy')}">Ver colaboradores →</a>
                         </span>
                     </article>
                     <article class="stat">
@@ -160,16 +160,6 @@
                                     <use href="#i-arrow-up-right" />
                                 </svg></strong>
                             <span>Consulta y reimprime</span>
-                        </a>
-                        <a class="quick" th:href="@{/empleados/1/acumulado}">
-                            <svg fill="none">
-                                <use href="#i-refresh" />
-                            </svg>
-                            <strong>Acumulado histórico <svg width="11" height="11" fill="none"
-                                    style="width:11px;height:11px">
-                                    <use href="#i-arrow-up-right" />
-                                </svg></strong>
-                            <span>Detalle por colaborador</span>
                         </a>
                     </div>
                 </section>

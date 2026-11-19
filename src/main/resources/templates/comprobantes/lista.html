@@ -19,7 +19,20 @@
                 </div>
             </div>
 
+            <!-- Banner cuando se filtra desde el Dashboard: De vacaciones hoy -->
+            <div class="active-filter-banner" th:if="${filtro == 'hoy'}">
+                <div class="active-filter-info">
+                    <svg fill="none" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>Mostrando colaboradores en vacaciones hoy (<strong th:text="${pagina.total}">6</strong> colaboradores)</span>
+                </div>
+                <a th:href="@{/comprobantes}" class="active-filter-clear">
+                    <span>Ver todos los comprobantes</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </a>
+            </div>
+
             <form class="card filters" th:action="@{/comprobantes}" method="get">
+                <input type="hidden" name="filtro" th:value="${filtro}" th:if="${filtro != null and filtro != ''}">
                 <div class="filters-row">
                     <div class="field">
                         <label for="empresa">Empresa</label>
@@ -34,7 +47,7 @@
                         <div class="emp-search-wrapper" style="position: relative;">
                             <div class="emp-search-input-box" style="position: relative; display: flex; align-items: center;">
                                 <svg fill="none" style="position: absolute; left: 10px; width: 14px; height: 14px; color: var(--muted); pointer-events: none;"><use href="#i-search"/></svg>
-                                <input class="input" id="q" name="q" type="search" th:value="${q}"
+                                <input class="input" id="q" name="q" type="text" th:value="${q}"
                                        placeholder="Nombre o código (ej. EMP-024)..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
                                 <button type="button" id="clearCompSearchBtn" class="emp-search-clear" style="position: absolute; right: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: none; padding: 4px;" title="Limpiar búsqueda">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -111,7 +124,26 @@
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="c : ${pagina.items}">
+                        <tr th:each="c : ${pagina.items}" class="clickable-comp-row"
+                            th:attr="data-id=${c.id},
+                                     data-folio=${c.folio != null ? c.folio : 'COMP-' + c.id},
+                                     data-empleado=${c.empleado},
+                                     data-codigo=${c.codigo},
+                                     data-empresa=${c.empresa},
+                                     data-depto=${c.departamento},
+                                     data-puesto=${c.puesto != null ? c.puesto : 'Colaborador'},
+                                     data-emision=${fmt.fecha(c.emision)},
+                                     data-rango=${fmt.fecha(c.goceInicio)} + ' al ' + ${fmt.fecha(c.goceFin)},
+                                     data-regreso=${fmt.fecha(fmt.siguiente(c.goceFin))},
+                                     data-dias=${fmt.dias(c.dias)},
+                                     data-periodo=${c.periodoOrigen},
+                                     data-estado=${c.estado.etiqueta},
+                                     data-estado-raw=${c.estado.name()},
+                                     data-nota=${c.nota != null ? c.nota : 'Goce de vacaciones registrado en el expediente del colaborador.'},
+                                     data-anulado=${c.estado.name() == 'ANULADO'},
+                                     data-motivo=${c.motivoAnulacion},
+                                     data-anulado-por=${c.anuladoPor},
+                                     data-url=@{/comprobantes/{id}(id=${c.id})}">
                             <td th:text="${fmt.fecha(c.emision)}">27/10/2026</td>
                             <td>
                                 <div class="cell-person">
@@ -133,12 +165,14 @@
                                       th:text="${c.estado.etiqueta}">Próximo(a) a gozar</span>
                             </td>
                             <td class="actions-cell">
-                                <a class="doc-link" th:if="${c.estado.name() != 'ANULADO'}"
-                                   th:href="@{/comprobantes/{id}(id=${c.id})}">Reimprimir →</a>
-                                <a class="doc-link" th:if="${c.estado.name() == 'ANULADO'}"
+                                <button type="button" class="btn-preview-glass btn-view-comp" title="Vista rápida Liquid Glass">
+                                    <svg fill="none" width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                    Ver recibo
+                                </button>
+                                <a class="doc-link" th:if="${c.estado.name() != 'ANULADO'}" style="margin-left:8px"
+                                   th:href="@{/comprobantes/{id}(id=${c.id})}">Imprimir →</a>
+                                <a class="doc-link" th:if="${c.estado.name() == 'ANULADO'}" style="margin-left:8px"
                                    th:href="@{/comprobantes/{id}/anulada(id=${c.id})}">PDF →</a>
-                                <a class="doc-link" th:if="${c.estado.name() != 'ANULADO'}" style="margin-left:12px"
-                                   th:href="@{/comprobantes/{id}(id=${c.id})}">PDF →</a>
                             </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(pagina.items)}">
@@ -156,10 +190,10 @@
                         de <span th:text="${pagina.total}">25</span> documentos</span>
                     <div class="pagination">
                         <a th:classappend="${!pagina.tieneAnterior} ? ' disabled'"
-                           th:href="@{/comprobantes(empresa=${empresaFiltro}, q=${q}, departamento=${departamentoFiltro}, desde=${fmt.iso(desde)}, hasta=${fmt.iso(hasta)}, estado=${estadoFiltro}, page=${pagina.page - 1})}">Anterior</a>
+                           th:href="@{/comprobantes(empresa=${empresaFiltro}, q=${q}, departamento=${departamentoFiltro}, desde=${fmt.iso(desde)}, hasta=${fmt.iso(hasta)}, estado=${estadoFiltro}, filtro=${filtro}, page=${pagina.page - 1})}">Anterior</a>
                         <span class="current" th:text="${pagina.numeroPagina}">1</span>
                         <a th:classappend="${!pagina.tieneSiguiente} ? ' disabled'"
-                           th:href="@{/comprobantes(empresa=${empresaFiltro}, q=${q}, departamento=${departamentoFiltro}, desde=${fmt.iso(desde)}, hasta=${fmt.iso(hasta)}, estado=${estadoFiltro}, page=${pagina.page + 1})}">Siguiente →</a>
+                           th:href="@{/comprobantes(empresa=${empresaFiltro}, q=${q}, departamento=${departamentoFiltro}, desde=${fmt.iso(desde)}, hasta=${fmt.iso(hasta)}, estado=${estadoFiltro}, filtro=${filtro}, page=${pagina.page + 1})}">Siguiente →</a>
                     </div>
                 </div>
             </section>
@@ -179,6 +213,91 @@
     </main>
 </div>
 
+
+    <!-- ============================================================
+         MODAL DETALLE RÁPIDO COMPROBANTE (LIQUID GLASS)
+         ============================================================ -->
+    <div id="compGlassModal" class="comp-glass-backdrop" style="display: none;">
+        <div class="comp-glass-card">
+            <!-- Botón cerrar -->
+            <button type="button" class="comp-glass-close" id="compGlassCloseBtn" title="Cerrar (Esc)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+
+            <!-- Encabezado del recibo -->
+            <div class="comp-glass-header">
+                <div class="comp-badge-pill" id="mEstadoPill">Próximo a gozar</div>
+                <div class="comp-header-meta">
+                    <span id="mEmpresa">Empresa Central</span> ·
+                    <span id="mFolio">FOLIO-024</span>
+                </div>
+                <h3 class="comp-glass-title">Constancia de Vacaciones</h3>
+                <p class="comp-glass-sub" id="mEmisionFecha">Emitido el 27/10/2026</p>
+            </div>
+
+            <!-- Cuerpo del recibo -->
+            <div class="comp-glass-body">
+                <!-- Colaborador info -->
+                <div class="comp-info-chip">
+                    <div class="comp-avatar" id="mAvatar">AR</div>
+                    <div class="comp-colab-details">
+                        <strong id="mEmpleado">Ana Sofía Ramírez</strong>
+                        <span id="mCargoDepto">EMP-024 · Recepción · Recepcionista</span>
+                    </div>
+                </div>
+
+                <!-- Resumen de días -->
+                <div class="comp-dates-banner">
+                    <div>
+                        <span class="label">Periodo de descanso</span>
+                        <strong id="mRango">02/11/2026 al 08/11/2026</strong>
+                        <small id="mRegreso">Reincorporación: 09/11/2026</small>
+                    </div>
+                    <div class="comp-days-tag">
+                        <span class="num" id="mDias">7</span>
+                        <span class="unit">días</span>
+                    </div>
+                </div>
+
+                <!-- Detalle técnico -->
+                <div class="comp-details-grid">
+                    <div class="detail-cell">
+                        <span class="tit">Periodo de origen (FIFO)</span>
+                        <strong id="mPeriodo">2024–2025</strong>
+                    </div>
+                    <div class="detail-cell">
+                        <span class="tit">Tipo de constancia</span>
+                        <strong id="mTipoDoc">Goce autorizado</strong>
+                    </div>
+                </div>
+
+                <!-- Notas -->
+                <div class="comp-glass-notes" id="mNotasBox">
+                    <span class="tit">Observaciones registradas:</span>
+                    <p id="mNota">Goce de vacaciones registrado en el expediente del colaborador.</p>
+                </div>
+
+                <!-- Alerta de anulación si aplica -->
+                <div class="comp-anulado-alert" id="mAnuladoAlert" style="display:none;">
+                    <strong>Documento Anulado</strong>
+                    <p id="mMotivoAnulado">Motivo: Solicitud cancelada por el colaborador.</p>
+                </div>
+            </div>
+
+            <!-- Pie del modal con acciones rápidas -->
+            <div class="comp-glass-footer">
+                <button type="button" id="mVerBoletaBtn" class="btn btn-primary" style="flex:1;">
+                    <svg fill="none" width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 14h12v8H6z"></path></svg>
+                    Imprimir boleta formal
+                </button>
+                <button type="button" class="btn btn-secondary" id="mCerrarBtn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
 <div th:replace="~{fragments/layout :: toasts}"></div>
 <script th:inline="javascript">
 /*<![CDATA[*/
@@ -191,9 +310,61 @@ document.addEventListener("DOMContentLoaded", function() {
     var list = window.SERVER_COLABORADORES || [];
     if (!searchInput || !resultsBox) return;
 
+    function normalizar(str) {
+        return (str || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+    }
+
+    function resaltarCoincidencias(textoOriginal, busqueda) {
+        if (!textoOriginal || !busqueda) return textoOriginal || "";
+        var str = textoOriginal + "";
+        var qTokens = normalizar(busqueda).trim().split(/\s+/).filter(Boolean);
+        if (qTokens.length === 0) return str;
+
+        var normStr = normalizar(str);
+        var intervals = [];
+
+        qTokens.forEach(function(token) {
+            var pos = 0;
+            while (pos < normStr.length) {
+                var idx = normStr.indexOf(token, pos);
+                if (idx === -1) break;
+                intervals.push([idx, idx + token.length]);
+                pos = idx + token.length;
+            }
+        });
+
+        if (intervals.length === 0) return str;
+
+        intervals.sort(function(a, b) { return a[0] - b[0]; });
+        var merged = [intervals[0]];
+        for (var i = 1; i < intervals.length; i++) {
+            var last = merged[merged.length - 1];
+            var curr = intervals[i];
+            if (curr[0] <= last[1]) {
+                last[1] = Math.max(last[1], curr[1]);
+            } else {
+                merged.push(curr);
+            }
+        }
+
+        var result = "";
+        var lastIdx = 0;
+        merged.forEach(function(interval) {
+            result += str.substring(lastIdx, interval[0]);
+            result += '<mark class="search-highlight">' + str.substring(interval[0], interval[1]) + '</mark>';
+            lastIdx = interval[1];
+        });
+        result += str.substring(lastIdx);
+        return result;
+    }
+
     if (clearBtn) {
         if (searchInput.value) clearBtn.style.display = "flex";
-        clearBtn.addEventListener("click", function() {
+        clearBtn.addEventListener("click", function(e) {
+            e.preventDefault();
             searchInput.value = "";
             clearBtn.style.display = "none";
             resultsBox.style.display = "none";
@@ -202,28 +373,52 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function renderMatches(val) {
-        var q = (val || "").toLowerCase().trim();
-        if (!q) {
+        var rawQ = (val || "").trim();
+        var qNorm = normalizar(rawQ);
+        if (!qNorm) {
             resultsBox.style.display = "none";
             return;
         }
+        var tokens = qNorm.split(/\s+/).filter(Boolean);
+
         var matches = list.filter(function(e) {
-            var n = (e.nombre || "").toLowerCase();
-            var c = (e.codigo || "").toLowerCase();
-            var d = (e.departamento || "").toLowerCase();
-            return n.includes(q) || c.includes(q) || d.includes(q);
+            var haystack = normalizar(
+                (e.nombre || "") + " " +
+                (e.codigo || "") + " " +
+                (e.departamento || "") + " " +
+                (e.empresa || "") + " " +
+                (e.puesto || "")
+            );
+            return tokens.every(function(t) { return haystack.indexOf(t) !== -1; });
         }).slice(0, 10);
 
         if (matches.length === 0) {
-            resultsBox.innerHTML = '<div class="emp-search-empty">No se encontraron colaboradores</div>';
+            resultsBox.innerHTML = '<div class="emp-search-empty">No se encontraron colaboradores coincidentes</div>';
         } else {
             resultsBox.innerHTML = matches.map(function(emp) {
                 var initials = (emp.nombre || "E").split(" ").filter(Boolean).slice(0, 2).map(function(w) { return w[0].toUpperCase(); }).join("");
+                var nombreResaltado    = resaltarCoincidencias(emp.nombre, rawQ);
+                var codigoResaltado    = resaltarCoincidencias(emp.codigo, rawQ);
+                var deptoResaltado     = resaltarCoincidencias(emp.departamento || '—', rawQ);
+                var empresaResaltada   = resaltarCoincidencias(emp.empresa || '—', rawQ);
+
+                // Mostrar puesto solo cuando es el campo que hizo coincidir
+                var puestoHtml = "";
+                if (emp.puesto) {
+                    var puestoNorm = normalizar(emp.puesto);
+                    var matchaPuesto = tokens.some(function(t) { return puestoNorm.indexOf(t) !== -1; });
+                    if (matchaPuesto) {
+                        var puestoResaltado = resaltarCoincidencias(emp.puesto, rawQ);
+                        puestoHtml = '<div class="emp-search-puesto">' + puestoResaltado + '</div>';
+                    }
+                }
+
                 return '<div class="emp-search-item" data-nombre="' + emp.nombre + '" data-codigo="' + emp.codigo + '">' +
                     '<div class="emp-search-avatar">' + initials + '</div>' +
                     '<div class="emp-search-info">' +
-                        '<div class="emp-search-name">' + emp.nombre + ' <span class="emp-search-code">(' + emp.codigo + ')</span></div>' +
-                        '<div class="emp-search-meta">' + (emp.departamento || '—') + ' · ' + (emp.empresa || '—') + '</div>' +
+                        '<div class="emp-search-name">' + nombreResaltado + ' <span class="emp-search-code">(' + codigoResaltado + ')</span></div>' +
+                        '<div class="emp-search-meta">' + deptoResaltado + ' · ' + empresaResaltada + '</div>' +
+                        puestoHtml +
                     '</div>' +
                 '</div>';
             }).join("");
@@ -250,12 +445,136 @@ document.addEventListener("DOMContentLoaded", function() {
         if (searchInput.value) renderMatches(searchInput.value);
     });
 
+    // Navegación con teclado
+    searchInput.addEventListener("keydown", function(e) {
+        var isOpen = resultsBox.style.display !== "none";
+        var items  = resultsBox.querySelectorAll(".emp-search-item");
+
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (!isOpen || items.length === 0) return;
+            var cur = resultsBox.querySelector(".emp-search-item.kb-focus");
+            var idx = Array.from(items).indexOf(cur);
+            if (cur) cur.classList.remove("kb-focus");
+            var next = items[idx + 1] !== undefined ? items[idx + 1] : items[0];
+            if (next) { next.classList.add("kb-focus"); next.scrollIntoView({ block: "nearest" }); }
+
+        } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!isOpen || items.length === 0) return;
+            var cur = resultsBox.querySelector(".emp-search-item.kb-focus");
+            var idx = Array.from(items).indexOf(cur);
+            if (cur) cur.classList.remove("kb-focus");
+            var prev = idx > 0 ? items[idx - 1] : items[items.length - 1];
+            if (prev) { prev.classList.add("kb-focus"); prev.scrollIntoView({ block: "nearest" }); }
+
+        } else if (e.key === "Enter") {
+            var cur = resultsBox.querySelector(".emp-search-item.kb-focus");
+            if (cur) {
+                e.preventDefault();
+                cur.dispatchEvent(new MouseEvent("mousedown"));
+            }
+
+        } else if (e.key === "Escape") {
+            resultsBox.style.display = "none";
+            resultsBox.querySelectorAll(".emp-search-item.kb-focus").forEach(function(el) { el.classList.remove("kb-focus"); });
+        }
+    });
+
     document.addEventListener("click", function(e) {
         if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
             resultsBox.style.display = "none";
         }
     });
 });
+
+// ============================================================
+// MODAL DETALLE RÁPIDO COMPROBANTE
+// ============================================================
+document.addEventListener("DOMContentLoaded", function() {
+    var modal = document.getElementById("compGlassModal");
+    var closeBtn = document.getElementById("compGlassCloseBtn");
+    var cancelBtn = document.getElementById("mCerrarBtn");
+    if (!modal) return;
+
+    function closeModal() {
+        modal.classList.remove("active");
+        setTimeout(function() { modal.style.display = "none"; }, 200);
+    }
+
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+
+    modal.addEventListener("click", function(e) {
+        if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && modal.classList.contains("active")) {
+            closeModal();
+        }
+    });
+
+    document.querySelectorAll(".btn-view-comp").forEach(function(btn) {
+        btn.addEventListener("click", function(e) {
+            e.stopPropagation();
+            var row = btn.closest("tr");
+            if (!row) return;
+
+            var d = row.dataset;
+            document.getElementById("mEmpleado").textContent = d.empleado || "—";
+            document.getElementById("mFolio").textContent = d.folio || "COMP";
+            document.getElementById("mEmpresa").textContent = d.empresa || "—";
+            document.getElementById("mCargoDepto").textContent = (d.codigo || "") + " · " + (d.depto || "") + " · " + (d.puesto || "");
+            document.getElementById("mEmisionFecha").textContent = "Emitido el " + (d.emision || "—");
+            document.getElementById("mRango").textContent = d.rango || "—";
+            document.getElementById("mRegreso").textContent = "Reincorporación: " + (d.regreso || "—");
+            document.getElementById("mDias").textContent = d.dias || "0";
+            document.getElementById("mPeriodo").textContent = d.periodo || "—";
+            document.getElementById("mNota").textContent = d.nota || "Sin observaciones adicionales.";
+
+            // Avatar initials
+            var initials = (d.empleado || "E").split(" ").filter(Boolean).slice(0, 2).map(function(w) { return w[0].toUpperCase(); }).join("");
+            document.getElementById("mAvatar").textContent = initials;
+
+            // Estado Pill
+            var pill = document.getElementById("mEstadoPill");
+            pill.textContent = d.estado || "Aprobado";
+            pill.className = "comp-badge-pill";
+            if (d.estadoRaw === "ANULADO") pill.classList.add("error");
+            else if (d.estadoRaw === "EN_CURSO") pill.classList.add("warn");
+            else if (d.estadoRaw === "PROXIMO") pill.classList.add("wine");
+            else pill.classList.add("green");
+
+            // Anulado alert
+            var anulAlert = document.getElementById("mAnuladoAlert");
+            if (d.anulado === "true") {
+                anulAlert.style.display = "block";
+                document.getElementById("mMotivoAnulado").textContent = "Motivo: " + (d.motivo || "Cancelación") + " (Por: " + (d.anuladoPor || "RRHH") + ")";
+            } else {
+                anulAlert.style.display = "none";
+            }
+
+            // Link a boleta completa
+            var boletaUrl = d.url || "#";
+            var boletaBtn = document.getElementById("mVerBoletaBtn");
+            if (boletaBtn) {
+                boletaBtn.onclick = function() {
+                    // Cerrar modal y navegar en la misma pestaña
+                    modal.classList.remove("active");
+                    setTimeout(function() {
+                        modal.style.display = "none";
+                        window.location.href = boletaUrl;
+                    }, 200);
+                };
+            }
+
+            modal.style.display = "flex";
+            setTimeout(function() { modal.classList.add("active"); }, 10);
+        });
+    });
+});
+
 </script>
 </body>
 </html>

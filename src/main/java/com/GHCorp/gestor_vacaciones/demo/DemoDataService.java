@@ -11,6 +11,7 @@ import com.GHCorp.gestor_vacaciones.demo.model.RegistroVacacion;
 import com.GHCorp.gestor_vacaciones.demo.model.Saldo;
 import org.springframework.stereotype.Service;
 
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Month;
@@ -345,12 +346,26 @@ public class DemoDataService {
 
     // ------------------------------------------------------------------ buscador
 
+    public static String normalizar(String texto) {
+        if (texto == null) return "";
+        String nfd = Normalizer.normalize(texto, Normalizer.Form.NFD);
+        return nfd.replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).trim();
+    }
+
     public Pagina<Empleado> buscarEmpleados(String texto, String estado, String empresa, String departamento,
                                             String saldoFiltro, int page, int size) {
-        String q = texto == null ? "" : texto.trim().toLowerCase(Locale.ROOT);
+        String qNorm = normalizar(texto);
+        String[] tokens = qNorm.isEmpty() ? new String[0] : qNorm.split("\\s+");
+
         List<Empleado> filtrados = empleados.stream()
-                .filter(e -> q.isEmpty() || e.nombre().toLowerCase(Locale.ROOT).contains(q)
-                        || e.codigo().toLowerCase(Locale.ROOT).contains(q))
+                .filter(e -> {
+                    if (tokens.length == 0) return true;
+                    String haystack = normalizar(e.nombre() + " " + e.codigo() + " " + e.departamento() + " " + e.empresa() + " " + e.puesto());
+                    for (String t : tokens) {
+                        if (!haystack.contains(t)) return false;
+                    }
+                    return true;
+                })
                 .filter(e -> estado == null || estado.isBlank() || estado.equals("TODOS") || e.estado().name().equals(estado))
                 .filter(e -> empresa == null || empresa.isBlank() || empresa.equals("TODAS") || e.empresa().equals(empresa))
                 .filter(e -> departamento == null || departamento.isBlank() || departamento.equals("TODOS")
@@ -377,15 +392,36 @@ public class DemoDataService {
 
     public Pagina<Comprobante> buscarComprobantes(String empresa, String texto, String departamento, LocalDate desde,
                                                   LocalDate hasta, String estado, int page, int size) {
-        String q = texto == null ? "" : texto.trim().toLowerCase(Locale.ROOT);
+        return buscarComprobantes(empresa, texto, departamento, desde, hasta, estado, null, page, size);
+    }
+
+    public Pagina<Comprobante> buscarComprobantes(String empresa, String texto, String departamento, LocalDate desde,
+                                                  LocalDate hasta, String estado, String filtro, int page, int size) {
+        String qNorm = normalizar(texto);
+        String[] tokens = qNorm.isEmpty() ? new String[0] : qNorm.split("\\s+");
+        boolean soloHoy = "hoy".equalsIgnoreCase(filtro);
+
         List<Comprobante> filtrados = getComprobantes().stream()
+                .filter(c -> {
+                    if (soloHoy) {
+                        return c.estado() != EstadoRegistro.ANULADO &&
+                                !HOY.isBefore(c.goceInicio()) && !HOY.isAfter(c.goceFin());
+                    }
+                    return true;
+                })
                 .filter(c -> empresa == null || empresa.isBlank() || empresa.equals("TODAS") || c.empresa().equals(empresa))
-                .filter(c -> q.isEmpty() || c.empleado().toLowerCase(Locale.ROOT).contains(q)
-                        || c.codigo().toLowerCase(Locale.ROOT).contains(q))
+                .filter(c -> {
+                    if (tokens.length == 0) return true;
+                    String haystack = normalizar(c.empleado() + " " + c.codigo() + " " + c.departamento() + " " + c.empresa() + " " + c.puesto());
+                    for (String t : tokens) {
+                        if (!haystack.contains(t)) return false;
+                    }
+                    return true;
+                })
                 .filter(c -> departamento == null || departamento.isBlank() || departamento.equals("TODOS")
                         || c.departamento().equals(departamento))
-                .filter(c -> desde == null || !c.emision().isBefore(desde))
-                .filter(c -> hasta == null || !c.emision().isAfter(hasta))
+                .filter(c -> soloHoy || desde == null || !c.emision().isBefore(desde))
+                .filter(c -> soloHoy || hasta == null || !c.emision().isAfter(hasta))
                 .filter(c -> estado == null || estado.isBlank() || estado.equals("TODOS") || c.estado().name().equals(estado))
                 .toList();
 
@@ -438,9 +474,21 @@ public class DemoDataService {
         List<ReporteVacaciones.FilaReporte> filas = new ArrayList<>();
         double total = 0;
         for (Empleado e : empleados) {
-            if ("PERSONA".equals(tipo) && persona != null && !persona.isBlank()
-                    && !e.nombre().toLowerCase(Locale.ROOT).contains(persona.trim().toLowerCase(Locale.ROOT))) {
-                continue;
+            if ("PERSONA".equals(tipo) && persona != null && !persona.isBlank()) {
+                String normQ = normalizar(persona).trim();
+                String normNom = normalizar(e.nombre());
+                String normCod = normalizar(e.codigo());
+                String[] toks = normQ.split("\\s+");
+                boolean match = true;
+                for (String t : toks) {
+                    if (!normNom.contains(t) && !normCod.contains(t)) {
+                        match = false;
+                        break;
+                    }
+                }
+                if (!match) {
+                    continue;
+                }
             }
             if ("EMPRESA".equals(tipo) && empresa != null && !empresa.isBlank() && !empresa.equals("TODAS")
                     && !e.empresa().equals(empresa)) {
@@ -477,11 +525,13 @@ public class DemoDataService {
             default -> "General · todas las personas y empresas";
         };
 
-        return new ReporteVacaciones(alcance, periodoTexto, total, filas.size(), porEmpresa.size(),
+        int personasDistintas = (int) filas.stream().map(ReporteVacaciones.FilaReporte::nombre).distinct().count();
+
+        return new ReporteVacaciones(alcance, periodoTexto, total, personasDistintas, porEmpresa.size(),
                 "Del 1 al " + corte.getDayOfMonth() + " de "
                         + capitalizar(corte.getMonth().getDisplayName(java.time.format.TextStyle.FULL, new Locale("es", "GT")))
                         + " de " + corte.getYear(),
-                filas.size() + " registros en el periodo",
+                filas.size() + (filas.size() == 1 ? " registro en el periodo" : " registros en el periodo"),
                 String.join(" y ", porEmpresaMap.keySet()),
                 porEmpresa, filas);
     }

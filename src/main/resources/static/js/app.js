@@ -152,20 +152,26 @@
       );
       Vac.toast("success", "Documento exportado", "Se descargó el archivo " + filename + ".doc");
     } else if (kind === "excel") {
-      downloadBlob(
-        filename + ".xls",
-        "<html><head><meta charset='utf-8'></head><body>" + html + "</body></html>",
-        "application/vnd.ms-excel"
-      );
-      Vac.toast("success", "Hoja exportada", "Se descargó el archivo " + filename + ".xls");
+      if (typeof XLSX !== "undefined" && table) {
+        var wb = XLSX.utils.table_to_book(table, { sheet: "Datos" });
+        XLSX.writeFile(wb, filename + ".xlsx");
+        Vac.toast("success", "Excel exportado", "Se descargó el archivo " + filename + ".xlsx");
+      } else {
+        downloadBlob(
+          filename + ".xls",
+          "<html><head><meta charset='utf-8'></head><body>" + html + "</body></html>",
+          "application/vnd.ms-excel"
+        );
+        Vac.toast("success", "Hoja exportada", "Se descargó el archivo " + filename + ".xls");
+      }
     } else {
       window.print();
     }
   };
 
   Vac.exportPdf = function (filename) {
-    Vac.toast("info", "Preparando impresión", "Elige «Guardar como PDF» en el diálogo de impresión.");
-    window.setTimeout(() => window.print(), 250);
+    // No mostramos toast para evitar que aparezca flotando en la hoja impresa
+    window.print();
   };
 
   /* ------------------------------ tablas ordenables ------------------------------ */
@@ -293,110 +299,105 @@
       });
     });
 
-    
-    /* Liquid Glass Select Replacement */
-    function initLiquidGlassSelects() {
-      document.querySelectorAll("select.select:not([data-glass-init])").forEach(function(nativeSelect) {
-        // Ignorar selects ocultos o que no deben transformarse
-        if (nativeSelect.multiple || nativeSelect.size > 1) return;
-        nativeSelect.setAttribute("data-glass-init", "true");
-        nativeSelect.style.display = "none";
+    /* ── Custom Select con Liquid Glass ── */
+    function initCustomSelects() {
+      document.querySelectorAll("select.select:not([data-csel-init])").forEach(function(native) {
+        if (native.multiple || native.size > 1) return;
+        native.setAttribute("data-csel-init", "true");
+        native.style.display = "none";
 
-        const wrapper = document.createElement("div");
-        wrapper.className = "glass-select-wrapper";
+        var wrapper = document.createElement("div");
+        wrapper.className = "lg-select-wrapper";
 
-        const trigger = document.createElement("div");
-        trigger.className = "glass-select-trigger";
+        var trigger = document.createElement("div");
+        trigger.className = "lg-select-trigger";
         trigger.tabIndex = 0;
+        trigger.setAttribute("role", "combobox");
+        trigger.setAttribute("aria-haspopup", "listbox");
 
-        const currentText = document.createElement("span");
-        currentText.className = "glass-select-text";
-        const selectedOpt = nativeSelect.options[nativeSelect.selectedIndex] || nativeSelect.options[0];
-        currentText.textContent = selectedOpt ? selectedOpt.textContent : "";
+        var text = document.createElement("span");
+        text.className = "lg-select-text";
+        var selOpt = native.options[native.selectedIndex] || native.options[0];
+        text.textContent = selOpt ? selOpt.textContent : "";
 
-        const arrowSvg = document.createElement("span");
-        arrowSvg.className = "glass-select-arrow";
-        arrowSvg.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+        var arrow = document.createElement("span");
+        arrow.className = "lg-select-arrow";
+        arrow.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>';
 
-        trigger.appendChild(currentText);
-        trigger.appendChild(arrowSvg);
+        trigger.appendChild(text);
+        trigger.appendChild(arrow);
         wrapper.appendChild(trigger);
 
-        const dropdown = document.createElement("div");
-        dropdown.className = "glass-select-dropdown";
+        var dropdown = document.createElement("div");
+        dropdown.className = "lg-select-dropdown";
+        wrapper.appendChild(dropdown);
 
-        function buildOptions() {
+        function buildOpts() {
           dropdown.innerHTML = "";
-          Array.from(nativeSelect.options).forEach(function(opt, index) {
-            const item = document.createElement("div");
-            item.className = "glass-select-option" + (index === nativeSelect.selectedIndex ? " selected" : "");
+          Array.from(native.options).forEach(function(opt, i) {
+            var item = document.createElement("div");
+            item.className = "lg-select-option" + (i === native.selectedIndex ? " selected" : "");
             item.textContent = opt.textContent;
-            item.dataset.value = opt.value;
-            item.dataset.index = index;
-
+            item.dataset.index = i;
             item.addEventListener("click", function(e) {
               e.stopPropagation();
-              nativeSelect.selectedIndex = index;
-              currentText.textContent = opt.textContent;
-              dropdown.querySelectorAll(".glass-select-option").forEach(el => el.classList.remove("selected"));
-              item.classList.add("selected");
+              native.selectedIndex = i;
+              text.textContent = opt.textContent;
+              dropdown.querySelectorAll(".lg-select-option").forEach(function(el, j) {
+                el.classList.toggle("selected", j === i);
+              });
               wrapper.classList.remove("open");
-
-              // Disparar evento change nativo
-              const evt = new Event("change", { bubbles: true });
-              nativeSelect.dispatchEvent(evt);
+              native.dispatchEvent(new Event("change", { bubbles: true }));
             });
-
             dropdown.appendChild(item);
           });
         }
 
-        buildOptions();
-        wrapper.appendChild(dropdown);
+        buildOpts();
 
-        // Abrir / Cerrar dropdown
         trigger.addEventListener("click", function(e) {
           e.stopPropagation();
-          const isOpen = wrapper.classList.contains("open");
-          document.querySelectorAll(".glass-select-wrapper.open").forEach(w => {
+          var isOpen = wrapper.classList.contains("open");
+          document.querySelectorAll(".lg-select-wrapper.open").forEach(function(w) {
             if (w !== wrapper) w.classList.remove("open");
           });
           wrapper.classList.toggle("open", !isOpen);
         });
 
-        // Manejo de teclado (Enter, Space, Escape)
         trigger.addEventListener("keydown", function(e) {
-          if (e.key === "Enter" || e.key === " ") {
+          var isOpen = wrapper.classList.contains("open");
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger.click(); }
+          else if (e.key === "Escape") { wrapper.classList.remove("open"); }
+          else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
-            trigger.click();
-          } else if (e.key === "Escape") {
-            wrapper.classList.remove("open");
+            if (!isOpen) { wrapper.classList.add("open"); buildOpts(); }
+            var opts = Array.from(dropdown.querySelectorAll(".lg-select-option"));
+            var cur = opts.findIndex(function(o) { return o.classList.contains("selected"); });
+            var next = e.key === "ArrowDown"
+              ? Math.min(cur + 1, opts.length - 1)
+              : Math.max(cur - 1, 0);
+            opts[next] && opts[next].click();
           }
         });
 
-        // Insertar en DOM justo al lado del select nativo
-        nativeSelect.parentNode.insertBefore(wrapper, nativeSelect.nextSibling);
-
-        // Si el select cambia externamente (ej. reset o script)
-        nativeSelect.addEventListener("change", function() {
-          const sel = nativeSelect.options[nativeSelect.selectedIndex];
-          if (sel) {
-            currentText.textContent = sel.textContent;
-            dropdown.querySelectorAll(".glass-select-option").forEach((el, i) => {
-              el.classList.toggle("selected", i === nativeSelect.selectedIndex);
-            });
-          }
+        // Sincronizar si cambia externamente
+        native.addEventListener("change", function() {
+          var sel = native.options[native.selectedIndex];
+          if (sel) text.textContent = sel.textContent;
         });
+
+        native.parentNode.insertBefore(wrapper, native.nextSibling);
       });
 
-      // Cerrar al hacer clic fuera
       document.addEventListener("click", function() {
-        document.querySelectorAll(".glass-select-wrapper.open").forEach(w => w.classList.remove("open"));
+        document.querySelectorAll(".lg-select-wrapper.open").forEach(function(w) {
+          w.classList.remove("open");
+        });
       });
     }
 
-    initLiquidGlassSelects();
-    Vac.initLiquidGlassSelects = initLiquidGlassSelects;
+    initCustomSelects();
+    Vac.initCustomSelects = initCustomSelects;
 
     Vac.initSortableTables();
   });
