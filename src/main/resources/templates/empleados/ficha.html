@@ -22,7 +22,6 @@
                         <span th:if="${esBaja}" th:text="' · ' + ${emp.estado.etiqueta}"> · Dado de baja</span>
                     </h1>
                     <p class="sub">
-                        <span th:text="${emp.codigo}">EMP-024</span> ·
                         <span th:text="${emp.puesto}">Recepcionista</span> ·
                         <span th:text="${emp.departamento}">Recepción</span> ·
                         Ingreso: <span th:text="${fmt.fecha(emp.ingreso)}">15/03/2024</span> ·
@@ -87,26 +86,26 @@
                             Fórmula: min(base + incremento × max(0, aniversario − N + 1), tope). N es el aniversario
                             desde el cual empieza el incremento.
                         </p>
-                        <form class="rule-form" id="reglaForm">
+                        <form class="rule-form" id="reglaForm" th:data-url="@{/empleados/{id}/regla(id=${emp.id})}">
                             <div class="field">
                                 <label for="base">Días base</label>
-                                <input class="input" id="base" type="number" min="0" th:value="${emp.reglaBase}"
+                                <input class="input" id="base" name="diasBase" type="number" min="0" th:value="${emp.reglaBase}"
                                        th:readonly="${esBaja}">
                             </div>
                             <div class="field">
                                 <label for="incremento">Incremento anual</label>
-                                <input class="input" id="incremento" type="number" min="0" th:value="${emp.reglaIncremento}"
+                                <input class="input" id="incremento" name="incrementoAnual" type="number" min="0" th:value="${emp.reglaIncremento}"
                                        th:readonly="${esBaja}">
                                 <span class="hint" th:unless="${esBaja}">Permite 0 para mantener base fija.</span>
                             </div>
                             <div class="field">
                                 <label for="tope">Tope máximo de días</label>
-                                <input class="input" id="tope" type="number" min="0" th:value="${emp.reglaTope}"
+                                <input class="input" id="tope" name="topeMaximo" type="number" min="0" th:value="${emp.reglaTope}"
                                        th:readonly="${esBaja}">
                             </div>
                             <div class="field">
                                 <label for="desde">Aplicar incremento desde el aniversario No.</label>
-                                <input class="input" id="desde" type="number" min="1" th:value="${emp.reglaDesdeAniversario}"
+                                <input class="input" id="desde" name="desdeAniversario" type="number" min="1" th:value="${emp.reglaDesdeAniversario}"
                                        th:readonly="${esBaja}">
                             </div>
                             <button type="submit" class="btn btn-secondary" th:unless="${esBaja}">Guardar cambios</button>
@@ -149,7 +148,7 @@
                             <span class="meta">Los campos * son obligatorios</span>
                         </div>
                         <div class="section-card-body">
-                            <form id="registrarForm" data-validate>
+                            <form id="registrarForm" data-validate th:data-url="@{/empleados/{id}/registrar(id=${emp.id})}">
                                 <div class="registrar-grid">
                                     <div class="field">
                                         <label for="inicio">Fecha de inicio *</label>
@@ -448,18 +447,18 @@
                                 de vacaciones, comprobantes y cambios de regla quedan disponibles para consulta.</p>
                         </div>
                     </div>
-                    <form class="mt-16" id="bajaForm" data-validate>
+                    <form class="mt-16" id="bajaForm" data-validate th:data-url="@{/empleados/{id}/baja(id=${emp.id})}">
                         <div class="field">
                             <label for="motivoBaja">Motivo</label>
-                            <input class="input" id="motivoBaja" type="text" value="Renuncia / despido" readonly>
+                            <input class="input" id="motivoBaja" name="motivo" type="text" value="Renuncia / despido" readonly>
                         </div>
                         <div class="field mt-12">
                             <label for="fechaBaja">Fecha de baja</label>
-                            <input class="input" id="fechaBaja" type="date">
+                            <input class="input" id="fechaBaja" name="fecha" type="date">
                         </div>
                         <div class="field mt-12">
                             <label for="notasBaja">Notas</label>
-                            <input class="input" id="notasBaja" type="text" placeholder="Notas opcionales sobre la baja">
+                            <input class="input" id="notasBaja" name="notas" type="text" placeholder="Notas opcionales sobre la baja">
                         </div>
                         <div class="alert alert-success mt-16">
                             <svg fill="none"><use href="#i-info"/></svg>
@@ -485,10 +484,10 @@
                     <span class="meta">Banco se reinicia desde cero · historial anterior solo consulta</span>
                 </div>
                 <div class="section-card-body">
-                    <form id="reactivarForm">
+                    <form id="reactivarForm" th:data-url="@{/empleados/{id}/reactivar(id=${emp.id})}">
                         <div class="field">
                             <label for="nuevoIngreso">Fecha de ingreso</label>
-                            <input class="input" id="nuevoIngreso" type="date">
+                            <input class="input" id="nuevoIngreso" name="nuevoIngreso" type="date">
                             <span class="hint">Esta será la nueva fecha de ingreso para iniciar la acumulación desde cero.</span>
                         </div>
                         <p class="hint mt-8">Solo puede existir un registro Activo por persona. Si ya existe otro
@@ -545,7 +544,7 @@
         <div class="modal-body">
             <div class="subject-block">
                 <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span> · Estado: Activo</p>
+                <p><span th:text="${emp.empresa}">Empresa Central</span> · Estado: Activo</p>
             </div>
             <div class="alert alert-error">
                 <svg fill="none"><use href="#i-alert-circle"/></svg>
@@ -588,7 +587,7 @@
         <div class="modal-body">
             <div class="subject-block">
                 <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span></p>
+                <p><span th:text="${emp.empresa}">Empresa Central</span></p>
                 <div class="days">
                     <span id="modalSaldoRango">01/12/2026 – 24/12/2026</span>
                     <b id="modalSaldoDias">24 días</b>

@@ -18,11 +18,12 @@
         </a>
     </div>
 
-    <form th:action="@{/empleados/{id}/anular(id=${emp.id})}" method="get" data-validate>
+    <form th:action="@{/empleados/{id}/anular(id=${emp.id})}" method="post" data-validate>
+        <input type="hidden" name="registroId" th:value="${registro != null ? registro.id : ''}">
         <div class="modal-body">
             <div class="subject-block" th:if="${registro != null}">
                 <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span></p>
+                <p><span th:text="${emp.empresa}">Empresa Central</span></p>
                 <div class="days">
                     <span th:text="${fmt.fecha(registro.inicio)} + ' – ' + ${fmt.fecha(registro.fin)}">12/04/2025 – 13/04/2025</span>
                     <b th:text="${fmt.dias(registro.dias)} + ' días'">2 días</b>
@@ -77,7 +78,7 @@
     <div class="modal-body">
         <div class="subject-block">
             <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-            <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span> ·
+            <p><span th:text="${emp.empresa}">Empresa Central</span> ·
                 <span th:text="${emp.departamento}">Recepción</span></p>
         </div>
 
@@ -124,11 +125,11 @@
         </a>
     </div>
 
-    <form th:action="@{/empleados/{id}/eliminar/confirmar(id=${emp.id})}" method="get" novalidate>
+    <form th:action="@{/empleados/{id}/eliminar/confirmar(id=${emp.id})}" method="post" novalidate>
         <div class="modal-body">
             <div class="subject-block">
                 <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span></p>
+                <p><span th:text="${emp.empresa}">Empresa Central</span></p>
             </div>
 
             <div class="field">
@@ -159,7 +160,7 @@
 
         <div class="modal-actions">
             <a class="btn btn-secondary" th:href="@{/empleados/{id}/eliminar(id=${emp.id})}">Volver</a>
-            <button type="submit" class="btn btn-danger" th:disabled="${!coincide}">Eliminar permanentemente</button>
+            <button type="submit" class="btn btn-danger">Eliminar permanentemente</button>
         </div>
     </form>
 </div>
@@ -181,7 +182,7 @@
     <div class="modal-body">
         <div class="subject-block">
             <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-            <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span></p>
+            <p><span th:text="${emp.empresa}">Empresa Central</span></p>
             <div class="days">
                 <span th:text="${inicioTexto} + ' – ' + ${finTexto}">01/12/2026 – 24/12/2026</span>
                 <b th:text="${fmt.dias(dias)} + ' días'">24 días</b>

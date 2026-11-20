@@ -77,6 +77,39 @@
     if (!document.querySelector(".overlay.open")) document.body.classList.remove("no-scroll");
   };
 
+  /* ------------------------------ formularios / CSRF ------------------------------ */
+  Vac.csrfToken = function () {
+    const input = document.querySelector('input[name="_csrf"]');
+    return input ? input.value : "";
+  };
+
+  Vac.postForm = function (url, data) {
+    const body = new URLSearchParams();
+    Object.keys(data || {}).forEach(function (key) {
+      const value = data[key];
+      if (value !== undefined && value !== null) body.append(key, value);
+    });
+    if (!body.has("_csrf")) body.append("_csrf", Vac.csrfToken());
+    return fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    });
+  };
+
+  Vac.postJson = function (url, data) {
+    return fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": Vac.csrfToken()
+      },
+      body: JSON.stringify(data)
+    });
+  };
+
   /* ------------------------------ fechas ------------------------------ */
   Vac.parseDate = function (value) {
     if (!value) return null;

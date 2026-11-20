@@ -1,96 +1,110 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{fragments/layout :: head('Constancia de vacaciones')}"></head>
+
 <body class="letter-page">
-<div th:replace="~{fragments/layout :: sprite}"></div>
+    <div th:replace="~{fragments/layout :: sprite}"></div>
 
-<div class="letter-bar no-print">
-    <a class="back" th:href="@{/comprobantes}">← Volver a comprobantes</a>
-    <div class="report-sub exports" style="margin:0">
-        <button type="button" class="btn btn-ghost" data-print>
-            <svg fill="none"><use href="#i-printer"/></svg> Imprimir
-        </button>
-        <button type="button" class="btn btn-primary" data-export="pdf">
-            <svg fill="none"><use href="#i-download"/></svg> Descargar PDF
-        </button>
-    </div>
-</div>
-
-<article class="letter">
-    <div class="letter-top">
-        <div class="letter-emision">
-            <p th:text="'Emisión: ' + ${fmt.fecha(c.emision)} + ' · ' + ${c.empresa}">Emisión: 27/10/2026 · Empresa Central</p>
-            <p th:text="${c.codigo}">EMP-024</p>
+    <div class="letter-bar no-print">
+        <a class="back" th:href="@{/comprobantes}">← Volver a comprobantes</a>
+        <div class="report-sub exports" style="margin:0">
+            <button type="button" class="btn btn-ghost" data-print>
+                <svg fill="none">
+                    <use href="#i-printer" />
+                </svg> Imprimir
+            </button>
+            <button type="button" class="btn btn-primary" data-export="pdf">
+                <svg fill="none">
+                    <use href="#i-download" />
+                </svg> Descargar PDF
+            </button>
         </div>
     </div>
 
-    <h1>Constancia de vacaciones</h1>
-
-    <div class="person">
-        <div>
-            <strong th:text="${c.empleado} + ' · ' + ${c.codigo} + ' · ' + ${c.empresa}">Ana Sofía Ramírez · EMP-024 · Empresa Central</strong>
-            <p class="person-line" th:text="${c.puesto} + ' · Departamento: ' + ${c.departamento}">Recepcionista · Departamento: Recepción</p>
+    <article class="letter">
+        <div class="letter-top">
+            <div class="letter-emision">
+                <p th:text="'Emisión: ' + ${fmt.fecha(c.emision)} + ' · ' + ${c.empresa}">Emisión: 27/10/2026 · Empresa
+                    Central</p>
+            </div>
         </div>
-        <span th:text="'Fecha de Ingreso: ' + ${fmt.fecha(c.ingreso)}">Fecha de Ingreso: 15/03/2024</span>
-    </div>
 
-    <div class="band">
-        <div>
-            <p th:text="'Días a gozar: ' + ${fmt.fecha(c.goceInicio)} + ' al ' + ${fmt.fecha(c.goceFin)}">Días a gozar: 02/11/2026 al 08/11/2026</p>
-            <p th:text="'Reincorporación: ' + ${fmt.fecha(fmt.siguiente(c.goceFin))}">Reincorporación: 09/11/2026</p>
+        <h1>Constancia de vacaciones</h1>
+
+        <div class="person">
+            <div>
+                <strong th:text="${c.empleado} + ' · ' + ${c.empresa}">Ana Sofía Ramírez · Empresa Central</strong>
+                <p class="person-line" th:text="${c.puesto} + ' · Departamento: ' + ${c.departamento}">Recepcionista ·
+                    Departamento: Recepción</p>
+            </div>
+            <span th:text="'Fecha de Ingreso: ' + ${fmt.fecha(c.ingreso)}">Fecha de Ingreso: 15/03/2024</span>
         </div>
-        <strong th:text="'Solicitados: ' + ${fmt.dias(c.dias)} + ' días'">Solicitados: 7 días</strong>
-    </div>
 
-    <table style="margin-top:14px">
-        <thead>
-        <tr>
-            <th>Periodo de origen FIFO/ acreditados</th>
-            <th class="num">Disponibles del periodo</th>
-            <th class="num">Aplicados al periodo</th>
-            <th class="num">Restante al periodo</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:if="${periodo != null}">
-            <td th:text="${periodo.etiqueta} + ' · ' + ${fmt.fecha(periodo.acreditacion)}">2024–2025 · 15/03/2025</td>
-            <td class="num" th:text="${fmt.dias(periodo.pendientes + c.dias)}">9</td>
-            <td class="num" th:text="${fmt.dias(c.dias)}">7</td>
-            <td class="num" th:text="${fmt.dias(periodo.pendientes)}">2</td>
-        </tr>
-        <tr th:if="${periodo == null}">
-            <td th:text="${c.periodoOrigen}">2024–2025</td>
-            <td class="num" th:text="${fmt.dias(c.dias)}">7</td>
-            <td class="num" th:text="${fmt.dias(c.dias)}">7</td>
-            <td class="num">0</td>
-        </tr>
-        </tbody>
-    </table>
-
-    <p class="note" th:if="${c.nota != null}">
-        <strong>Notas:</strong> <span th:text="${c.nota}">Cobertura coordinada con Recepción. Regreso: 09/11/2026.</span>
-    </p>
-    <p class="note" th:if="${c.nota == null}">
-        <strong>Notas:</strong> Goce de vacaciones registrado en el expediente del colaborador.
-    </p>
-
-    <div class="signatures">
-        <div class="sig">
-            <strong th:text="${c.empleado}">Ana Sofía Ramírez</strong>
-            <span>Firma del colaborador</span>
+        <div class="band">
+            <div>
+                <p th:text="'Días a gozar: ' + ${fmt.fecha(c.goceInicio)} + ' al ' + ${fmt.fecha(c.goceFin)}">Días a
+                    gozar: 02/11/2026 al 08/11/2026</p>
+                <p th:text="'Reincorporación: ' + ${fmt.fecha(fmt.siguiente(c.goceFin))}">Reincorporación: 09/11/2026
+                </p>
+            </div>
+            <strong th:text="'Solicitados: ' + ${fmt.dias(c.dias)} + ' días'">Solicitados: 7 días</strong>
         </div>
-        <div class="sig">
-            <strong>Autorización de RRHH · nombre vía QR</strong>
-        </div>
-        <div class="qr">
-            <div class="qr-box"><figure></figure></div>
-            <small>QR informativo de muestra.<br>No es funcional ni verificable.</small>
-        </div>
-    </div>
 
-    <div class="letter-foot">
-    </div>
-</article>
+        <table style="margin-top:14px">
+            <thead>
+                <tr>
+                    <th>Periodo de origen FIFO/ acreditados</th>
+                    <th class="num">Disponibles del periodo</th>
+                    <th class="num">Aplicados al periodo</th>
+                    <th class="num">Restante al periodo</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:if="${periodo != null}">
+                    <td th:text="${periodo.etiqueta} + ' · ' + ${fmt.fecha(periodo.acreditacion)}">2024–2025 ·
+                        15/03/2025</td>
+                    <td class="num" th:text="${fmt.dias(periodo.pendientes + c.dias)}">9</td>
+                    <td class="num" th:text="${fmt.dias(c.dias)}">7</td>
+                    <td class="num" th:text="${fmt.dias(periodo.pendientes)}">2</td>
+                </tr>
+                <tr th:if="${periodo == null}">
+                    <td th:text="${c.periodoOrigen}">2024–2025</td>
+                    <td class="num" th:text="${fmt.dias(c.dias)}">7</td>
+                    <td class="num" th:text="${fmt.dias(c.dias)}">7</td>
+                    <td class="num">0</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p class="note" th:if="${c.nota != null}">
+            <strong>Notas:</strong> <span th:text="${c.nota}">Cobertura coordinada con Recepción. Regreso:
+                09/11/2026.</span>
+        </p>
+        <p class="note" th:if="${c.nota == null}">
+            <strong>Notas:</strong> Goce de vacaciones registrado en el expediente del colaborador.
+        </p>
+
+        <div class="signatures">
+            <div class="sig">
+                <strong th:text="${c.empleado}">Ana Sofía Ramírez</strong>
+                <span>Firma del colaborador</span>
+            </div>
+            <div class="sig">
+                <strong>Autorización de RRHH · nombre vía QR</strong>
+            </div>
+            <div class="qr">
+                <div class="qr-box">
+                    <figure></figure>
+                </div>
+                <small>QR informativo de muestra.<br>No es funcional ni verificable.</small>
+            </div>
+        </div>
+
+        <div class="letter-foot">
+        </div>
+    </article>
 
 </body>
+
 </html>
