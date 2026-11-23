@@ -22,7 +22,7 @@
             <img th:src="@{/images/logo.png}" alt="Desarrollos Hoteleros International" style="width:168px">
             <div class="letter-emision">
                 <p th:text="'Consulta: ' + ${fmt.fecha(c.emision)} + ' · ' + ${c.empresa}">Consulta: 27/10/2026 ·
-                    Empresa Central</p>
+                    -</p>
                 <p>Documento invalidado</p>
             </div>
         </div>
@@ -39,7 +39,7 @@
         <div class="person">
             <div>
                 <strong th:text="${c.empleado} + ' · ' + ${c.empresa} + ' · Documento invalidado'">
-                    Ana Sofía Ramírez · Empresa Central · Documento invalidado
+                    - · - · Documento invalidado
                 </strong>
                 <p class="person-line" th:text="${c.puesto} + ' · Departamento: ' + ${c.departamento}">
                     Recepcionista · Departamento: Recepción
@@ -90,8 +90,8 @@
                 Motivo: Registro duplicado
             </p>
             <p
-                th:text="'Anulado por: ' + ${c.anuladoPor != null ? c.anuladoPor : 'Lucía Mendoza'} + ' · Recursos Humanos'">
-                Anulado por: Lucía Mendoza · Recursos Humanos
+                th:text="'Anulado por: ' + ${c.anuladoPor != null ? c.anuladoPor : usuario} + ' · Recursos Humanos'">
+                Anulado por: - · Recursos Humanos
             </p>
             <p th:text="'Fecha de anulación: ' + ${fmt.fecha(c.fechaAnulacion != null ? c.fechaAnulacion : c.emision)}">
                 Fecha de anulación: 27/10/2026
@@ -109,7 +109,7 @@
 
         <div class="signatures">
             <div class="sig">
-                <strong th:text="${c.empleado}">Ana Sofía Ramírez</strong>
+                <strong th:text="${c.empleado}">-</strong>
                 <span>Firma del colaborador</span>
             </div>
             <div class="sig">

@@ -14,7 +14,7 @@
             <div class="page">
                 <p class="breadcrumb">
                     <a th:href="@{/empleados}">Empleados</a> /
-                    <a th:href="@{/empleados/{id}(id=${emp.id})}" th:text="${emp.nombre}">Ana Sofía Ramírez</a> /
+                    <a th:href="@{/empleados/{id}(id=${emp.id})}" th:text="${emp.nombre}">-</a> /
                     Acumulado histórico
                 </p>
 
@@ -22,7 +22,7 @@
                     <div>
                         <h1>Acumulado histórico de vacaciones</h1>
                         <p class="sub">
-                            <span th:text="${emp.nombre}">Ana Sofía Ramírez</span> ·
+                            <span th:text="${emp.nombre}">-</span> ·
                             Periodo no cerrado <span th:text="${periodoNoCerrado}">2024–2025</span>
                         </p>
                     </div>
@@ -243,7 +243,7 @@
                                     <td class="num" th:text="${fmt.dias(a.dias)}">2</td>
                                     <td th:text="${a.periodoOrigen}">2024–2025</td>
                                     <td th:text="${a.motivoAnulacion}">Registro duplicado</td>
-                                    <td th:text="${a.anuladoPor}">Lucía Mendoza</td>
+                                    <td th:text="${a.anuladoPor}">-</td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(anulaciones)}">
                                     <td colspan="6" class="empty-state">

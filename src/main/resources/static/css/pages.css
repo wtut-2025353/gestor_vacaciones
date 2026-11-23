@@ -2229,6 +2229,11 @@
   border-top: 1px solid var(--line);
 }
 
+/* Garantiza que hidden funcione aunque el CSS defina display:flex */
+.step-actions[hidden] {
+  display: none !important;
+}
+
 .step-actions .left {
   color: var(--muted);
   font-size: 9.5px;
@@ -4104,6 +4109,20 @@
   color: var(--muted);
   font-size: 9px;
   margin-top: 4px;
+}
+
+.success-name-label {
+  text-align: center;
+  margin-bottom: 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.success-name-label strong {
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--wine);
 }
 
 .success-actions-row {

@@ -43,7 +43,7 @@
                         <select class="select" id="empresa" name="empresa">
                             <option value="TODAS">Todas las empresas</option>
                             <option th:each="e : ${empresas}" th:value="${e.nombre}" th:text="${e.nombre}"
-                                    th:selected="${empresaFiltro == e.nombre}">Empresa Central</option>
+                                    th:selected="${empresaFiltro == e.nombre}">-</option>
                         </select>
                     </div>
             <div class="field depto-combo-field" style="position:relative;">
@@ -140,11 +140,11 @@
                             <td>
                                 <div class="cell-person">
                                     <span>
-                                        <strong th:text="${fila.empleado.nombre}">Ana Sofía Ramírez</strong>
+                                        <strong th:text="${fila.empleado.nombre}">-</strong>
                                     </span>
                                 </div>
                             </td>
-                            <td th:text="${fila.empleado.empresa}">Empresa Central</td>
+                            <td th:text="${fila.empleado.empresa}">-</td>
                             <td th:text="${fila.empleado.departamento}">Recepción</td>
                             <td th:text="${fmt.fecha(fila.empleado.ingreso)}">15/03/2024</td>
                             <td class="num">

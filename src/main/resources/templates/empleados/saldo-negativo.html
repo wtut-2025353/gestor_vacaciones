@@ -12,13 +12,13 @@
         <div class="page">
             <p class="breadcrumb">
                 <a th:href="@{/empleados}">Empleados</a> /
-                <a th:href="@{/empleados/{id}(id=${emp.id})}" th:text="${emp.nombre}">Ana Sofía Ramírez</a> /
+                <a th:href="@{/empleados/{id}(id=${emp.id})}" th:text="${emp.nombre}">-</a> /
                 Saldo negativo
             </p>
 
             <div class="page-head">
                 <div>
-                    <h1 th:text="${emp.nombre}">Ana Sofía Ramírez</h1>
+                    <h1 th:text="${emp.nombre}">-</h1>
                     <p class="sub">
                         <span th:text="${emp.puesto}">Recepcionista</span> ·
                         <span th:text="${emp.departamento}">Recepción</span> ·

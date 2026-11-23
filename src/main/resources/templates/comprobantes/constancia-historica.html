@@ -38,8 +38,8 @@
 
         <div class="band" style="align-items:center">
             <div>
-                <strong th:text="${c.empleado}">Ana Sofía Ramírez</strong>
-                <p th:text="'Empresa: ' + ${c.empresa}">Empresa: Empresa Central</p>
+                <strong th:text="${c.empleado}">-</strong>
+                <p th:text="'Empresa: ' + ${c.empresa}">Empresa: -</p>
                 <p th:text="'Departamento: ' + ${c.departamento}">Departamento: Recepción</p>
                 <p th:text="'Puesto: ' + ${c.puesto}">Puesto: Recepcionista</p>
             </div>
@@ -128,7 +128,7 @@
                         <td th:text="${fmt.dias(a.dias)}">2</td>
                         <td th:text="${a.periodoOrigen}">2024–2025</td>
                         <td th:text="${a.motivoAnulacion}">Registro duplicado</td>
-                        <td th:text="${a.anuladoPor}">Lucía Mendoza</td>
+                        <td th:text="${a.anuladoPor}">-</td>
                         <td th:text="${fmt.fecha(a.fechaAnulacion)}">27/10/2026</td>
                     </tr>
                 </tbody>
@@ -165,7 +165,7 @@
 
         <div class="letter-foot">
             <span>Desarrollos Hoteleros International Company Limited</span>
-            <span>Preparado por Lucía Mendoza · Recursos Humanos · Documento informativo de uso interno</span>
+            <span th:text="'Preparado por ' + ${usuario} + ' · Recursos Humanos · Documento informativo de uso interno'">Preparado por Recursos Humanos · Documento informativo de uso interno</span>
         </div>
     </article>
 

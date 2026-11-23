@@ -25,8 +25,7 @@
     <article class="letter">
         <div class="letter-top">
             <div class="letter-emision">
-                <p th:text="'Emisión: ' + ${fmt.fecha(c.emision)} + ' · ' + ${c.empresa}">Emisión: 27/10/2026 · Empresa
-                    Central</p>
+                <p th:text="'Emisión: ' + ${fmt.fecha(c.emision)} + ' · ' + ${c.empresa}">Emisión: -</p>
             </div>
         </div>
 
@@ -34,7 +33,7 @@
 
         <div class="person">
             <div>
-                <strong th:text="${c.empleado} + ' · ' + ${c.empresa}">Ana Sofía Ramírez · Empresa Central</strong>
+                <strong th:text="${c.empleado} + ' · ' + ${c.empresa}">- · -</strong>
                 <p class="person-line" th:text="${c.puesto} + ' · Departamento: ' + ${c.departamento}">Recepcionista ·
                     Departamento: Recepción</p>
             </div>
@@ -87,7 +86,7 @@
 
         <div class="signatures">
             <div class="sig">
-                <strong th:text="${c.empleado}">Ana Sofía Ramírez</strong>
+                <strong th:text="${c.empleado}">-</strong>
                 <span>Firma del colaborador</span>
             </div>
             <div class="sig">

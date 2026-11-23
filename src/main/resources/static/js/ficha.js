@@ -39,6 +39,16 @@ document.addEventListener("DOMContentLoaded", function () {
   function recalcular() {
     if (!inicio || !fin) return;
 
+    if (!inicio.value || !fin.value) {
+      if (diasHint) {
+        diasHint.textContent = "Selecciona las fechas de inicio y fin para calcular los días automáticamente.";
+      }
+      if (validAlert) validAlert.classList.add("hidden");
+      if (excedeAlert) excedeAlert.classList.add("hidden");
+      if (fifoTotal) fifoTotal.textContent = "Sin días solicitados";
+      return;
+    }
+
     var d = Vac.daysInclusive(inicio.value, fin.value);
     if (d > 0) {
       if (dias) dias.value = formatear(d);

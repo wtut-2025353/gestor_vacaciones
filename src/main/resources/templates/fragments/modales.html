@@ -22,8 +22,8 @@
         <input type="hidden" name="registroId" th:value="${registro != null ? registro.id : ''}">
         <div class="modal-body">
             <div class="subject-block" th:if="${registro != null}">
-                <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-                <p><span th:text="${emp.empresa}">Empresa Central</span></p>
+                <strong th:text="${emp.nombre}">-</strong>
+                <p><span th:text="${emp.empresa}">-</span></p>
                 <div class="days">
                     <span th:text="${fmt.fecha(registro.inicio)} + ' – ' + ${fmt.fecha(registro.fin)}">12/04/2025 – 13/04/2025</span>
                     <b th:text="${fmt.dias(registro.dias)} + ' días'">2 días</b>
@@ -77,8 +77,8 @@
 
     <div class="modal-body">
         <div class="subject-block">
-            <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-            <p><span th:text="${emp.empresa}">Empresa Central</span> ·
+            <strong th:text="${emp.nombre}">-</strong>
+            <p><span th:text="${emp.empresa}">-</span> ·
                 <span th:text="${emp.departamento}">Recepción</span></p>
         </div>
 
@@ -128,8 +128,8 @@
     <form th:action="@{/empleados/{id}/eliminar/confirmar(id=${emp.id})}" method="post" novalidate>
         <div class="modal-body">
             <div class="subject-block">
-                <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-                <p><span th:text="${emp.empresa}">Empresa Central</span></p>
+                <strong th:text="${emp.nombre}">-</strong>
+                <p><span th:text="${emp.empresa}">-</span></p>
             </div>
 
             <div class="field">
@@ -173,7 +173,7 @@
         <p class="modal-kicker kicker-wine">Confirmación requerida</p>
         <h2>Confirmar saldo negativo</h2>
         <p>Esto dejará un saldo de <b class="wine-text" th:text="${fmt.dias(proyectado)}">-7</b> días para
-            <span th:text="${emp.nombre}">Ana Sofía Ramírez</span>. ¿Confirmas el registro?</p>
+            <span th:text="${emp.nombre}">-</span>. ¿Confirmas el registro?</p>
         <a class="modal-close" th:href="@{/empleados/{id}(id=${emp.id})}" aria-label="Cerrar">
             <svg fill="none"><use href="#i-x"/></svg>
         </a>
@@ -181,8 +181,8 @@
 
     <div class="modal-body">
         <div class="subject-block">
-            <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-            <p><span th:text="${emp.empresa}">Empresa Central</span></p>
+            <strong th:text="${emp.nombre}">-</strong>
+            <p><span th:text="${emp.empresa}">-</span></p>
             <div class="days">
                 <span th:text="${inicioTexto} + ' – ' + ${finTexto}">01/12/2026 – 24/12/2026</span>
                 <b th:text="${fmt.dias(dias)} + ' días'">24 días</b>

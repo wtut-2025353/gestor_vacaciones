@@ -39,7 +39,7 @@
                         <select class="select" id="empresa" name="empresa">
                             <option value="TODAS">Todas las empresas</option>
                             <option th:each="e : ${empresas}" th:value="${e.nombre}" th:text="${e.nombre}"
-                                    th:selected="${empresaFiltro == e.nombre}">Empresa Central</option>
+                                    th:selected="${empresaFiltro == e.nombre}">-</option>
                         </select>
                     </div>
                     <div class="field" style="position: relative;">
@@ -163,7 +163,7 @@
                             <td>
                                 <div class="cell-person">
                                     <span>
-                                        <strong th:text="${c.empleado}">Ana Sofía Ramírez</strong>
+                                        <strong th:text="${c.empleado}">-</strong>
                                     </span>
                                 </div>
                             </td>
@@ -245,7 +245,7 @@
             <div class="comp-glass-header">
                 <div class="comp-badge-pill" id="mEstadoPill">Próximo a gozar</div>
                 <div class="comp-header-meta">
-                    <span id="mEmpresa">Empresa Central</span> ·
+                    <span id="mEmpresa">-</span> ·
                     <span id="mFolio">FOLIO-024</span>
                 </div>
                 <h3 class="comp-glass-title">Constancia de Vacaciones</h3>
@@ -258,7 +258,7 @@
                 <div class="comp-info-chip">
                     <div class="comp-avatar" id="mAvatar">AR</div>
                     <div class="comp-colab-details">
-                        <strong id="mEmpleado">Ana Sofía Ramírez</strong>
+                        <strong id="mEmpleado">-</strong>
                         <span id="mCargoDepto">Recepción · Recepcionista</span>
                     </div>
                 </div>
