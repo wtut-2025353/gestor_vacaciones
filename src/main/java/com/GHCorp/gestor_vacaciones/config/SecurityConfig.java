@@ -30,6 +30,8 @@ public class SecurityConfig {
         @Bean
         SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
                 http
+                                .csrf(csrf -> csrf
+                                                .ignoringRequestMatchers("/api/**"))
                                 .authorizeHttpRequests(auth -> auth
                                                 .requestMatchers("/css/**", "/js/**", "/images/**", "/fonts/**",
                                                                 "/favicon.ico", "/error")
