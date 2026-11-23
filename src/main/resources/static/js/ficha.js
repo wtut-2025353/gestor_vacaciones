@@ -39,6 +39,16 @@ document.addEventListener("DOMContentLoaded", function () {
   function recalcular() {
     if (!inicio || !fin) return;
 
+    if (!inicio.value || !fin.value) {
+      if (diasHint) {
+        diasHint.textContent = "Selecciona las fechas de inicio y fin para calcular los días automáticamente.";
+      }
+      if (validAlert) validAlert.classList.add("hidden");
+      if (excedeAlert) excedeAlert.classList.add("hidden");
+      if (fifoTotal) fifoTotal.textContent = "Sin días solicitados";
+      return;
+    }
+
     var d = Vac.daysInclusive(inicio.value, fin.value);
     if (d > 0) {
       if (dias) dias.value = formatear(d);
@@ -103,6 +113,28 @@ document.addEventListener("DOMContentLoaded", function () {
   if (dias) dias.addEventListener("input", recalcular);
 
   var registrarForm = document.getElementById("registrarForm");
+
+  function registrarVacaciones(confirmarNegativo) {
+    if (!registrarForm || !inicio || !fin) return;
+    var url = registrarForm.getAttribute("data-url");
+    if (!url) return;
+    Vac.postForm(url, {
+      inicio: inicio.value,
+      fin: fin.value,
+      dias: dias ? dias.value : "0",
+      notas: notas ? notas.value : "",
+      confirmarNegativo: confirmarNegativo ? "true" : "false"
+    }).then(function (response) {
+      if (response.ok || response.redirected) {
+        window.location.reload();
+      } else {
+        Vac.toast("error", "No se pudo registrar", "Revisa los datos e inténtalo de nuevo.");
+      }
+    }).catch(function () {
+      Vac.toast("error", "Error de conexión", "No se pudo guardar el registro de vacaciones.");
+    });
+  }
+
   if (registrarForm) {
     registrarForm.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -129,28 +161,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      var periodo = "2024–2025";
-      var filas = filasFifo();
-      for (var i = 0; i < filas.length; i++) {
-        if (Number(filas[i].row.getAttribute("data-pendiente")) > 0) {
-          periodo = filas[i].etiqueta;
-          break;
-        }
-      }
-      var tbody = document.querySelector(".record-table tbody");
-      if (tbody) {
-        var tr = document.createElement("tr");
-        tr.innerHTML =
-          "<td>" + Vac.formatDate(inicio.value) + " – " + Vac.formatDate(fin.value) + "</td>" +
-          '<td class="num">' + formatear(estado.solicitados) + "</td>" +
-          "<td>" + periodo + "</td>" +
-          '<td><span class="doc-link">Reimprimir</span></td>';
-        tbody.insertBefore(tr, tbody.firstElementChild);
-      }
-      Vac.toast("success", "Vacaciones registradas",
-        "Se descontaron " + formatear(estado.solicitados) + " días y se generó el comprobante.");
-      registrarForm.reset();
-      if (inicio.value === "") inicio.value = "";
+      registrarVacaciones(false);
     });
 
     registrarForm.addEventListener("reset", function () {
@@ -162,19 +173,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (confirmarSaldo) {
     confirmarSaldo.addEventListener("click", function () {
       Vac.closeModal(confirmarSaldo);
-      Vac.toast("success", "Saldo negativo confirmado",
-        "El registro se guardó y el comprobante quedó disponible en el historial.");
-      var tbody = document.querySelector(".record-table tbody");
-      if (tbody && inicio && fin) {
-        var tr = document.createElement("tr");
-        tr.className = "record-row";
-        tr.innerHTML =
-          "<td>" + Vac.formatDate(inicio.value) + " – " + Vac.formatDate(fin.value) + "</td>" +
-          '<td class="num">' + formatear(Number(dias.value) || 0) + "</td>" +
-          "<td>2026–2027 (anticipado)</td>" +
-          '<td><span class="doc-link">Reimprimir</span></td>';
-        tbody.insertBefore(tr, tbody.firstElementChild);
-      }
+      registrarVacaciones(true);
     });
   }
 
@@ -182,8 +181,22 @@ document.addEventListener("DOMContentLoaded", function () {
   if (reglaForm) {
     reglaForm.addEventListener("submit", function (event) {
       event.preventDefault();
-      Vac.toast("success", "Regla individual guardada",
-        "Los cambios aplican desde el próximo aniversario. Los periodos acreditados no se recalculan.");
+      var url = reglaForm.getAttribute("data-url");
+      if (!url) return;
+      var base = document.getElementById("base");
+      var incremento = document.getElementById("incremento");
+      var tope = document.getElementById("tope");
+      var desde = document.getElementById("desde");
+      Vac.postForm(url, {
+        diasBase: base ? base.value : "",
+        incrementoAnual: incremento ? incremento.value : "",
+        topeMaximo: tope ? tope.value : "",
+        desdeAniversario: desde ? desde.value : ""
+      }).then(function (response) {
+        if (response.ok || response.redirected) window.location.reload();
+      }).catch(function () {
+        Vac.toast("error", "Error de conexión", "No se pudo guardar la regla individual.");
+      });
     });
   }
 
@@ -205,9 +218,22 @@ document.addEventListener("DOMContentLoaded", function () {
   var confirmarBajaModal = document.getElementById("confirmarBajaModal");
   if (confirmarBajaModal) {
     confirmarBajaModal.addEventListener("click", function () {
+      if (!bajaForm) return;
+      var url = bajaForm.getAttribute("data-url");
+      var motivo = document.getElementById("motivoBaja");
+      var notas = document.getElementById("notasBaja");
+      var fecha = document.getElementById("fechaBaja");
       Vac.closeModal(confirmarBajaModal);
-      Vac.toast("success", "Colaborador dado de baja",
-        "El banco de días quedó congelado y el historial permanece para consulta.");
+      if (!url) return;
+      Vac.postForm(url, {
+        motivo: motivo ? motivo.value : "Renuncia / despido",
+        fecha: fecha ? fecha.value : "",
+        notas: notas ? notas.value : ""
+      }).then(function (response) {
+        if (response.ok || response.redirected) window.location.reload();
+      }).catch(function () {
+        Vac.toast("error", "Error de conexión", "No se pudo registrar la baja.");
+      });
     });
   }
 
@@ -221,8 +247,13 @@ document.addEventListener("DOMContentLoaded", function () {
         Vac.toast("warning", "Fecha requerida", "Indica la nueva fecha de ingreso.");
         return;
       }
-      Vac.toast("success", "Colaborador reactivado",
-        "La acumulación inicia desde cero con la nueva fecha de ingreso.");
+      var url = reactivarForm.getAttribute("data-url");
+      if (!url) return;
+      Vac.postForm(url, { nuevoIngreso: fecha.value }).then(function (response) {
+        if (response.ok || response.redirected) window.location.reload();
+      }).catch(function () {
+        Vac.toast("error", "Error de conexión", "No se pudo reactivar al colaborador.");
+      });
     });
   }
 
@@ -239,9 +270,15 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       motivo.classList.remove("is-error");
-      Vac.closeModal(formAnular);
-      Vac.toast("success", "Registro anulado",
-        "Los días volvieron al periodo de origen y el comprobante quedó marcado como anulado.");
+      var registroId = formAnular.querySelector('input[name="registroId"]');
+      Vac.postForm(formAnular.getAttribute("action"), {
+        registroId: registroId ? registroId.value : "",
+        motivo: motivo.value
+      }).then(function (response) {
+        if (response.ok || response.redirected) window.location.reload();
+      }).catch(function () {
+        Vac.toast("error", "Error de conexión", "No se pudo anular el registro.");
+      });
     });
   }
 

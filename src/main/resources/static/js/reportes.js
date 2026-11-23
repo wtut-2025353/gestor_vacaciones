@@ -146,7 +146,6 @@
       var matches = list.filter(function (e) {
         var haystack = normalizar(
           (e.nombre || "") + " " +
-          (e.codigo || "") + " " +
           (e.departamento || "") + " " +
           (e.empresa || "") + " " +
           (e.puesto || "")
@@ -159,9 +158,8 @@
       } else {
         resultsBox.innerHTML = matches.map(function (emp) {
           var initials = (emp.nombre || "E").split(" ").filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join("");
-          var nombreResaltado  = resaltarCoincidencias(emp.nombre, rawQ);
-          var codigoResaltado  = resaltarCoincidencias(emp.codigo, rawQ);
-          var deptoResaltado   = resaltarCoincidencias(emp.departamento || '—', rawQ);
+          var nombreResaltado = resaltarCoincidencias(emp.nombre, rawQ);
+          var deptoResaltado = resaltarCoincidencias(emp.departamento || '—', rawQ);
           var empresaResaltada = resaltarCoincidencias(emp.empresa || '—', rawQ);
 
           var puestoHtml = "";
@@ -174,14 +172,14 @@
             }
           }
 
-          return '<div class="emp-search-item" data-nombre="' + emp.nombre + '" data-codigo="' + emp.codigo + '">' +
+          return '<div class="emp-search-item" data-nombre="' + emp.nombre + '">' +
             '<div class="emp-search-avatar">' + initials + '</div>' +
             '<div class="emp-search-info">' +
-              '<div class="emp-search-name">' + nombreResaltado + ' <span class="emp-search-code">(' + codigoResaltado + ')</span></div>' +
-              '<div class="emp-search-meta">' + deptoResaltado + ' · ' + empresaResaltada + '</div>' +
-              puestoHtml +
+            '<div class="emp-search-name">' + nombreResaltado + '</div>' +
+            '<div class="emp-search-meta">' + deptoResaltado + ' · ' + empresaResaltada + '</div>' +
+            puestoHtml +
             '</div>' +
-          '</div>';
+            '</div>';
         }).join("");
 
         resultsBox.querySelectorAll(".emp-search-item").forEach(function (item) {

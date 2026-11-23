@@ -27,7 +27,7 @@
                             <div class="emp-search-input-box" style="position: relative; display: flex; align-items: center;">
                                 <svg fill="none" style="position: absolute; left: 10px; width: 14px; height: 14px; color: var(--muted); pointer-events: none;"><use href="#i-search"/></svg>
                                 <input class="input" id="q" name="q" type="text" th:value="${q}"
-                                       placeholder="Buscar por nombre o código (ej. EMP-024)..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
+                                       placeholder="Buscar por nombre del colaborador..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
                                 <button type="button" id="clearEmpSearchBtn" class="emp-search-clear" style="position: absolute; right: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: none; padding: 4px;" title="Limpiar búsqueda">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -43,30 +43,29 @@
                         <select class="select" id="empresa" name="empresa">
                             <option value="TODAS">Todas las empresas</option>
                             <option th:each="e : ${empresas}" th:value="${e.nombre}" th:text="${e.nombre}"
-                                    th:selected="${empresaFiltro == e.nombre}">Empresa Central</option>
+                                    th:selected="${empresaFiltro == e.nombre}">-</option>
                         </select>
                     </div>
-                    <div class="field depto-combo-field" style="position:relative;">
-                        <label for="deptoInput">Departamento</label>
-                        <!-- Hidden real input submitted with the form -->
-                        <input type="hidden" id="departamento" name="departamento" th:value="${departamentoFiltro != null and departamentoFiltro != 'TODOS' ? departamentoFiltro : ''}">
-                        <div class="depto-combo-wrapper">
-                            <div class="depto-combo-input-box">
-                                <svg fill="none" width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="depto-combo-icon"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                                <input type="text" id="deptoInput" class="input depto-combo-input"
-                                       autocomplete="off" spellcheck="false"
-                                       placeholder="Todos los departamentos"
-                                       th:value="${departamentoFiltro != null and departamentoFiltro != 'TODOS' ? departamentoFiltro : ''}">
-                                <button type="button" id="deptoClearBtn" class="depto-combo-clear" title="Limpiar" style="display:none;">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                </button>
-                            </div>
-                            <div id="deptoDropdown" class="depto-combo-dropdown" style="display:none;">
-                                <div class="depto-combo-option depto-opt-all" data-value="">Todos los departamentos</div>
-                                <!-- Options rendered by JS -->
-                            </div>
-                        </div>
-                        <!-- Server-side list passed to JS -->
+            <div class="field depto-combo-field" style="position:relative;">
+                <label for="deptoInput">Departamento</label>
+                <input type="hidden" id="departamento" name="departamento" th:value="${departamentoFiltro != null and departamentoFiltro != 'TODOS' ? departamentoFiltro : ''}">
+                <div class="depto-combo-wrapper">
+                    <div class="depto-combo-input-box">
+                        <svg fill="none" width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="depto-combo-icon"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        <input type="text" id="deptoInput" class="input depto-combo-input"
+                                autocomplete="off" spellcheck="false"
+                                placeholder="Todos los departamentos"
+                                th:value="${departamentoFiltro != null and departamentoFiltro != 'TODOS' ? departamentoFiltro : ''}">
+                        <button type="button" id="deptoClearBtn" class="depto-combo-clear" title="Limpiar" style="display:none;">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                    <div id="deptoDropdown" class="depto-combo-dropdown" style="display:none;">
+                        <div class="depto-combo-option depto-opt-all" data-value="">Todos los departamentos</div>
+                        <!-- Options rendered by JS -->
+                    </div>
+                </div>
+                <!-- Server-side list passed to JS -->
                         <script th:inline="javascript">
                         /*<![CDATA[*/
                         window.DEPTOS_LIST = /*[[${departamentos}]]*/ [];
@@ -141,12 +140,11 @@
                             <td>
                                 <div class="cell-person">
                                     <span>
-                                        <strong th:text="${fila.empleado.nombre}">Ana Sofía Ramírez</strong>
-                                        <small th:text="${fila.empleado.codigo}">EMP-024</small>
+                                        <strong th:text="${fila.empleado.nombre}">-</strong>
                                     </span>
                                 </div>
                             </td>
-                            <td th:text="${fila.empleado.empresa}">Empresa Central</td>
+                            <td th:text="${fila.empleado.empresa}">-</td>
                             <td th:text="${fila.empleado.departamento}">Recepción</td>
                             <td th:text="${fmt.fecha(fila.empleado.ingreso)}">15/03/2024</td>
                             <td class="num">
@@ -323,7 +321,6 @@ document.addEventListener("DOMContentLoaded", function() {
         var matches = list.filter(function(e) {
             var haystack = normalizar(
                 (e.nombre || "") + " " +
-                (e.codigo || "") + " " +
                 (e.departamento || "") + " " +
                 (e.empresa || "") + " " +
                 (e.puesto || "")
@@ -337,7 +334,6 @@ document.addEventListener("DOMContentLoaded", function() {
             resultsBox.innerHTML = matches.map(function(emp) {
                 var initials = (emp.nombre || "E").split(" ").filter(Boolean).slice(0, 2).map(function(w) { return w[0].toUpperCase(); }).join("");
                 var nombreResaltado    = resaltarCoincidencias(emp.nombre, rawQ);
-                var codigoResaltado    = resaltarCoincidencias(emp.codigo, rawQ);
                 var deptoResaltado     = resaltarCoincidencias(emp.departamento || '—', rawQ);
                 var empresaResaltada   = resaltarCoincidencias(emp.empresa || '—', rawQ);
 
@@ -352,10 +348,10 @@ document.addEventListener("DOMContentLoaded", function() {
                     }
                 }
 
-                return '<div class="emp-search-item" data-nombre="' + emp.nombre + '" data-codigo="' + emp.codigo + '">' +
+                return '<div class="emp-search-item" data-nombre="' + emp.nombre + '">' +
                     '<div class="emp-search-avatar">' + initials + '</div>' +
                     '<div class="emp-search-info">' +
-                        '<div class="emp-search-name">' + nombreResaltado + ' <span class="emp-search-code">(' + codigoResaltado + ')</span></div>' +
+                        '<div class="emp-search-name">' + nombreResaltado + '</div>' +
                         '<div class="emp-search-meta">' + deptoResaltado + ' · ' + empresaResaltada + '</div>' +
                         puestoHtml +
                     '</div>' +

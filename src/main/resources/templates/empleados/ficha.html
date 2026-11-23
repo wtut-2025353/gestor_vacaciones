@@ -12,17 +12,16 @@
         <div class="page">
             <p class="breadcrumb">
                 <a th:href="@{/empleados}">Empleados</a> /
-                <span th:text="${#strings.toUpperCase(emp.nombre)}">ANA SOFÍA RAMÍREZ</span>
+                <span th:text="${#strings.toUpperCase(emp.nombre)}">-</span>
             </p>
 
             <div class="page-head">
                 <div>
                     <h1>
-                        <span th:text="${emp.nombre}">Ana Sofía Ramírez</span>
+                        <span th:text="${emp.nombre}">-</span>
                         <span th:if="${esBaja}" th:text="' · ' + ${emp.estado.etiqueta}"> · Dado de baja</span>
                     </h1>
                     <p class="sub">
-                        <span th:text="${emp.codigo}">EMP-024</span> ·
                         <span th:text="${emp.puesto}">Recepcionista</span> ·
                         <span th:text="${emp.departamento}">Recepción</span> ·
                         Ingreso: <span th:text="${fmt.fecha(emp.ingreso)}">15/03/2024</span> ·
@@ -52,12 +51,12 @@
                     <section class="card info-card">
                         <h2>Datos de la colaboradora</h2>
                         <dl class="data-list">
-                            <div><dt>Correo (opcional)</dt><dd th:text="${emp.correo}">ana.ramirez@dhic.com</dd></div>
-                            <div><dt>Teléfono</dt><dd th:text="${emp.telefono}">+502 5897-8258</dd></div>
+                            <div><dt>Correo (opcional)</dt><dd th:text="${emp.correo}">-</dd></div>
+                            <div><dt>Teléfono</dt><dd th:text="${emp.telefono}">-</dd></div>
                             <div><dt>Departamento</dt><dd th:text="${emp.departamento}">Recepción</dd></div>
                             <div><dt>Puesto</dt><dd th:text="${emp.puesto}">Recepcionista</dd></div>
                             <div><dt>Fecha de ingreso</dt><dd th:text="${fmt.fecha(emp.ingreso)}">15/03/2024</dd></div>
-                            <div><dt>Empresa</dt><dd th:text="${emp.empresa}">Empresa Central</dd></div>
+                            <div><dt>Empresa</dt><dd th:text="${emp.empresa}">-</dd></div>
                         </dl>
                     </section>
 
@@ -87,26 +86,26 @@
                             Fórmula: min(base + incremento × max(0, aniversario − N + 1), tope). N es el aniversario
                             desde el cual empieza el incremento.
                         </p>
-                        <form class="rule-form" id="reglaForm">
+                        <form class="rule-form" id="reglaForm" th:data-url="@{/empleados/{id}/regla(id=${emp.id})}">
                             <div class="field">
                                 <label for="base">Días base</label>
-                                <input class="input" id="base" type="number" min="0" th:value="${emp.reglaBase}"
+                                <input class="input" id="base" name="diasBase" type="number" min="0" th:value="${emp.reglaBase}"
                                        th:readonly="${esBaja}">
                             </div>
                             <div class="field">
                                 <label for="incremento">Incremento anual</label>
-                                <input class="input" id="incremento" type="number" min="0" th:value="${emp.reglaIncremento}"
+                                <input class="input" id="incremento" name="incrementoAnual" type="number" min="0" th:value="${emp.reglaIncremento}"
                                        th:readonly="${esBaja}">
                                 <span class="hint" th:unless="${esBaja}">Permite 0 para mantener base fija.</span>
                             </div>
                             <div class="field">
                                 <label for="tope">Tope máximo de días</label>
-                                <input class="input" id="tope" type="number" min="0" th:value="${emp.reglaTope}"
+                                <input class="input" id="tope" name="topeMaximo" type="number" min="0" th:value="${emp.reglaTope}"
                                        th:readonly="${esBaja}">
                             </div>
                             <div class="field">
                                 <label for="desde">Aplicar incremento desde el aniversario No.</label>
-                                <input class="input" id="desde" type="number" min="1" th:value="${emp.reglaDesdeAniversario}"
+                                <input class="input" id="desde" name="desdeAniversario" type="number" min="1" th:value="${emp.reglaDesdeAniversario}"
                                        th:readonly="${esBaja}">
                             </div>
                             <button type="submit" class="btn btn-secondary" th:unless="${esBaja}">Guardar cambios</button>
@@ -149,7 +148,7 @@
                             <span class="meta">Los campos * son obligatorios</span>
                         </div>
                         <div class="section-card-body">
-                            <form id="registrarForm" data-validate>
+                            <form id="registrarForm" data-validate th:data-url="@{/empleados/{id}/registrar(id=${emp.id})}">
                                 <div class="registrar-grid">
                                     <div class="field">
                                         <label for="inicio">Fecha de inicio *</label>
@@ -164,17 +163,17 @@
                                     <div class="field">
                                         <label for="dias">Días a descontar *</label>
                                         <input class="input" id="dias" name="dias" type="number" step="0.5" min="0.5" required
-                                               th:value="${diasSugeridos}">
+                                               placeholder="0" th:value="${diasSugeridos}">
                                     </div>
                                     <div class="field">
                                         <label for="regreso">Fecha de regreso</label>
                                         <input class="input" id="regreso" name="regreso" type="date" readonly
-                                               th:value="${regresoSugerido}">
+                                               placeholder="Automática" th:value="${regresoSugerido}">
                                     </div>
                                 </div>
                                 <p class="hint-stack">
-                                    <span id="diasHint" th:text="${diasSugeridos} + ' días sugeridos automáticamente · rango inclusive · editable.'">7 días sugeridos automáticamente</span><br>
-                                    Sugerido según fechas. Ajusta si aplica feriado u otra excepción.
+                                    <span id="diasHint">Selecciona las fechas de inicio y fin para calcular los días automáticamente.</span><br>
+                                    Ajusta los días si aplica feriado, fin de semana u otra excepción.
                                 </p>
 
                                 <div class="alert alert-warn mt-12" id="overlapAlert">
@@ -360,7 +359,7 @@
                         <div class="anulado-detail" th:if="${!#lists.isEmpty(anulaciones)}" th:with="a=${anulaciones[0]}">
                             <dl>
                                 <dt>Motivo</dt><dd th:text="${a.motivoAnulacion}">Registro duplicado</dd>
-                                <dt>Usuario</dt><dd th:text="${a.anuladoPor}">Lucía Mendoza</dd>
+                                <dt>Usuario</dt><dd th:text="${a.anuladoPor}">-</dd>
                                 <dt>Fecha</dt><dd th:text="${fmt.fecha(a.fechaAnulacion)}">27/10/2026</dd>
                                 <dt>Comprobante</dt>
                                 <dd th:text="'ANULADO · ' + ${fmt.dias(a.dias)} + ' días devueltos a ' + ${a.periodoOrigen}">ANULADO</dd>
@@ -448,18 +447,18 @@
                                 de vacaciones, comprobantes y cambios de regla quedan disponibles para consulta.</p>
                         </div>
                     </div>
-                    <form class="mt-16" id="bajaForm" data-validate>
+                    <form class="mt-16" id="bajaForm" data-validate th:data-url="@{/empleados/{id}/baja(id=${emp.id})}">
                         <div class="field">
                             <label for="motivoBaja">Motivo</label>
-                            <input class="input" id="motivoBaja" type="text" value="Renuncia / despido" readonly>
+                            <input class="input" id="motivoBaja" name="motivo" type="text" value="Renuncia / despido" readonly>
                         </div>
                         <div class="field mt-12">
                             <label for="fechaBaja">Fecha de baja</label>
-                            <input class="input" id="fechaBaja" type="date">
+                            <input class="input" id="fechaBaja" name="fecha" type="date">
                         </div>
                         <div class="field mt-12">
                             <label for="notasBaja">Notas</label>
-                            <input class="input" id="notasBaja" type="text" placeholder="Notas opcionales sobre la baja">
+                            <input class="input" id="notasBaja" name="notas" type="text" placeholder="Notas opcionales sobre la baja">
                         </div>
                         <div class="alert alert-success mt-16">
                             <svg fill="none"><use href="#i-info"/></svg>
@@ -485,10 +484,10 @@
                     <span class="meta">Banco se reinicia desde cero · historial anterior solo consulta</span>
                 </div>
                 <div class="section-card-body">
-                    <form id="reactivarForm">
+                    <form id="reactivarForm" th:data-url="@{/empleados/{id}/reactivar(id=${emp.id})}">
                         <div class="field">
                             <label for="nuevoIngreso">Fecha de ingreso</label>
-                            <input class="input" id="nuevoIngreso" type="date">
+                            <input class="input" id="nuevoIngreso" name="nuevoIngreso" type="date">
                             <span class="hint">Esta será la nueva fecha de ingreso para iniciar la acumulación desde cero.</span>
                         </div>
                         <p class="hint mt-8">Solo puede existir un registro Activo por persona. Si ya existe otro
@@ -544,8 +543,8 @@
         </div>
         <div class="modal-body">
             <div class="subject-block">
-                <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span> · Estado: Activo</p>
+                <strong th:text="${emp.nombre}">-</strong>
+                <p><span th:text="${emp.empresa}">-</span> · Estado: Activo</p>
             </div>
             <div class="alert alert-error">
                 <svg fill="none"><use href="#i-alert-circle"/></svg>
@@ -580,15 +579,15 @@
             <p class="modal-kicker">Confirmación</p>
             <h2>Confirmar saldo negativo</h2>
             <p>Esto dejará un saldo de <span id="modalSaldoValor" class="wine-text strong">-7</span> días para
-                <span th:text="${emp.nombre}">Ana Sofía Ramírez</span>. ¿Confirmas el registro?</p>
+                <span th:text="${emp.nombre}">-</span>. ¿Confirmas el registro?</p>
             <button type="button" class="modal-close" data-close-modal aria-label="Cerrar">
                 <svg fill="none"><use href="#i-x"/></svg>
             </button>
         </div>
         <div class="modal-body">
             <div class="subject-block">
-                <strong th:text="${emp.nombre}">Ana Sofía Ramírez</strong>
-                <p><span th:text="${emp.codigo}">EMP-024</span> · <span th:text="${emp.empresa}">Empresa Central</span></p>
+                <strong th:text="${emp.nombre}">-</strong>
+                <p><span th:text="${emp.empresa}">-</span></p>
                 <div class="days">
                     <span id="modalSaldoRango">01/12/2026 – 24/12/2026</span>
                     <b id="modalSaldoDias">24 días</b>

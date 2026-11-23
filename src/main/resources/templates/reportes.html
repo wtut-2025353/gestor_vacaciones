@@ -46,7 +46,7 @@
                                 <div class="emp-search-input-box" style="position: relative; display: flex; align-items: center;">
                                     <svg fill="none" style="position: absolute; left: 10px; width: 14px; height: 14px; color: var(--muted); pointer-events: none;"><use href="#i-search"/></svg>
                                     <input class="input" id="persona" name="persona" type="text" th:value="${persona}"
-                                           placeholder="Buscar por nombre o código (ej. EMP-024)..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
+                                           placeholder="Buscar por nombre del colaborador..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
                                     <button type="button" id="clearPersonaBtn" class="emp-search-clear" style="position: absolute; right: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: none; padding: 4px;" title="Limpiar búsqueda">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -62,7 +62,7 @@
                             <select class="select" id="empresa" name="empresa">
                                 <option value="">Seleccionar empresa</option>
                                 <option th:each="e : ${empresas}" th:value="${e.nombre}" th:text="${e.nombre}"
-                                        th:selected="${empresaFiltro == e.nombre}">Empresa Central</option>
+                                        th:selected="${empresaFiltro == e.nombre}">-</option>
                             </select>
                         </div>
                         <p class="report-note">En general no se requiere una selección.</p>
@@ -143,7 +143,7 @@
                 <div class="summary-card">
                     <span class="label">Empresas</span>
                     <strong class="value" th:text="${reporte.empresas}">2</strong>
-                    <span class="foot" th:text="${reporte.notaEmpresas}">Empresa Central y Empresa Costa</span>
+                    <span class="foot" th:text="${reporte.notaEmpresas}">- y Empresa Costa</span>
                 </div>
             </div>
 
@@ -159,7 +159,7 @@
 
                 <div th:if="${!#lists.isEmpty(reporte.porEmpresa)}">
                     <div class="bar-row" th:each="f : ${reporte.porEmpresa}">
-                        <span class="name" th:text="${f.nombre}">Empresa Central</span>
+                        <span class="name" th:text="${f.nombre}">-</span>
                         <span class="track">
                             <span class="fill" th:style="|width:${f.dias * 100 / maxDias}%|"></span>
                         </span>
@@ -197,9 +197,8 @@
                         <tr th:each="f : ${reporte.detalle}">
                             <td>
                                 <strong th:text="${f.nombre}">Mariana López</strong>
-                                <span class="doc-range" style="display:block" th:text="${f.codigo}">EMP-052</span>
                             </td>
-                            <td th:text="${f.empresa}">Empresa Central</td>
+                            <td th:text="${f.empresa}">-</td>
                             <td>
                                 <span th:text="${f.fechas}">15/10/2026 – 31/10/2026</span>
                                 <span class="doc-range" style="display:block" th:text="${f.estado}">En curso</span>
