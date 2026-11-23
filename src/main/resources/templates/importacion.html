@@ -23,7 +23,7 @@
                         <svg fill="none">
                             <use href="#i-file" />
                         </svg>
-                        <span id="fileChipName">Libro1.xlsx</span>
+                        <span id="fileChipName">Sin archivo</span>
                         <button type="button" id="clearFile" aria-label="Quitar archivo">
                             <svg fill="none">
                                 <use href="#i-x" />
@@ -253,14 +253,14 @@
                                         <label for="manualEmpresa">Empresa *</label>
                                         <select id="manualEmpresa" class="select">
                                             <option th:each="emp : ${empresas}" th:value="${emp.nombre}"
-                                                th:text="${emp.nombre}">Empresa Central</option>
+                                                th:text="${emp.nombre}">-</option>
                                         </select>
                                     </div>
                                     <div class="field">
                                         <label for="manualDepto">Departamento *</label>
                                         <select id="manualDepto" class="select">
                                             <option th:each="d : ${departamentos}" th:value="${d}" th:text="${d}">
-                                                Recepción</option>
+                                                -</option>
                                         </select>
                                     </div>
                                 </div>
@@ -415,7 +415,7 @@
                                             style="width:16px;height:16px;flex-shrink:0;">
                                             <use href="#i-grid" />
                                         </svg>
-                                        <strong id="sheetFile">Libro1.xlsx</strong>
+                                        <strong id="sheetFile">Sin archivo</strong>
                                         <span class="badge-mini" id="sheetBadge">Hoja 1</span>
                                     </div>
                                     <div class="selection-pill">Selección: <strong id="selectionLabel">—</strong></div>
@@ -457,11 +457,11 @@
                             <div id="formExisting" class="panel-form-section">
                                 <div class="field">
                                     <label for="existingSearch">Buscar en el directorio *</label>
-                                    <input type="text" id="existingSearch" class="input" value="Ana Sofía Ramírez"
-                                        readonly>
-                                    <small class="text-success"
+                                    <input type="text" id="existingSearch" class="input"
+                                        placeholder="Buscar colaborador..." readonly>
+                                    <small id="existingLinkedHint" class="text-success"
                                         style="display:block;margin-top:4px;font-size:8.5px;color:var(--green)">
-                                        ✓ Vinculado a Ana Sofía Ramírez
+                                        Selecciona un colaborador del directorio.
                                     </small>
                                 </div>
 
@@ -471,35 +471,35 @@
                                         <button type="button" class="btn-link-action" id="btnUseRangeName">Usar
                                             selección</button>
                                     </div>
-                                    <input type="text" class="input" id="detectedName" value="Ana Sofía Ramírez">
-                                    <small class="hint-muted">Origen: A3:A8</small>
+                                    <input type="text" class="input" id="detectedName" value=""
+                                        placeholder="Nombre detectado en Excel">
+                                    <small class="hint-muted">Origen: selecciona una celda en Excel</small>
                                 </div>
 
                                 <div class="field-row">
                                     <div class="field">
-                                        <label>Correo electrónico *</label>
-                                        <input type="text" class="input" value="ana.ramirez@dhic.com" readonly>
+                                        <label>Correo electrónico</label>
+                                        <input type="text" id="existingEmail" class="input" value="" readonly>
                                     </div>
                                     <div class="field">
                                         <label>Teléfono</label>
-                                        <input type="text" class="input" value="+52 55 4821 1098" readonly>
+                                        <input type="text" id="existingPhone" class="input" value="" readonly>
                                     </div>
                                 </div>
 
                                 <div class="field">
                                     <label>Empresa *</label>
-                                    <input type="text" class="input" value="Hotel Marqués Reforma" readonly>
+                                    <input type="text" id="existingEmpresa" class="input" value="" readonly>
                                 </div>
 
                                 <div class="field">
                                     <label>Departamento *</label>
-                                    <input type="text" class="input" value="Recepción" readonly>
+                                    <input type="text" id="existingDepartamento" class="input" value="" readonly>
                                 </div>
 
                                 <div class="field">
                                     <label>Fecha de ingreso registrada en el expediente</label>
-                                    <input type="text" class="input" id="existingIngresoVal" value="15/03/2024"
-                                        readonly>
+                                    <input type="text" class="input" id="existingIngresoVal" value="" readonly>
                                     <small class="hint-muted">Tomada automáticamente del directorio del
                                         colaborador.</small>
                                 </div>
@@ -512,21 +512,21 @@
                                 <div class="field-row">
                                     <div class="field">
                                         <label>Días base *</label>
-                                        <input type="number" class="input" value="15" readonly>
+                                        <input type="number" id="existingRuleBase" class="input" value="" readonly>
                                     </div>
                                     <div class="field">
                                         <label>Incremento anual *</label>
-                                        <input type="number" class="input" value="1" readonly>
+                                        <input type="number" id="existingRuleIncremento" class="input" value="" readonly>
                                     </div>
                                 </div>
                                 <div class="field-row">
                                     <div class="field">
                                         <label>Tope máximo *</label>
-                                        <input type="number" class="input" value="24" readonly>
+                                        <input type="number" id="existingRuleTope" class="input" value="" readonly>
                                     </div>
                                     <div class="field">
                                         <label>Incrementar desde aniversario N *</label>
-                                        <input type="number" class="input" value="2" readonly>
+                                        <input type="number" id="existingRuleDesde" class="input" value="" readonly>
                                     </div>
                                 </div>
                             </div>
@@ -555,12 +555,10 @@
                                 </div>
 
                                 <div class="field">
-                                    <label>Empresa *</label>
+                                    <label for="newCompany">Empresa *</label>
                                     <select class="select" id="newCompany">
-                                        <option value="Hotel Marqués Reforma">Hotel Marqués Reforma</option>
-                                        <option value="Desarrollos Hoteleros International">Desarrollos Hoteleros
-                                            International</option>
-                                        <option value="Hotel Clarion Suites">Hotel Clarion Suites</option>
+                                        <option th:each="emp : ${empresas}" th:value="${emp.nombre}"
+                                            th:text="${emp.nombre}">-</option>
                                     </select>
                                 </div>
 
@@ -572,6 +570,15 @@
                                     </div>
                                     <input type="text" class="input" id="newDept"
                                         placeholder="Ej. Ventas, Recepción...">
+                                </div>
+
+                                <div class="field">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <label for="newPuesto">Puesto *</label>
+                                        <button type="button" class="btn-link-action" id="btnUseRangeNewPuesto">Usar selección del Excel</button>
+                                    </div>
+                                    <input type="text" class="input" id="newPuesto" placeholder="Ej. Auxiliar Contable, Recepcionista...">
+                                    <small class="hint-muted" id="hintNewPuesto">Origen: selecciona celda en Excel o escribe manualmente</small>
                                 </div>
 
                                 <div class="field">
@@ -616,7 +623,6 @@
                                             <input type="number" id="newMesesDerecho" class="input" min="1" max="120" value="12" style="width: 100%; text-align: center;">
                                             <span style="font-size: 12px; color: var(--muted); white-space: nowrap;">meses</span>
                                         </div>
-                                    </select>
                                     </div>
                                     <small class="hint-muted">Determina a partir de cuántos meses de antigüedad el colaborador puede gozar de vacaciones. Puedes escribir los meses o seleccionar de la lista.</small>
                                 </div>
@@ -655,18 +661,18 @@
                     <div class="preview-summary" id="previewSummary">
                         <div>
                             <span>Colaboradores preparados</span>
-                            <strong id="prevEmpCount">1</strong>
-                            <small>1 expediente existente</small>
+                            <strong id="prevEmpCount">0</strong>
+                            <small>expediente seleccionado</small>
                         </div>
                         <div>
                             <span>Periodos configurados</span>
-                            <strong id="prevPeriodCount">2</strong>
-                            <small id="prevDaysCount">8.5 días gozados en total</small>
+                            <strong id="prevPeriodCount">0</strong>
+                            <small id="prevDaysCount">0 días gozados en total</small>
                         </div>
                         <div class="warn">
                             <span>Elementos a revisar</span>
-                            <strong id="prevWarnCount">2</strong>
-                            <small>2 avisos de saldo</small>
+                            <strong id="prevWarnCount">0</strong>
+                            <small id="prevWarnLabel">avisos de saldo</small>
                         </div>
                     </div>
 
@@ -682,10 +688,10 @@
 
                     <div class="preview-card-full" id="previewCardFull">
                         <div class="preview-card-header">
-                            <div class="avatar-circle">AS</div>
+                            <div class="avatar-circle">—</div>
                             <div>
-                                <h3>Ana Sofía Ramírez</h3>
-                                <p>Hotel Marqués Reforma · ana.ramirez@dhic.com</p>
+                                <h3>Sin colaborador</h3>
+                                <p>Selecciona un colaborador para ver el resumen.</p>
                             </div>
                             <span class="badge badge-warn status-tag">Con advertencias</span>
                         </div>
@@ -704,26 +710,7 @@
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td>
-                                            <strong>15 mar 2024 – 14 mar 2025</strong>
-                                            <small class="row-sub">1 registro(s) de vacaciones</small>
-                                        </td>
-                                        <td>15 días</td>
-                                        <td>0 días</td>
-                                        <td>5 días</td>
-                                        <td><strong class="text-warn">10 días</strong></td>
-                                        <td>15 base · +1/año · tope 24</td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <strong>15 mar 2025 – 14 mar 2026</strong>
-                                            <small class="row-sub">2 registro(s) de vacaciones</small>
-                                        </td>
-                                        <td>16 días</td>
-                                        <td>10 días</td>
-                                        <td>3.5 días</td>
-                                        <td><strong class="text-warn">22.5 días</strong></td>
-                                        <td>15 base · +1/año · tope 24</td>
+                                        <td colspan="6">No hay periodos configurados.</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -733,7 +720,7 @@
                             <svg fill="none">
                                 <use href="#i-info" />
                             </svg>
-                            <span>Hay 2 periodo(s) con días pendientes o excedidos. Se conservarán y procesarán según la
+                            <span>Los periodos con días pendientes o excedidos se conservarán y procesarán según la
                                 regla individual.</span>
                         </div>
                     </div>
@@ -751,19 +738,19 @@
                         <div class="summary-table-strip">
                             <div class="strip-row">
                                 <span>Archivo</span>
-                                <strong id="confirmFileName">Libro1.xlsx</strong>
+                                <strong id="confirmFileName">Sin archivo</strong>
                             </div>
                             <div class="strip-row">
                                 <span>Colaborador</span>
-                                <strong id="confirmColabName">Ana Sofía Ramírez</strong>
+                                <strong id="confirmColabName">-</strong>
                             </div>
                             <div class="strip-row">
                                 <span>Periodos por guardar</span>
-                                <strong id="confirmPeriodsCount">2</strong>
+                                <strong id="confirmPeriodsCount">0</strong>
                             </div>
                             <div class="strip-row">
                                 <span>Ausencias registradas</span>
-                                <strong id="confirmAbsencesCount">3</strong>
+                                <strong id="confirmAbsencesCount">0</strong>
                             </div>
                         </div>
 
@@ -774,15 +761,14 @@
                                 </svg>
                                 <strong>Confirmación de identidad obligatoria</strong>
                             </div>
-                            <p class="id-sub">El Excel indica <strong id="idExcelName">Ana Sofía Ramírez</strong> y se
-                                agregará el historial al expediente de <strong id="idTargetName">Ana Sofía
-                                    Ramírez</strong>.</p>
+                            <p class="id-sub">El archivo indica <strong id="idExcelName">-</strong> y se
+                                agregará el historial al expediente de <strong id="idTargetName">-</strong>.</p>
 
                             <label class="checkbox-container">
-                                <input type="checkbox" id="checkConfirmIdentity" checked>
+                                <input type="checkbox" id="checkConfirmIdentity">
                                 <span class="checkmark"></span>
-                                <span class="chk-label">¿Confirmas que estos datos del Excel corresponden a <strong
-                                        id="idLabelTarget">Ana Sofía Ramírez</strong>?</span>
+                                <span class="chk-label">¿Confirmas que estos datos corresponden a <strong
+                                        id="idLabelTarget">-</strong>?</span>
                             </label>
 
                             <button type="button" class="btn-link-danger" id="btnRejectMatch">No coincide · Volver a
@@ -807,15 +793,15 @@
                                 <div>
                                     <strong>Registro de auditoría</strong>
                                     <p>La importación quedará registrada con fecha, hora, archivo de origen y
-                                        responsable: Lucía Mendoza.</p>
+                                        responsable: <span th:text="${usuario}">Recursos Humanos</span>.</p>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="confirm-footer-actions">
+                        <div class="confirm-footer-actions" style="display:none;" aria-hidden="true">
                             <button type="button" class="btn btn-ghost" id="backToPreview">← Regresar</button>
                             <button type="button" class="btn btn-primary" id="saveButton">
-                                Confirma la identidad para guardar
+                                Confirmar y guardar en MySQL
                             </button>
                         </div>
                     </div>
@@ -832,18 +818,19 @@
 
                         <div class="success-metrics-row">
                             <div class="metric-card">
-                                <strong id="succCountEmployees">1</strong>
-                                <span>historial agregado a <strong id="succName">Ana Sofía Ramírez</strong></span>
-                            </div>
-                            <div class="metric-card">
-                                <strong id="succCountPeriods">2</strong>
+                                <strong id="succCountPeriods">0</strong>
                                 <span>periodos guardados</span>
                             </div>
                             <div class="metric-card">
-                                <strong id="succCountRecords">3</strong>
+                                <strong id="succCountRecords">0</strong>
                                 <span>registros procesados</span>
                             </div>
+                            <div class="metric-card">
+                                <strong id="succCountComprobantes">0</strong>
+                                <span>comprobantes generados</span>
+                            </div>
                         </div>
+                        <p class="success-name-label">Historial guardado para: <strong id="succName"></strong></p>
 
                         <div class="success-actions-row">
                             <a class="btn btn-primary" th:href="@{/empleados}">Ver historial de vacaciones</a>

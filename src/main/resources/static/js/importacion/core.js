@@ -5,7 +5,7 @@
 (function (Imp) {
   "use strict";
 
-  // Cuadrícula de ejemplo por defecto (cuando se usa "Usar archivo de ejemplo")
+  // Cuadrícula de ejemplo (solo cuando se pulsa "Usar archivo de ejemplo")
   const SAMPLE_GRID_CELLS = {
     "C1": "Vacaciones gozadas",
     "A2": "INFORMACION",
@@ -74,32 +74,32 @@
     maxStep: 0,
     mainMode: "existing", // "existing" | "new"
     newMode: "excel",     // "excel" | "manual"
-    file: "Libro1.xlsx",
+    file: "",
     employeeMode: "existing",
 
-    // Datos del libro Excel real
+    // Datos del libro Excel real (vacío hasta que el usuario carga un archivo)
     workbook: null,
     sheetNames: ["Hoja 1"],
     activeSheetName: "Hoja 1",
-    gridCells: Object.assign({}, SAMPLE_GRID_CELLS),
+    gridCells: {},
     colsList: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"],
-    totalRows: 58,
+    totalRows: 0,
 
     // Selección sobre la cuadrícula
-    selection: { startCol: 0, startRow: 2, endCol: 0, endRow: 7 },
+    selection: { startCol: 0, startRow: 0, endCol: 0, endRow: 0 },
     isDragging: false,
     dragAnchor: null,
 
-    // Empleado activo en el flujo
+    // Empleado activo en el flujo (vacío hasta que el usuario seleccione o capture los datos)
     employee: {
-      id: 1,
-      nombre: "Ana Sofía Ramírez",
-      empresa: "Hotel Marqués Reforma",
-      departamento: "Recepción",
-      puesto: "Recepcionista",
-      ingreso: "2024-03-15",
-      correo: "ana.ramirez@dhic.com",
-      telefono: "+502 5897-8258",
+      id: null,
+      nombre: "",
+      empresa: "",
+      departamento: "",
+      puesto: "",
+      ingreso: "",
+      correo: "",
+      telefono: "",
       reglaBase: 15,
       reglaIncremento: 0,
       reglaTope: 0,
@@ -107,68 +107,74 @@
       mesesDerechoVacaciones: 12
     },
 
-    // Periodos del flujo Excel
-    periods: [
-      {
-        id: 1,
-        title: "Periodo 1",
-        startDate: "2020-05-16",
-        startCellRef: "G15",
-        endDate: "2021-05-15",
-        endCellRef: "I15",
-        rangeLabel: "16 may 2020 · 15 may 2021",
-        granted: 15,
-        accumulated: 0,
-        balance: 0,
-        gozados: 15,
-        linkedRanges: "D15:F22",
-        expanded: true,
-        vacations: [
-          { num: 1, start: "2021-07-26", startRef: "D15", end: "2021-07-26", endRef: "E15", days: 1 },
-          { num: 2, start: "2021-09-24", startRef: "D16", end: "2021-09-24", endRef: "E16", days: 1 },
-          { num: 3, start: "2021-11-10", startRef: "D17", end: "2021-11-10", endRef: "E17", days: 1 },
-          { num: 4, start: "2021-12-24", startRef: "D18", end: "2021-12-24", endRef: "E18", days: 0.5 },
-          { num: 5, start: "2021-12-27", startRef: "D19", end: "2021-12-31", endRef: "E19", days: 4.5 },
-          { num: 6, start: "2022-01-03", startRef: "D20", end: "2022-01-03", endRef: "E20", days: 1 },
-          { num: 7, start: "2022-02-02", startRef: "D21", end: "2022-02-04", endRef: "E21", days: 3 },
-          { num: 8, start: "2022-02-07", startRef: "D22", end: "2022-02-09", endRef: "E22", days: 3 }
-        ]
-      },
-      {
-        id: 2,
-        title: "Periodo 2",
-        startDate: "2021-05-16",
-        startCellRef: "G27",
-        endDate: "2022-05-15",
-        endCellRef: "I27",
-        rangeLabel: "16 may 2021 · 15 may 2022",
-        granted: 15,
-        accumulated: 0,
-        balance: 0,
-        gozados: 15,
-        linkedRanges: "D27:F36",
-        expanded: false,
-        vacations: [
-          { num: 1, start: "2022-02-10", startRef: "D27", end: "2022-02-11", endRef: "E27", days: 2 },
-          { num: 2, start: "2022-05-23", startRef: "D28", end: "2022-05-23", endRef: "E28", days: 1 },
-          { num: 3, start: "2022-07-15", startRef: "D29", end: "2022-07-15", endRef: "E29", days: 1 },
-          { num: 4, start: "2022-09-02", startRef: "D30", end: "2022-09-02", endRef: "E30", days: 1 },
-          { num: 5, start: "2022-11-10", startRef: "D31", end: "2022-11-11", endRef: "E31", days: 2 },
-          { num: 6, start: "2022-12-29", startRef: "D32", end: "2023-01-03", endRef: "E32", days: 3 },
-          { num: 7, start: "2023-01-16", startRef: "D33", end: "2023-01-16", endRef: "E33", days: 1 },
-          { num: 8, start: "2023-02-14", startRef: "D34", end: "2023-02-14", endRef: "E34", days: 1 },
-          { num: 9, start: "2023-03-09", startRef: "D35", end: "2023-03-09", endRef: "E35", days: 1 },
-          { num: 10, start: "2023-04-03", startRef: "D36", end: "2023-04-04", endRef: "E36", days: 2 }
-        ]
-      }
-    ],
+    // Periodos del flujo Excel (inicia vacío; sólo se llena al cargar archivo o con "Usar archivo de ejemplo")
+    periods: [],
 
     // Periodos del flujo Manual
     manualPeriods: []
   };
 
+  // Periodos de ejemplo (sólo para la opción "Usar archivo de ejemplo")
+  const SAMPLE_PERIODS = [
+    {
+      id: 1,
+      aniversario: 1,
+      title: "Periodo 1",
+      startDate: "2020-05-16",
+      startCellRef: "G15",
+      endDate: "2021-05-15",
+      endCellRef: "I15",
+      rangeLabel: "16 may 2020 · 15 may 2021",
+      granted: 15,
+      accumulated: 0,
+      balance: 0,
+      gozados: 15,
+      linkedRanges: "D15:F22",
+      expanded: true,
+      vacations: [
+        { num: 1, start: "2021-07-26", startRef: "D15", end: "2021-07-26", endRef: "E15", days: 1 },
+        { num: 2, start: "2021-09-24", startRef: "D16", end: "2021-09-24", endRef: "E16", days: 1 },
+        { num: 3, start: "2021-11-10", startRef: "D17", end: "2021-11-10", endRef: "E17", days: 1 },
+        { num: 4, start: "2021-12-24", startRef: "D18", end: "2021-12-24", endRef: "E18", days: 0.5 },
+        { num: 5, start: "2021-12-27", startRef: "D19", end: "2021-12-31", endRef: "E19", days: 4.5 },
+        { num: 6, start: "2022-01-03", startRef: "D20", end: "2022-01-03", endRef: "E20", days: 1 },
+        { num: 7, start: "2022-02-02", startRef: "D21", end: "2022-02-04", endRef: "E21", days: 3 },
+        { num: 8, start: "2022-02-07", startRef: "D22", end: "2022-02-09", endRef: "E22", days: 3 }
+      ]
+    },
+    {
+      id: 2,
+      aniversario: 2,
+      title: "Periodo 2",
+      startDate: "2021-05-16",
+      startCellRef: "G27",
+      endDate: "2022-05-15",
+      endCellRef: "I27",
+      rangeLabel: "16 may 2021 · 15 may 2022",
+      granted: 15,
+      accumulated: 0,
+      balance: 0,
+      gozados: 15,
+      linkedRanges: "D27:F36",
+      expanded: false,
+      vacations: [
+        { num: 1, start: "2022-02-10", startRef: "D27", end: "2022-02-11", endRef: "E27", days: 2 },
+        { num: 2, start: "2022-05-23", startRef: "D28", end: "2022-05-23", endRef: "E28", days: 1 },
+        { num: 3, start: "2022-07-15", startRef: "D29", end: "2022-07-15", endRef: "E29", days: 1 },
+        { num: 4, start: "2022-09-02", startRef: "D30", end: "2022-09-02", endRef: "E30", days: 1 },
+        { num: 5, start: "2022-11-10", startRef: "D31", end: "2022-11-11", endRef: "E31", days: 2 },
+        { num: 6, start: "2022-12-29", startRef: "D32", end: "2023-01-03", endRef: "E32", days: 3 },
+        { num: 7, start: "2023-01-16", startRef: "D33", end: "2023-01-16", endRef: "E33", days: 1 },
+        { num: 8, start: "2023-02-14", startRef: "D34", end: "2023-02-14", endRef: "E34", days: 1 },
+        { num: 9, start: "2023-03-09", startRef: "D35", end: "2023-03-09", endRef: "E35", days: 1 },
+        { num: 10, start: "2023-04-03", startRef: "D36", end: "2023-04-04", endRef: "E36", days: 2 }
+      ]
+    }
+  ];
+
   Imp.$ = $;
   Imp.$$ = $$;
   Imp.state = state;
   Imp.SAMPLE_GRID_CELLS = SAMPLE_GRID_CELLS;
+  Imp.SAMPLE_PERIODS = SAMPLE_PERIODS;
 })(window.Imp = window.Imp || {});

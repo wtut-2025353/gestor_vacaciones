@@ -36,12 +36,28 @@
     if (p6Panel) p6Panel.hidden = (newStep !== 5);
 
     if (stepActions) {
-      stepActions.hidden = (newStep === 0 || newStep === 5);
+      // En paso 0 ocultar barra; en paso 5 (confirmación) mostrarla con botón guardar
+      stepActions.hidden = (newStep === 0);
+      const nextBtn = $("#nextBtn");
+      const checkBox = $("#checkConfirmIdentity");
+      if (nextBtn) {
+        if (newStep === 5) {
+          // Paso 6 confirmación: convertir "Continuar" en "Confirmar y guardar"
+          nextBtn.innerHTML = 'Confirmar y guardar en MySQL';
+          nextBtn.disabled = checkBox ? !checkBox.checked : false;
+        } else if (newStep === 4) {
+          nextBtn.innerHTML = 'Continuar a confirmación <svg fill="none"><use href="#i-arrow-right" /></svg>';
+          nextBtn.disabled = false;
+        } else {
+          nextBtn.innerHTML = 'Continuar <svg fill="none"><use href="#i-arrow-right" /></svg>';
+          nextBtn.disabled = false;
+        }
+      }
     }
     if (fileChip) {
       fileChip.hidden = (newStep === 0 || isManual);
       const chipName = $("#fileChipName");
-      if (chipName) chipName.textContent = state.file || "Libro1.xlsx";
+      if (chipName) chipName.textContent = state.file || "Sin archivo";
     }
 
     const mappingPanel = $("#mappingPanel");
@@ -131,8 +147,9 @@
         if (flowNewContainer) flowNewContainer.hidden = false;
         state.mainMode = "new";
         state.employee = {
+          id: null,
           nombre: "",
-          empresa: "Empresa Central",
+          empresa: "",
           departamento: "",
           puesto: "",
           ingreso: "",
@@ -235,9 +252,27 @@
       btnManualToPreview.addEventListener("click", () => {
         const nom = $("#manualNombre")?.value?.trim();
         const ing = $("#manualIngreso")?.value;
+        const empresa = $("#manualEmpresa")?.value;
+        const departamento = $("#manualDepto")?.value;
+        const puesto = $("#manualPuesto")?.value?.trim();
         if (!nom) {
           alert("Por favor ingresa el nombre completo del colaborador.");
           $("#manualNombre")?.focus();
+          return;
+        }
+        if (!empresa) {
+          alert("Por favor selecciona la empresa del colaborador.");
+          $("#manualEmpresa")?.focus();
+          return;
+        }
+        if (!departamento) {
+          alert("Por favor selecciona el departamento del colaborador.");
+          $("#manualDepto")?.focus();
+          return;
+        }
+        if (!puesto) {
+          alert("Por favor ingresa el puesto del colaborador.");
+          $("#manualPuesto")?.focus();
           return;
         }
         if (!ing) {
@@ -246,10 +281,11 @@
           return;
         }
         state.employee = {
+          id: null,
           nombre: nom,
-          empresa: $("#manualEmpresa")?.value || "Empresa Central",
-          departamento: $("#manualDepto")?.value || "Recepción",
-          puesto: $("#manualPuesto")?.value?.trim() || "Colaborador",
+          empresa: empresa,
+          departamento: departamento,
+          puesto: puesto,
           ingreso: ing,
           correo: $("#manualCorreo")?.value?.trim() || "",
           telefono: $("#manualTelefono")?.value?.trim() || "",
@@ -317,6 +353,11 @@
         state.maxStep = 0;
         state.workbook = null;
         state.file = "";
+        state.gridCells = {};
+        state.periods = [];
+        state.sheetNames = ["Hoja 1"];
+        state.activeSheetName = "Hoja 1";
+        state.totalRows = 0;
         if (fileInput) fileInput.value = "";
         setStep(0);
       });
@@ -334,6 +375,62 @@
     const prevBtn = $("#prevBtn");
     const nextBtn = $("#nextBtn");
 
+    // Función de guardado compartida (declarada aquí para que esté disponible en el listener de nextBtn)
+    function ejecutarGuardado() {
+      const nBtn = $("#nextBtn");
+      const sBut = $("#saveButton");
+
+      let payload;
+      try {
+        payload = Imp.ImportacionApi.construirPayload();
+        console.log("[IMPORTACION] Payload construido:", payload);
+      } catch (err) {
+        console.error("[IMPORTACION] Error construyendo payload:", err);
+        if (window.Vac?.toast) {
+          Vac.toast("error", "Error en datos", err.message || "Error al preparar los datos de importación.");
+        } else {
+          alert("Error al preparar los datos: " + err.message);
+        }
+        return;
+      }
+
+      if (nBtn) {
+        nBtn.disabled = true;
+        nBtn.innerHTML = `<span class="spinner" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:6px;"></span> Guardando en MySQL...`;
+      }
+      if (sBut) sBut.disabled = true;
+
+      Imp.ImportacionApi.guardar(payload)
+        .then((data) => {
+          console.log("[IMPORTACION] Guardado exitoso:", data);
+          $("#confirmScreen").hidden = true;
+          $("#successScreen").hidden = false;
+          const stepActions = $("#stepActions");
+          if (stepActions) stepActions.hidden = true;
+
+          const succName = $("#succName");
+          if (succName) succName.textContent = data.empleado || payload.empleadoNombre || "";
+          const succPeriods = $("#succCountPeriods");
+          if (succPeriods) succPeriods.textContent = data.periodosCreados || 0;
+          const succRecords = $("#succCountRecords");
+          if (succRecords) succRecords.textContent = data.registrosCreados || 0;
+          const succComp = $("#succCountComprobantes");
+          if (succComp) succComp.textContent = data.comprobantesCreados || 0;
+
+          Vac.toast("success", "Importación guardada",
+            `${data.registrosCreados || 0} registro(s) y ${data.comprobantesCreados || 0} comprobante(s) guardados en MySQL.`);
+        })
+        .catch((error) => {
+          console.error("[IMPORTACION] Error en servidor:", error);
+          if (nBtn) {
+            nBtn.disabled = false;
+            nBtn.textContent = "Confirmar y guardar en MySQL";
+          }
+          if (sBut) sBut.disabled = false;
+          Vac.toast("error", "No se pudo guardar", error.message || "Revisa los datos e inténtalo de nuevo.");
+        });
+    }
+
     if (prevBtn) {
       prevBtn.addEventListener("click", () => {
         if (state.step === 4 && state.mainMode === "new" && state.newMode === "manual") {
@@ -346,13 +443,39 @@
 
     if (nextBtn) {
       nextBtn.addEventListener("click", () => {
-        if (state.step === 2 && state.mainMode === "new") {
+        // En paso 5 (confirmación): el botón actúa como "Guardar"
+        if (state.step === 5) {
+          const checkBox = $("#checkConfirmIdentity");
+          if (checkBox && !checkBox.checked) {
+            Vac.toast("warn", "Confirmación requerida", "Marca la casilla de confirmación para poder guardar.");
+            return;
+          }
+          ejecutarGuardado();
+          return;
+        }
+
+        const isNew = state.mainMode === "new" || state.employeeMode === "new" || ($("#formNew") && !$("#formNew").hidden);
+        if (state.step === 2 && isNew) {
+          state.mainMode = "new";
+          state.employeeMode = "new";
           const nom = $("#newName")?.value?.trim();
           const ing = $("#newIngreso")?.value;
+          const empresa = $("#newCompany")?.value;
+          const departamento = $("#newDept")?.value?.trim();
           const puestoVal = $("#newPuesto")?.value?.trim();
           if (!nom) {
             alert("Por favor ingresa o selecciona en el Excel el nombre del nuevo colaborador.");
             $("#newName")?.focus();
+            return;
+          }
+          if (!empresa) {
+            alert("Por favor selecciona la empresa del colaborador.");
+            $("#newCompany")?.focus();
+            return;
+          }
+          if (!departamento) {
+            alert("Por favor ingresa o selecciona en el Excel el departamento del colaborador.");
+            $("#newDept")?.focus();
             return;
           }
           if (!puestoVal) {
@@ -366,12 +489,12 @@
             return;
           }
           state.employee = {
-            id: 999,
+            id: null,
             nombre: nom,
             correo: $("#newEmail")?.value?.trim() || "",
             telefono: $("#newPhone")?.value?.trim() || "",
-            empresa: $("#newCompany")?.value || "Hotel Marqués Reforma",
-            departamento: $("#newDept")?.value?.trim() || "General",
+            empresa: empresa,
+            departamento: departamento,
             puesto: puestoVal,
             ingreso: ing,
             reglaBase: Number($("#newBase")?.value) || 15,
@@ -380,6 +503,13 @@
             reglaDesdeAniversario: Number($("#newDesdeN")?.value) || 0,
             mesesDerechoVacaciones: Number($("#newMesesDerecho")?.value) || 12
           };
+        } else if (state.step === 2) {
+          const selectedId = $("#existingEmpSelect")?.value;
+          if (!selectedId || !state.employee?.id || !state.employee?.nombre) {
+            alert("Por favor busca y selecciona un colaborador del directorio antes de continuar.");
+            $("#existingEmpSearchInput")?.focus();
+            return;
+          }
         }
         if (state.step < 5) setStep(state.step + 1);
       });
@@ -398,6 +528,7 @@
         if (formExisting) formExisting.hidden = false;
         if (formNew) formNew.hidden = true;
         state.employeeMode = "existing";
+        state.mainMode = "existing";
       });
 
       tabNew.addEventListener("click", () => {
@@ -406,6 +537,7 @@
         if (formExisting) formExisting.hidden = true;
         if (formNew) formNew.hidden = false;
         state.employeeMode = "new";
+        state.mainMode = "new";
       });
     }
 
@@ -503,9 +635,13 @@
     const addPeriodBtn = $("#addPeriod");
     if (addPeriodBtn) {
       addPeriodBtn.addEventListener("click", () => {
-        const nextId = state.periods.length + 1;
+        if (typeof Imp.renumerarPeriodos === "function") {
+          Imp.renumerarPeriodos(state.periods);
+        }
+        const nextId = (state.periods || []).length + 1;
         state.periods.push({
           id: nextId,
+          aniversario: nextId,
           title: "Periodo " + nextId,
           startDate: "",
           startCellRef: "",
@@ -520,40 +656,22 @@
           expanded: true,
           vacations: []
         });
+        if (typeof Imp.renumerarPeriodos === "function") {
+          Imp.renumerarPeriodos(state.periods);
+        }
         Imp.renderPeriods();
       });
     }
 
-    // 11. PASO 6: CONFIRMACIÓN Y GUARDADO
+    // 11. PASO 6: CONFIRMACIÓN Y GUARDADO — checkbox sincroniza #nextBtn
     const checkConfirmIdentity = $("#checkConfirmIdentity");
-    const saveButton = $("#saveButton");
-    if (checkConfirmIdentity && saveButton) {
+    // Sincronizar estado del botón #nextBtn cuando cambia el checkbox
+    if (checkConfirmIdentity) {
       checkConfirmIdentity.addEventListener("change", () => {
-        saveButton.disabled = !checkConfirmIdentity.checked;
-      });
-
-      saveButton.addEventListener("click", () => {
-        if (!checkConfirmIdentity.checked) return;
-
-        const payload = Imp.ImportacionApi.construirPayload();
-
-        saveButton.disabled = true;
-        saveButton.innerHTML = `<span class="spinner" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:6px;"></span> Guardando en MySQL...`;
-
-        Imp.ImportacionApi.guardar(payload)
-          .then((data) => {
-            $("#confirmScreen").hidden = true;
-            $("#successScreen").hidden = false;
-            const stepActions = $("#stepActions");
-            if (stepActions) stepActions.hidden = true;
-            Vac.toast("success", "Importación guardada",
-              `${data.registrosCreados || 0} registro(s) y ${data.comprobantesCreados || 0} comprobante(s) guardados en MySQL.`);
-          })
-          .catch((error) => {
-            saveButton.disabled = false;
-            saveButton.textContent = "Confirmar y guardar";
-            Vac.toast("error", "No se pudo guardar", error.message || "Revisa los datos e inténtalo de nuevo.");
-          });
+        if (state.step === 5) {
+          const nBtn = $("#nextBtn");
+          if (nBtn) nBtn.disabled = !checkConfirmIdentity.checked;
+        }
       });
     }
 

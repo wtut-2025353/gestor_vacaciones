@@ -11,6 +11,8 @@
     if (!file) return;
 
     state.file = file.name;
+    // Al cargar un archivo real del usuario, empezamos con lista de periodos limpia (sin mocks)
+    state.periods = [];
 
     // Actualizar nombre en la interfaz
     const chipName = $("#fileChipName");
@@ -202,6 +204,7 @@
     state.file = "Libro1.xlsx";
     state.workbook = null;
     state.gridCells = Object.assign({}, SAMPLE_GRID_CELLS);
+    state.periods = JSON.parse(JSON.stringify(Imp.SAMPLE_PERIODS || []));
     state.colsList = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"];
     state.totalRows = 58;
     state.sheetNames = ["Hoja 1", "Resumen"];

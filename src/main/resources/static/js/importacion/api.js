@@ -5,16 +5,66 @@
 (function (Imp) {
   "use strict";
 
-  const { state } = Imp;
+  const { $, $$, state } = Imp;
 
   /** Construye el payload del endpoint POST /api/v1/importacion. */
   function construirPayload() {
     const isManual = (state.mainMode === "new" && state.newMode === "manual");
     const periods = isManual ? state.manualPeriods : state.periods;
-    const emp = state.employee || {};
-    const crearColaborador = state.mainMode === "new";
+    const formNewEl = $("#formNew");
+    const isNew = state.mainMode === "new" || state.employeeMode === "new" || (formNewEl && !formNewEl.hidden);
+    const crearColaborador = isNew;
 
     const iso = (v) => Imp.normalizarFechaISO(v) || null;
+    let emp = state.employee || {};
+
+    if (isNew) {
+      const nom = ($("#newName")?.value || "").trim() || (emp.nombre || "").trim();
+      const ing = $("#newIngreso")?.value || emp.ingreso || "";
+      const empresa = ($("#newCompany")?.value || "").trim() || (emp.empresa || "").trim();
+      const departamento = ($("#newDept")?.value || "").trim() || (emp.departamento || "").trim();
+      const puesto = ($("#newPuesto")?.value || "").trim() || (emp.puesto || "").trim();
+
+      if (!nom) {
+        throw new Error("Ingresa el nombre completo del colaborador.");
+      }
+      if (!empresa) {
+        throw new Error("Selecciona la empresa del colaborador.");
+      }
+      if (!departamento) {
+        throw new Error("Ingresa o selecciona el departamento del colaborador.");
+      }
+      if (!puesto) {
+        throw new Error("Ingresa o selecciona el puesto del colaborador.");
+      }
+      if (!ing || !iso(ing)) {
+        throw new Error("Ingresa una fecha de ingreso válida para el colaborador.");
+      }
+
+      emp = {
+        id: null,
+        nombre: nom,
+        correo: $("#newEmail")?.value?.trim() || (emp.correo || "").trim(),
+        telefono: $("#newPhone")?.value?.trim() || (emp.telefono || "").trim(),
+        empresa: empresa,
+        departamento: departamento,
+        puesto: puesto,
+        ingreso: ing,
+        reglaBase: Number($("#newBase")?.value) || Number(emp.reglaBase) || 15,
+        reglaIncremento: Number($("#newIncremento")?.value) || Number(emp.reglaIncremento) || 0,
+        reglaTope: Number($("#newTope")?.value) || Number(emp.reglaTope) || 0,
+        reglaDesdeAniversario: Number($("#newDesdeN")?.value) || Number(emp.reglaDesdeAniversario) || 0,
+        mesesDerechoVacaciones: Number($("#newMesesDerecho")?.value) || Number(emp.mesesDerechoVacaciones) || 12
+      };
+      state.employee = emp;
+    } else {
+      if (!emp.id || !emp.nombre) {
+        throw new Error("Selecciona un colaborador del directorio antes de continuar.");
+      }
+      if (!emp.empresa || !emp.departamento || !emp.puesto) {
+        throw new Error("El colaborador seleccionado no tiene empresa, departamento o puesto completos.");
+      }
+    }
 
     return {
       empleadoId: crearColaborador ? null : (emp.id || null),
@@ -82,16 +132,34 @@
   function guardar(payload) {
     return window.Vac.postJson("/api/v1/importacion", payload)
       .then(async (response) => {
+        const contentType = response.headers.get("content-type") || "";
+
+        // Si el servidor devolvió HTML (ej. redirección a login por sesión expirada)
+        if (!contentType.includes("application/json")) {
+          if (response.url && response.url.includes("/login")) {
+            throw new Error("Tu sesión ha expirado. Recarga la página e inicia sesión de nuevo.");
+          }
+          throw new Error("Respuesta inesperada del servidor (HTTP " + response.status + "). Verifica que tu sesión esté activa.");
+        }
+
         let data = {};
         try {
           data = await response.json();
         } catch (e) {
-          data = {};
+          throw new Error("No se pudo leer la respuesta del servidor. Inténtalo de nuevo.");
         }
+
         if (!response.ok || data.ok === false) {
-          throw new Error(data.error || "No se pudo guardar la importación.");
+          throw new Error(data.error || "El servidor rechazó la importación (HTTP " + response.status + ").");
         }
         return data;
+      })
+      .catch((err) => {
+        // Red caída o fetch bloqueado
+        if (err.name === "TypeError" && err.message.includes("fetch")) {
+          throw new Error("No se pudo conectar con el servidor. Verifica que la aplicación esté corriendo.");
+        }
+        throw err;
       });
   }
 

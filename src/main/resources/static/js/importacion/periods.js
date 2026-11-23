@@ -182,7 +182,19 @@
   // -------------------------------------------------------------
   function actualizarVistaPreviaYConfirmacion() {
     const isManual = (state.mainMode === "new" && state.newMode === "manual");
-    const emp = state.employee;
+    const isNew = state.mainMode === "new" || state.employeeMode === "new" || ($("#formNew") && !$("#formNew").hidden);
+    let emp = state.employee || {};
+    if (isNew) {
+      emp = {
+        ...emp,
+        nombre: $("#newName")?.value?.trim() || emp.nombre || "",
+        empresa: $("#newCompany")?.value || emp.empresa || "",
+        departamento: $("#newDept")?.value?.trim() || emp.departamento || "",
+        puesto: $("#newPuesto")?.value?.trim() || emp.puesto || "",
+        ingreso: $("#newIngreso")?.value || emp.ingreso || ""
+      };
+      state.employee = emp;
+    }
     const periods = isManual ? state.manualPeriods : state.periods;
 
     const totalPeriods = periods.length;
@@ -220,14 +232,14 @@
         if (emp.puesto) parts.push(emp.puesto);
         if (emp.departamento) parts.push(emp.departamento);
         if (emp.empresa) parts.push(emp.empresa);
-        sub.textContent = parts.length > 0 ? parts.join(" · ") : (emp.correo || "Colaborador");
+        sub.textContent = parts.length > 0 ? parts.join(" · ") : (emp.correo || "Sin datos");
       }
 
       const tbody = previewCard.querySelector("tbody");
       if (tbody) {
         tbody.innerHTML = periods.map(p => {
           const numVac = (p.vacations || []).length;
-          const reglaText = `${emp.reglaBase || 15} base · +${emp.reglaIncremento || 0}/año · tope ${emp.reglaTope || 30} · derecho a los ${emp.mesesDerechoVacaciones || 12} meses`;
+          const reglaText = `${emp.reglaBase ?? 15} base · +${emp.reglaIncremento ?? 0}/año · tope ${emp.reglaTope ?? 0} · derecho a los ${emp.mesesDerechoVacaciones ?? 12} meses`;
           return `
             <tr>
               <td>
@@ -246,7 +258,7 @@
     }
 
     const confirmFileName = $("#confirmFileName");
-    if (confirmFileName) confirmFileName.textContent = isManual ? "Registro manual (sin Excel)" : (state.file || "Libro1.xlsx");
+    if (confirmFileName) confirmFileName.textContent = isManual ? "Registro manual (sin Excel)" : (state.file || "Sin archivo");
     const confirmColabName = $("#confirmColabName");
     if (confirmColabName) confirmColabName.textContent = emp.nombre;
     const confirmPeriodsCount = $("#confirmPeriodsCount");
@@ -259,16 +271,35 @@
     }
 
     const idExcelName = $("#idExcelName");
-    if (idExcelName) idExcelName.textContent = emp.nombre;
+    if (idExcelName) idExcelName.textContent = isNew ? "Nuevo colaborador" : (emp.nombre || "Colaborador");
     const idTargetName = $("#idTargetName");
-    if (idTargetName) idTargetName.textContent = emp.nombre;
+    if (idTargetName) idTargetName.textContent = emp.nombre || "Nuevo colaborador";
     const idLabelTarget = $("#idLabelTarget");
-    if (idLabelTarget) idLabelTarget.textContent = emp.nombre;
+    if (idLabelTarget) idLabelTarget.textContent = emp.nombre || "este colaborador";
 
     const succName = $("#succName");
     if (succName) succName.textContent = emp.nombre;
     const succCountPeriods = $("#succCountPeriods");
     if (succCountPeriods) succCountPeriods.textContent = totalPeriods;
+
+    // Sincronizar estado del botón de guardar en la pantalla final
+    const checkConfirmIdentity = $("#checkConfirmIdentity");
+    const saveButton = $("#saveButton");
+    if (saveButton) {
+      const isChecked = checkConfirmIdentity ? checkConfirmIdentity.checked : true;
+      saveButton.disabled = !isChecked;
+      saveButton.textContent = isChecked ? "Confirmar y guardar en MySQL" : "Marca la casilla para confirmar identidad";
+    }
+  }
+
+  function renumerarPeriodos(lista) {
+    if (!lista) return;
+    lista.forEach((item, idx) => {
+      const num = idx + 1;
+      item.id = num;
+      item.aniversario = num;
+      item.title = "Periodo " + num;
+    });
   }
 
   // -------------------------------------------------------------
@@ -279,8 +310,17 @@
     const list = $("#periodList");
     if (!list) return;
 
+    renumerarPeriodos(state.periods);
     Imp.recalcularFifoExcel(state.periods);
     list.innerHTML = "";
+
+    if (!state.periods || state.periods.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state" style="padding: 24px 12px; border: 1px dashed var(--line); border-radius: 6px; text-align: center; color: var(--muted); font-size: 11px;">
+          No hay periodos agregados aún.<br>Haz clic en <strong>Agregar otro periodo</strong> abajo para configurar el primer periodo.
+        </div>`;
+      return;
+    }
 
     const currentRangeStr = Imp.getRangeString(state.selection);
 
@@ -929,11 +969,10 @@
         if (delBtn) {
           delBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            if (state.periods.length > 1) {
-              state.periods = state.periods.filter(item => item.id !== p.id);
-              Imp.recalcularFifoExcel(state.periods);
-              renderPeriods();
-            }
+            state.periods = state.periods.filter(item => item !== p && item.id !== p.id);
+            renumerarPeriodos(state.periods);
+            Imp.recalcularFifoExcel(state.periods);
+            renderPeriods();
           });
         }
 
@@ -945,6 +984,7 @@
   }
 
   Object.assign(Imp, {
+    renumerarPeriodos,
     renderManualPeriods,
     actualizarPeriodosManualesDesdeForm,
     renderPeriods,

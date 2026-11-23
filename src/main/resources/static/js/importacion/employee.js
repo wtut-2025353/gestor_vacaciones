@@ -10,25 +10,49 @@
   // -------------------------------------------------------------
   // FICHA RESUMEN DE COLABORADOR EXISTENTE
   // -------------------------------------------------------------
+  function limpiarFichaExistente() {
+    state.employee = {
+      id: null,
+      nombre: "",
+      empresa: "",
+      departamento: "",
+      puesto: "",
+      ingreso: "",
+      correo: "",
+      telefono: "",
+      reglaBase: 15,
+      reglaIncremento: 0,
+      reglaTope: 0,
+      reglaDesdeAniversario: 0,
+      mesesDerechoVacaciones: 12
+    };
+
+    const box = $("#existingEmpPreview");
+    if (box) {
+      box.innerHTML = `
+        <div class="prev-item">
+          <strong>Sin selección</strong>
+          <span>Busca y selecciona un colaborador del directorio para continuar.</span>
+        </div>
+      `;
+    }
+
+    const formExisting = $("#formExisting");
+    if (formExisting) {
+      formExisting.querySelectorAll("input").forEach(input => { input.value = ""; });
+    }
+
+    const hint = $("#existingLinkedHint");
+    if (hint) hint.textContent = "Selecciona un colaborador del directorio.";
+  }
+
   function actualizarFichaExistente(empId) {
     const list = window.SERVER_COLABORADORES || [];
-    let emp = list.find(e => String(e.id) === String(empId));
+    const emp = list.find(e => String(e.id) === String(empId));
 
     if (!emp) {
-      emp = {
-        id: 1,
-        nombre: "Ana Sofía Ramírez",
-        empresa: "Empresa Central",
-        departamento: "Recepción",
-        puesto: "Recepcionista",
-        ingreso: "2024-03-15",
-        correo: "ana.ramirez@dhic.com",
-        telefono: "+502 5897-8258",
-        reglaBase: 15,
-        reglaIncremento: 0,
-        reglaTope: 0,
-        reglaDesdeAniversario: 0
-      };
+      limpiarFichaExistente();
+      return;
     }
 
     state.employee = { ...emp };
@@ -62,6 +86,23 @@
     if (existingSearch) existingSearch.value = emp.nombre;
     const detectedName = $("#detectedName");
     if (detectedName) detectedName.value = emp.nombre;
+
+    const setValue = (selector, value) => {
+      const input = $(selector);
+      if (input) input.value = value ?? "";
+    };
+    setValue("#existingEmail", emp.correo);
+    setValue("#existingPhone", emp.telefono);
+    setValue("#existingEmpresa", emp.empresa);
+    setValue("#existingDepartamento", emp.departamento);
+    setValue("#existingIngresoVal", emp.ingreso);
+    setValue("#existingRuleBase", emp.reglaBase);
+    setValue("#existingRuleIncremento", emp.reglaIncremento);
+    setValue("#existingRuleTope", emp.reglaTope);
+    setValue("#existingRuleDesde", emp.reglaDesdeAniversario);
+
+    const hint = $("#existingLinkedHint");
+    if (hint) hint.textContent = "✓ Vinculado a " + emp.nombre;
   }
 
   // -------------------------------------------------------------
@@ -77,14 +118,8 @@
     const list = window.SERVER_COLABORADORES || [];
     let highlightedIndex = -1;
 
-    // Seleccionar por defecto el primer colaborador si existe
-    if (list.length > 0) {
-      const defaultEmp = list[0];
-      hiddenSelect.value = defaultEmp.id;
-      searchInput.value = defaultEmp.nombre;
-      if (clearBtn) clearBtn.style.display = "flex";
-      actualizarFichaExistente(defaultEmp.id);
-    }
+    // No preseleccionar ningún colaborador: el usuario debe elegir explícitamente
+    // para evitar guardar con el nombre incorrecto por defecto
 
     function normalizar(str) {
       return (str || "")
@@ -258,7 +293,9 @@
     if (clearBtn) {
       clearBtn.addEventListener("click", () => {
         searchInput.value = "";
+        hiddenSelect.value = "";
         clearBtn.style.display = "none";
+        limpiarFichaExistente();
         searchInput.focus();
         renderResults("");
       });
