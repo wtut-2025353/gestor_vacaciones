@@ -17,7 +17,7 @@
                 <div class="page-head">
                     <div>
                         <h1>Cada ausencia, bajo control</h1>
-                        <p class="sub">Buenos días, Lucía. Este es el panorama de vacaciones de tu equipo.</p>
+                        <p class="sub">Buenos días, <span th:text="${usuario}">Recursos Humanos</span>. Este es el panorama de vacaciones de tu equipo.</p>
                     </div>
                 </div>
 
@@ -63,20 +63,19 @@
                         </svg></a>
                 </section>
 
-                <section class="card aviso-card">
+                <section class="card aviso-card" th:if="${d.tieneAvisosAntiguedad}">
                     <div class="card-pad">
-                        <p class="section-label">Acumulado sin usar 3+ años</p>
-                        <p class="card-sub">Personas con saldo acreditado pendiente desde hace 3 años o más.</p>
+                        <p class="section-label">Alerta de acumulación · 3+ años sin usar</p>
+                        <p class="card-sub">Colaboradores con periodos antiguos pendientes desde hace 3 años o más.</p>
                     </div>
                     <div class="aviso-inner">
-                        <strong
-                            th:text="${d.avisoAcumuladoNombre} + ' tiene ' + ${d.avisoAcumuladoAnios} + ' años acumulados sin usar'">Estela
-                            Choc tiene 3 años acumulados sin usar</strong>
-                        <p>Revisar los periodos pendientes y coordinar el descanso con la colaboradora.</p>
-                        <a th:href="@{/empleados/9}">Ver ficha de Estela Choc →</a>
+                        <strong th:text="${d.avisoAcumuladoAnios} + ' colaborador(es) tienen más de 3 años de vacaciones acumuladas'">
+                            1 colaborador tiene más de 3 años de vacaciones acumuladas
+                        </strong>
+                        <p>Tienen saldo disponible en periodos de hace más de 3 años. Revisa la lista completa para coordinar sus descansos.</p>
+                        <a th:href="@{/empleados(saldo='ANTIGUO')}">Ver lista de colaboradores con acumulación antigua (<span th:text="${d.avisoAcumuladoAnios}">1</span>) →</a>
                     </div>
-                    <p class="aviso-foot">Ejemplo de aviso por antigüedad · solo se incluyen personas que cumplen la
-                        condición.</p>
+                    <p class="aviso-foot">Aviso informativo · no bloquea ni reinicia el banco acumulado.</p>
                 </section>
 
                 <div class="dashboard-split">
@@ -108,6 +107,13 @@
                                         <td class="num" th:text="${s.dias}">7</td>
                                         <td><span class="status" th:classappend="'status-' + ${s.estadoClase}"
                                                 th:text="${s.estado}">Próximo(a) a gozar</span></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(d.solicitudes)}">
+                                        <td colspan="4" class="empty-state">
+                                            <svg fill="none"><use href="#i-info" /></svg>
+                                            Sin solicitudes manuales recientes. Las importaciones históricas
+                                            se consultan en el acumulado del colaborador.
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
