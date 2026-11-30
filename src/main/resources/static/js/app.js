@@ -1,10 +1,21 @@
-/* ============================================================
+/* 
    Utilidades globales de la interfaz (JavaScript puro)
-   ============================================================ */
+   */
 (function () {
   "use strict";
 
   const Vac = {};
+
+  /* ------------------------------ seguridad ------------------------------ */
+  /** Escapa texto no confiable antes de interpolarlo en innerHTML. */
+  Vac.escapeHtml = function (value) {
+    return String(value === undefined || value === null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  };
 
   /* ------------------------------ toasts ------------------------------ */
   const ICONS = {
@@ -79,8 +90,19 @@
 
   /* ------------------------------ formularios / CSRF ------------------------------ */
   Vac.csrfToken = function () {
+    const meta = document.querySelector('meta[name="_csrf"]');
+    if (meta && meta.content) return meta.content;
+
     const input = document.querySelector('input[name="_csrf"]');
-    return input ? input.value : "";
+    if (input && input.value) return input.value;
+
+    const cookie = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return cookie ? decodeURIComponent(cookie[1]) : "";
+  };
+
+  Vac.csrfHeader = function () {
+    const meta = document.querySelector('meta[name="_csrf_header"]');
+    return meta && meta.content ? meta.content : "X-XSRF-TOKEN";
   };
 
   Vac.postForm = function (url, data) {
@@ -99,13 +121,17 @@
   };
 
   Vac.postJson = function (url, data) {
+    const headers = { "Content-Type": "application/json" };
+    const token = Vac.csrfToken();
+    if (token) {
+      headers[Vac.csrfHeader()] = token;
+      headers["X-CSRF-TOKEN"] = token;
+      headers["X-XSRF-TOKEN"] = token;
+    }
     return fetch(url, {
       method: "POST",
       credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-TOKEN": Vac.csrfToken()
-      },
+      headers: headers,
       body: JSON.stringify(data)
     });
   };
@@ -209,38 +235,7 @@
 
   /* ------------------------------ tablas ordenables ------------------------------ */
   Vac.initSortableTables = function () {
-    document.querySelectorAll("table[data-sortable]").forEach((table) => {
-      const tbody = table.tBodies[0];
-      if (!tbody) return;
-      table.querySelectorAll("th[data-sort]").forEach((th) => {
-        th.style.cursor = "pointer";
-        th.title = "Ordenar";
-        th.addEventListener("click", () => {
-          const index = Array.from(th.parentElement.children).indexOf(th);
-          const type = th.getAttribute("data-sort");
-          const asc = th.dataset.dir !== "asc";
-          table.querySelectorAll("th").forEach((h) => h.removeAttribute("data-dir"));
-          th.dataset.dir = asc ? "asc" : "desc";
-          const rows = Array.from(tbody.querySelectorAll("tr"));
-          rows.sort((a, b) => {
-            const av = (a.children[index] ? a.children[index].textContent : "").trim();
-            const bv = (b.children[index] ? b.children[index].textContent : "").trim();
-            let result;
-            if (type === "number") {
-              result = (parseFloat(av.replace(/[^\d.-]/g, "")) || 0) - (parseFloat(bv.replace(/[^\d.-]/g, "")) || 0);
-            } else if (type === "date") {
-              const [ad, am, ay] = av.split("/");
-              const [bd, bm, by] = bv.split("/");
-              result = new Date(ay, am - 1, ad) - new Date(by, bm - 1, bd);
-            } else {
-              result = av.localeCompare(bv, "es", { sensitivity: "base" });
-            }
-            return asc ? result : -result;
-          });
-          rows.forEach((r) => tbody.appendChild(r));
-        });
-      });
-    });
+    // Deshabilitado: mantener el orden fijo entregado por el servidor
   };
 
   /* ------------------------------ inicialización ------------------------------ */
@@ -334,7 +329,7 @@
 
     /* ── Custom Select con Liquid Glass ── */
     function initCustomSelects() {
-      document.querySelectorAll("select.select:not([data-csel-init])").forEach(function(native) {
+      document.querySelectorAll("select.select:not([data-csel-init])").forEach(function (native) {
         if (native.multiple || native.size > 1) return;
         native.setAttribute("data-csel-init", "true");
         native.style.display = "none";
@@ -367,16 +362,16 @@
 
         function buildOpts() {
           dropdown.innerHTML = "";
-          Array.from(native.options).forEach(function(opt, i) {
+          Array.from(native.options).forEach(function (opt, i) {
             var item = document.createElement("div");
             item.className = "lg-select-option" + (i === native.selectedIndex ? " selected" : "");
             item.textContent = opt.textContent;
             item.dataset.index = i;
-            item.addEventListener("click", function(e) {
+            item.addEventListener("click", function (e) {
               e.stopPropagation();
               native.selectedIndex = i;
               text.textContent = opt.textContent;
-              dropdown.querySelectorAll(".lg-select-option").forEach(function(el, j) {
+              dropdown.querySelectorAll(".lg-select-option").forEach(function (el, j) {
                 el.classList.toggle("selected", j === i);
               });
               wrapper.classList.remove("open");
@@ -388,16 +383,16 @@
 
         buildOpts();
 
-        trigger.addEventListener("click", function(e) {
+        trigger.addEventListener("click", function (e) {
           e.stopPropagation();
           var isOpen = wrapper.classList.contains("open");
-          document.querySelectorAll(".lg-select-wrapper.open").forEach(function(w) {
+          document.querySelectorAll(".lg-select-wrapper.open").forEach(function (w) {
             if (w !== wrapper) w.classList.remove("open");
           });
           wrapper.classList.toggle("open", !isOpen);
         });
 
-        trigger.addEventListener("keydown", function(e) {
+        trigger.addEventListener("keydown", function (e) {
           var isOpen = wrapper.classList.contains("open");
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger.click(); }
           else if (e.key === "Escape") { wrapper.classList.remove("open"); }
@@ -405,7 +400,7 @@
             e.preventDefault();
             if (!isOpen) { wrapper.classList.add("open"); buildOpts(); }
             var opts = Array.from(dropdown.querySelectorAll(".lg-select-option"));
-            var cur = opts.findIndex(function(o) { return o.classList.contains("selected"); });
+            var cur = opts.findIndex(function (o) { return o.classList.contains("selected"); });
             var next = e.key === "ArrowDown"
               ? Math.min(cur + 1, opts.length - 1)
               : Math.max(cur - 1, 0);
@@ -414,7 +409,7 @@
         });
 
         // Sincronizar si cambia externamente
-        native.addEventListener("change", function() {
+        native.addEventListener("change", function () {
           var sel = native.options[native.selectedIndex];
           if (sel) text.textContent = sel.textContent;
         });
@@ -422,8 +417,8 @@
         native.parentNode.insertBefore(wrapper, native.nextSibling);
       });
 
-      document.addEventListener("click", function() {
-        document.querySelectorAll(".lg-select-wrapper.open").forEach(function(w) {
+      document.addEventListener("click", function () {
+        document.querySelectorAll(".lg-select-wrapper.open").forEach(function (w) {
           w.classList.remove("open");
         });
       });

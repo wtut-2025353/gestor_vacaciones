@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", function () {
   var fin = document.getElementById("fin");
   var dias = document.getElementById("dias");
   var regreso = document.getElementById("regreso");
+  var regresoEditado = false;
+  var diasModificadoManualmente = false;
   var notas = document.getElementById("notas");
   var fifoTable = document.getElementById("fifoTable");
 
@@ -36,31 +38,59 @@ document.addEventListener("DOMContentLoaded", function () {
     return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
   }
 
-  function recalcular() {
+  function sugerirDiasDesdeFechas() {
     if (!inicio || !fin) return;
+    if (!inicio.value || !fin.value) {
+      if (diasHint) {
+        diasHint.textContent = "Selecciona las fechas de inicio y fin para calcular los días automáticamente.";
+        diasHint.style.color = "";
+      }
+      return;
+    }
+    var d = Vac.daysInclusive(inicio.value, fin.value);
+    if (d > 0) {
+      if (dias) dias.value = formatear(d);
+      diasModificadoManualmente = false;
+      if (regreso && !regresoEditado) regreso.value = Vac.addDays(fin.value, 1);
+      if (diasHint) {
+        diasHint.textContent = d + " días sugeridos automáticamente · rango inclusive · editable (0.5, 1, 1.5, etc.).";
+        diasHint.style.color = "";
+      }
+    } else if (diasHint) {
+      diasHint.textContent = "La fecha final debe ser posterior o igual a la fecha de inicio.";
+      diasHint.style.color = "var(--error-text, #dc2626)";
+    }
+  }
+
+  function recalcular() {
+    if (!inicio || !fin) return { solicitados: 0, disponibles: 0, restante: 0, negativo: 0, esMultiploMedio: true };
 
     if (!inicio.value || !fin.value) {
       if (diasHint) {
         diasHint.textContent = "Selecciona las fechas de inicio y fin para calcular los días automáticamente.";
+        diasHint.style.color = "";
       }
       if (validAlert) validAlert.classList.add("hidden");
       if (excedeAlert) excedeAlert.classList.add("hidden");
       if (fifoTotal) fifoTotal.textContent = "Sin días solicitados";
-      return;
-    }
-
-    var d = Vac.daysInclusive(inicio.value, fin.value);
-    if (d > 0) {
-      if (dias) dias.value = formatear(d);
-      if (regreso) regreso.value = Vac.addDays(fin.value, 1);
-      if (diasHint) {
-        diasHint.textContent = d + " días sugeridos automáticamente · rango inclusive · editable.";
-      }
-    } else if (diasHint && inicio.value && fin.value) {
-      diasHint.textContent = "La fecha final debe ser posterior o igual a la fecha de inicio.";
+      return { solicitados: 0, disponibles: 0, restante: 0, negativo: 0, esMultiploMedio: true };
     }
 
     var solicitados = Number(dias ? dias.value : 0) || 0;
+    var esMultiploMedio = Math.abs((solicitados * 2) - Math.round(solicitados * 2)) < 1e-6;
+
+    if (diasHint) {
+      if (solicitados > 0 && !esMultiploMedio) {
+        diasHint.textContent = "⚠️ Solo se permiten días enteros o medios días (0.5, 1, 1.5, 2, 2.5, etc.).";
+        diasHint.style.color = "var(--error-text, #dc2626)";
+      } else {
+        diasHint.style.color = "";
+        if (diasModificadoManualmente) {
+          diasHint.textContent = solicitados + " días configurados manualmente (admite medios días: 0.5, 1, 1.5, etc.).";
+        }
+      }
+    }
+
     var disponibles = disponibleTotal();
     var restante = solicitados;
     var reparto = [];
@@ -68,7 +98,7 @@ document.addEventListener("DOMContentLoaded", function () {
     filasFifo().forEach(function (f) {
       var aplicado = Math.min(Math.max(0, f.pendiente), restante);
       restante = Math.round((restante - aplicado) * 100) / 100;
-      var nuevoPendiente = f.pendiente - aplicado;
+      var nuevoPendiente = Math.round((f.pendiente - aplicado) * 100) / 100;
       
       if (f.celda) {
         if (solicitados > 0 && aplicado > 0) {
@@ -104,13 +134,34 @@ document.addEventListener("DOMContentLoaded", function () {
       disponibles: disponibles,
       restante: restante,
       negativo: disponibles - solicitados,
+      esMultiploMedio: esMultiploMedio
     };
   }
 
   [inicio, fin].forEach(function (input) {
-    if (input) input.addEventListener("change", recalcular);
+    if (input) input.addEventListener("change", function () {
+      sugerirDiasDesdeFechas();
+      recalcular();
+    });
   });
-  if (dias) dias.addEventListener("input", recalcular);
+  if (dias) {
+    dias.addEventListener("input", function () {
+      diasModificadoManualmente = true;
+      recalcular();
+    });
+    dias.addEventListener("change", function () {
+      diasModificadoManualmente = true;
+      recalcular();
+    });
+  }
+  if (regreso) {
+    regreso.addEventListener("input", function () {
+      regresoEditado = true;
+    });
+    regreso.addEventListener("change", function () {
+      regresoEditado = true;
+    });
+  }
 
   var registrarForm = document.getElementById("registrarForm");
 
@@ -121,6 +172,7 @@ document.addEventListener("DOMContentLoaded", function () {
     Vac.postForm(url, {
       inicio: inicio.value,
       fin: fin.value,
+      fechaRegreso: regreso ? regreso.value : "",
       dias: dias ? dias.value : "0",
       notas: notas ? notas.value : "",
       confirmarNegativo: confirmarNegativo ? "true" : "false"
@@ -151,6 +203,10 @@ document.addEventListener("DOMContentLoaded", function () {
         Vac.toast("warning", "Días inválidos", "Los días a descontar deben ser mayores que cero.");
         return;
       }
+      if (!estado.esMultiploMedio) {
+        Vac.toast("error", "Días no permitidos", "Solo se permiten días enteros o medios días (ej: 0.5, 1, 1.5, 2, 2.5).");
+        return;
+      }
       if (estado.restante > 0) {
         document.getElementById("modalSaldoValor").textContent = formatear(estado.negativo);
         document.getElementById("modalSaldoDisponible").textContent = formatear(estado.negativo);
@@ -165,6 +221,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     registrarForm.addEventListener("reset", function () {
+      regresoEditado = false;
       window.setTimeout(recalcular, 0);
     });
   }
@@ -188,29 +245,78 @@ document.addEventListener("DOMContentLoaded", function () {
       var tope = document.getElementById("tope");
       var desde = document.getElementById("desde");
       Vac.postForm(url, {
-        diasBase: base ? base.value : "",
-        incrementoAnual: incremento ? incremento.value : "",
-        topeMaximo: tope ? tope.value : "",
-        desdeAniversario: desde ? desde.value : ""
+        diasBase: base ? base.value : "15",
+        incrementoAnual: incremento ? incremento.value : "0",
+        topeMaximo: tope ? tope.value : "0",
+        desdeAniversario: desde ? desde.value : "0"
       }).then(function (response) {
-        if (response.ok || response.redirected) window.location.reload();
+        if (response.ok || response.redirected) {
+          Vac.toast("success", "Regla guardada", "La regla individual ha sido actualizada.");
+          setTimeout(function () {
+            window.location.href = window.location.pathname;
+          }, 400);
+        } else {
+          Vac.toast("error", "Error", "No se pudo guardar la regla individual.");
+        }
       }).catch(function () {
         Vac.toast("error", "Error de conexión", "No se pudo guardar la regla individual.");
       });
     });
   }
 
+  /* --- Bajas y validación estricta de fecha --- */
+  function validarFechaBaja(input) {
+    if (!input || !input.value) {
+      if (input) input.classList.add("is-error");
+      Vac.toast("warning", "Fecha requerida", "Indica la fecha de baja del colaborador.");
+      if (input) input.focus();
+      return false;
+    }
+    var partes = input.value.split("-");
+    var year = parseInt(partes[0], 10);
+    if (isNaN(year) || year < 1970 || year > 2099) {
+      input.classList.add("is-error");
+      Vac.toast("error", "Año inválido", "El año debe estar entre 1970 y 2099.");
+      input.focus();
+      return false;
+    }
+    if (input.min && input.value < input.min) {
+      input.classList.add("is-error");
+      Vac.toast("error", "Fecha inválida", "La fecha de baja no puede ser anterior a la fecha de ingreso (" + input.min + ").");
+      input.focus();
+      return false;
+    }
+    input.classList.remove("is-error");
+    return true;
+  }
+
   var bajaForm = document.getElementById("bajaForm");
   if (bajaForm) {
     bajaForm.addEventListener("submit", function (event) {
       event.preventDefault();
+      var motivo = document.getElementById("motivoBaja");
       var fecha = document.getElementById("fechaBaja");
-      if (!fecha.value) {
-        fecha.classList.add("is-error");
-        Vac.toast("warning", "Fecha requerida", "Indica la fecha de baja del colaborador.");
+      if (!motivo || !motivo.value.trim()) {
+        if (motivo) motivo.classList.add("is-error");
+        Vac.toast("warning", "Motivo requerido", "Escribe el motivo de la baja.");
+        if (motivo) motivo.focus();
         return;
       }
-      document.getElementById("bajaFechaModal").value = fecha.value;
+      if (motivo) motivo.classList.remove("is-error");
+      if (!validarFechaBaja(fecha)) return;
+
+      var modalMotivo = document.getElementById("bajaMotivoModal");
+      if (modalMotivo) {
+        modalMotivo.value = motivo.value.trim();
+        modalMotivo.readOnly = true;
+      }
+      var modalFecha = document.getElementById("bajaFechaModal");
+      if (modalFecha) {
+        modalFecha.value = fecha.value;
+        modalFecha.readOnly = true;
+        modalFecha.style.pointerEvents = "none";
+        modalFecha.style.background = "#f1f5f9";
+      }
       Vac.openModal("modalBaja");
     });
   }
@@ -218,17 +324,23 @@ document.addEventListener("DOMContentLoaded", function () {
   var confirmarBajaModal = document.getElementById("confirmarBajaModal");
   if (confirmarBajaModal) {
     confirmarBajaModal.addEventListener("click", function () {
-      if (!bajaForm) return;
-      var url = bajaForm.getAttribute("data-url");
-      var motivo = document.getElementById("motivoBaja");
-      var notas = document.getElementById("notasBaja");
-      var fecha = document.getElementById("fechaBaja");
+      var modalMotivo = document.getElementById("bajaMotivoModal");
+      var modalFecha = document.getElementById("bajaFechaModal");
+      var formMotivo = document.getElementById("motivoBaja");
+      var formFecha = document.getElementById("fechaBaja");
+      var formNotas = document.getElementById("notasBaja");
+
+      var motivoFinal = (modalMotivo && modalMotivo.value.trim()) ? modalMotivo.value.trim() : (formMotivo ? formMotivo.value.trim() : "Renuncia voluntaria");
+      var fechaInput = (modalFecha && modalFecha.value) ? modalFecha : formFecha;
+
+      if (!validarFechaBaja(fechaInput)) return;
+
+      var url = bajaForm ? bajaForm.getAttribute("data-url") : (window.location.pathname + "/baja");
       Vac.closeModal(confirmarBajaModal);
-      if (!url) return;
       Vac.postForm(url, {
-        motivo: motivo ? motivo.value : "Renuncia / despido",
-        fecha: fecha ? fecha.value : "",
-        notas: notas ? notas.value : ""
+        motivo: motivoFinal,
+        fecha: fechaInput.value,
+        notas: formNotas ? formNotas.value : ""
       }).then(function (response) {
         if (response.ok || response.redirected) window.location.reload();
       }).catch(function () {
@@ -242,38 +354,95 @@ document.addEventListener("DOMContentLoaded", function () {
     reactivarForm.addEventListener("submit", function (event) {
       event.preventDefault();
       var fecha = document.getElementById("nuevoIngreso");
-      if (!fecha.value) {
-        fecha.classList.add("is-error");
+      if (!fecha || !fecha.value) {
+        if (fecha) fecha.classList.add("is-error");
         Vac.toast("warning", "Fecha requerida", "Indica la nueva fecha de ingreso.");
+        if (fecha) fecha.focus();
         return;
       }
-      var url = reactivarForm.getAttribute("data-url");
-      if (!url) return;
-      Vac.postForm(url, { nuevoIngreso: fecha.value }).then(function (response) {
-        if (response.ok || response.redirected) window.location.reload();
-      }).catch(function () {
-        Vac.toast("error", "Error de conexión", "No se pudo reactivar al colaborador.");
-      });
+      var partes = fecha.value.split("-");
+      var year = parseInt(partes[0], 10);
+      if (isNaN(year) || year < 1970 || year > 2099) {
+        fecha.classList.add("is-error");
+        Vac.toast("error", "Año inválido", "El año debe estar entre 1970 y 2099.");
+        fecha.focus();
+        return;
+      }
+      if (fecha.min && fecha.value < fecha.min) {
+        fecha.classList.add("is-error");
+        Vac.toast("error", "Fecha inválida", "La fecha de reingreso no puede ser anterior a la baja (" + fecha.min + ").");
+        fecha.focus();
+        return;
+      }
+      fecha.classList.remove("is-error");
+
+      var url = reactivarForm.getAttribute("data-url") || (window.location.pathname + "/reactivar");
+      Vac.postForm(url, { nuevoIngreso: fecha.value })
+        .then(function (response) {
+          if (response.ok || response.redirected) {
+            Vac.toast("success", "Colaborador reactivado", "El colaborador vuelve a estar activo.");
+            setTimeout(function () {
+              window.location.reload();
+            }, 350);
+          } else {
+            Vac.toast("error", "Error", "No se pudo reactivar al colaborador.");
+          }
+        })
+        .catch(function () {
+          Vac.toast("error", "Error de conexión", "No se pudo reactivar al colaborador.");
+        });
     });
   }
 
-  /* Anular: validación local del formulario del overlay */
+  /* --- Botones Anular en tabla de registros --- */
+  document.querySelectorAll(".btn-anular-vacacion").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var regId = this.getAttribute("data-registro-id");
+      var rango = this.getAttribute("data-rango");
+      var dias = this.getAttribute("data-dias");
+      var periodo = this.getAttribute("data-periodo");
+
+      var modal = document.getElementById("modalAnular");
+      if (modal) {
+        var inputId = modal.querySelector('input[name="registroId"]');
+        if (inputId) inputId.value = regId;
+        var rRange = document.getElementById("modalAnularRango");
+        if (rRange) rRange.textContent = rango;
+        var rDias = document.getElementById("modalAnularDias");
+        if (rDias) rDias.textContent = dias + " días";
+        var rPeriodo = document.getElementById("modalAnularPeriodo");
+        if (rPeriodo) rPeriodo.textContent = periodo;
+        var motivoInput = modal.querySelector("#motivoAnulacion");
+        if (motivoInput) {
+          motivoInput.value = "";
+          motivoInput.classList.remove("is-error");
+        }
+        Vac.openModal("modalAnular");
+      }
+    });
+  });
+
+  /* Anular: validación local y envío con registroId dinámico */
   var formAnular = document.querySelector("#modalAnular form");
   if (formAnular) {
     formAnular.addEventListener("submit", function (event) {
       event.preventDefault();
       var motivo = formAnular.querySelector("#motivoAnulacion");
-      if (!motivo.value.trim()) {
-        motivo.classList.add("is-error");
+      if (!motivo || !motivo.value.trim()) {
+        if (motivo) motivo.classList.add("is-error");
         Vac.toast("error", "El motivo es obligatorio", "Escribe una explicación antes de anular el registro.");
-        motivo.focus();
+        if (motivo) motivo.focus();
         return;
       }
       motivo.classList.remove("is-error");
       var registroId = formAnular.querySelector('input[name="registroId"]');
+      if (!registroId || !registroId.value) {
+        Vac.toast("error", "Error", "No se identificó el registro a anular.");
+        return;
+      }
       Vac.postForm(formAnular.getAttribute("action"), {
-        registroId: registroId ? registroId.value : "",
-        motivo: motivo.value
+        registroId: registroId.value,
+        motivo: motivo.value.trim()
       }).then(function (response) {
         if (response.ok || response.redirected) window.location.reload();
       }).catch(function () {

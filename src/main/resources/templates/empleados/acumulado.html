@@ -37,8 +37,7 @@
                                 <use href="#i-download" />
                             </svg>Exportar PDF
                         </button>
-                        <button type="button" class="btn btn-secondary" data-export="word"
-                            data-export-target="#periodTable" data-export-name="acumulado-vacaciones">
+                        <button type="button" class="btn btn-secondary" id="btnExportAcumuladoWord">
                             <svg fill="none">
                                 <use href="#i-file" />
                             </svg>Exportar Word
@@ -52,7 +51,7 @@
                 </div>
 
                 <!-- Alcance de la consulta -->
-                <section class="card">
+                <section class="card no-print">
                     <div class="section-card-head">
                         <h2>Alcance de la consulta</h2>
                     </div>
@@ -62,20 +61,22 @@
                             <label><input type="radio" name="alcance" value="rango"> Rango de periodos</label>
                         </div>
                         <p class="hint" style="width:100%">Los periodos se acreditan en el aniversario de ingreso. El
-                            año
-                            laboral es de 364 días (365 en bisiesto).</p>
+                            año laboral es de 364 días (365 en bisiesto).</p>
                         <div class="field">
-                            <label for="desdeAnio">Desde el año</label>
+                            <label for="desdeAnio">Desde el periodo</label>
                             <select class="select" id="desdeAnio" name="desde" th:disabled="true">
-                                <option th:each="a : ${#numbers.sequence(2022, 2026)}" th:value="${a}" th:text="${a}"
-                                    th:selected="${a == desdeAnio}">2024</option>
+                                <option th:each="p : ${periodosAcreditados}"
+                                        th:value="${p.etiqueta}"
+                                        th:text="${p.etiqueta}">2022–2023</option>
                             </select>
                         </div>
                         <div class="field">
-                            <label for="hastaAnio">Hasta el año</label>
+                            <label for="hastaAnio">Hasta el periodo</label>
                             <select class="select" id="hastaAnio" name="hasta" th:disabled="true">
-                                <option th:each="a : ${#numbers.sequence(2022, 2026)}" th:value="${a}" th:text="${a}"
-                                    th:selected="${a == hastaAnio}">2026</option>
+                                <option th:each="p, pStat : ${periodosAcreditados}"
+                                        th:value="${p.etiqueta}"
+                                        th:text="${p.etiqueta}"
+                                        th:selected="${pStat.last}">2024–2025</option>
                             </select>
                         </div>
                         <button type="submit" class="btn btn-primary" id="aplicarRango" disabled>Aplicar rango</button>
@@ -133,10 +134,9 @@
                 <section class="card mt-16">
                     <div class="section-card-head">
                         <h2>Detalle de las vacaciones</h2>
-                        <span class="meta">Un bloque por periodo con los mismos días</span>
                     </div>
-                    <div class="mt-12" th:each="entry : ${registrosPorPeriodo}">
-                        <div class="vacation-detail" th:if="${!#lists.isEmpty(entry.value)}">
+                    <div class="mt-12 vacation-period-block" th:each="entry : ${registrosPorPeriodo}" th:data-periodo="${entry.key}">
+                        <div class="vacation-detail" th:if="${!#lists.isEmpty(entry.value)}" th:data-periodo="${entry.key}">
                             <h3 th:text="${entry.key}">2024–2025</h3>
                             <div class="detail-pair">
                                 <table>
@@ -155,7 +155,7 @@
                                             <td th:text="${fmt.dias(r.dias)}">6</td>
                                         </tr>
                                         <tr class="total">
-                                            <td colspan="2">Total</td>
+                                            <td colspan="2">Total por período</td>
                                             <td th:text="${fmt.dias(totalesPorPeriodo[entry.key])}">8</td>
                                         </tr>
                                     </tbody>
@@ -169,17 +169,18 @@
                                             <th>Notas</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody th:with="p=${periodosMap[entry.key]}">
                                         <tr th:each="r : ${entry.value}">
-                                            <td th:text="${fmt.fecha(r.inicio)}">03/05/2025</td>
-                                            <td th:text="${fmt.fecha(r.fin)}">21/05/2025</td>
+                                            <td th:text="${p != null && p.inicio != null ? fmt.fecha(p.inicio) : '—'}">03/05/2025</td>
+                                            <td th:text="${p != null && p.fin != null ? fmt.fecha(p.fin) : '—'}">21/05/2025</td>
                                             <td
-                                                th:text="${r.anulado ? 'ANULADO · ' + (r.motivoAnulacion == null ? '' : r.motivoAnulacion) : (r.nota == null ? '—' : r.nota)}">
+                                                th:text="${r.anulado ? 'ANULADO · ' + (r.motivoAnulacion == null ? '' : r.motivoAnulacion) : (r.nota == null ? '' : r.nota)}">
                                                 —</td>
                                         </tr>
                                         <tr class="total">
-                                            <td colspan="2">Total</td>
-                                            <td th:text="${entry.value.size()} + ' registros'">2 registros</td>
+                                            <td th:text="${p != null && p.inicio != null ? fmt.fecha(p.inicio) : '—'}">03/05/2025</td>
+                                            <td th:text="${p != null && p.fin != null ? fmt.fecha(p.fin) : '—'}">21/05/2025</td>
+                                            <td></td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -188,6 +189,7 @@
                     </div>
                     <p class="aviso-foot" th:if="${#lists.isEmpty(registros)}">Sin registros de vacaciones en el
                         historial.</p>
+                    <p id="avisoRangoVacio" class="aviso-foot hidden">Sin registros de vacaciones en el rango de periodos seleccionado.</p>
                 </section>
 
                 <!-- Resumen final -->

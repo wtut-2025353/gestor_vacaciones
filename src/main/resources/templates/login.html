@@ -88,6 +88,10 @@
             window.Vac.toast("info", "Recuperar contraseña",
                 "Solicita el restablecimiento al administrador interno de RRHH.");
         });
+        var params = new URLSearchParams(window.location.search);
+        if (params.has("expired")) {
+            window.Vac.toast("warning", "Sesión expirada", "Tu sesión ha expirado. Por favor ingresa nuevamente.");
+        }
         var form = document.getElementById("loginForm");
         if (form.dataset.error === "true") {
             window.Vac.toast("error", "No pudimos iniciar tu sesión", "Verifica tu correo y contraseña corporativos.");

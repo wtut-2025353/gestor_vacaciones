@@ -17,6 +17,10 @@
 /* ============================================================
    TOKENS — tomados de las plantillas de Figma
    ============================================================ */
+[hidden] {
+  display: none !important;
+}
+
 :root {
   --ink: #131c23;
   --muted: #647077;
@@ -1384,7 +1388,11 @@ body.no-scroll {
 }
 
 @media (max-width: 1180px) {
-  :root {
+  [hidden] {
+  display: none !important;
+}
+
+:root {
     --sidebar: 200px;
   }
   .brand img {
@@ -1406,7 +1414,11 @@ body.no-scroll {
 }
 
 @media (max-width: 900px) {
-  :root {
+  [hidden] {
+  display: none !important;
+}
+
+:root {
     --sidebar: 0px;
   }
   .sidebar {

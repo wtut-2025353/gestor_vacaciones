@@ -29,7 +29,7 @@
 
     <article class="letter compact">
         <p class="letter-kicker">Copia única · Uso interno</p>
-        <p class="person-line" th:text="'Emisión: ' + ${fmt.fecha(c.emision)}">Emisión: 27/10/2026</p>
+        <p class="person-line" th:text="'Emisión: ' + ${fmt.hora(c.emisionHora)}">Emisión: 27/10/2026 10:30</p>
 
         <h1>Constancia histórica de vacaciones</h1>
         <p class="person-line" th:text="'Relación de periodos y saldos al ' + ${fmt.fecha(c.emision)} + '.'">
@@ -163,12 +163,27 @@
             </p>
         </div>
 
-        <div class="letter-foot">
-            <span>Desarrollos Hoteleros International Company Limited</span>
-            <span th:text="'Preparado por ' + ${usuario} + ' · Recursos Humanos · Documento informativo de uso interno'">Preparado por Recursos Humanos · Documento informativo de uso interno</span>
+        <div class="letter-foot letter-foot-qr">
+            <div class="foot-meta">
+                <span th:text="'Emitido: ' + ${fmt.hora(c.emisionHora)} + ' · Código: ' + ${c.folio}">
+                    Emitido: - · Código: -
+                </span>
+                <span
+                    th:text="'Usuario: ' + ${c.usuarioEmitio != null ? c.usuarioEmitio : usuario} + ' · Documento informativo de uso interno'">
+                    Usuario: - · Documento informativo de uso interno
+                </span>
+            </div>
+            <div class="qr qr-foot">
+                <div class="qr-box"
+                    th:attr="data-qr=${'GH Corp · Historial de Vacaciones' + '&#10;' + 'Folio: ' + c.folio + '&#10;' + 'Colaborador: ' + c.empleado + '&#10;' + 'Saldo disponible: ' + fmt.dias(saldo.acumuladoTotal) + ' días'}"
+                    th:title="'Verificación ' + ${c.folio}"></div>
+                <small th:text="'Código: ' + ${c.folio}">Código: -</small>
+            </div>
         </div>
     </article>
 
+    <script th:src="@{/js/qrcode.min.js}"></script>
+    <script th:src="@{/js/comprobantes-qr.js}"></script>
 </body>
 
 </html>

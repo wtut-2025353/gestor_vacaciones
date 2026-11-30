@@ -5,6 +5,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     var form = document.getElementById("reportForm");
     if (!form) return;
+    var esc = window.Vac.escapeHtml;
 
     var tipoRadios = form.querySelectorAll('input[name="tipo"]');
     var periodoRadios = form.querySelectorAll('input[name="periodo"]');
@@ -13,6 +14,9 @@
     var resultsBox = document.getElementById("personaSearchResults");
     var empresa = form.querySelector("#empresa");
     var mes = form.querySelector("#mes");
+    var personaField = personaInput ? personaInput.closest(".field") : null;
+    var empresaField = empresa ? empresa.closest(".field") : null;
+    var mesField = mes ? mes.closest(".field") : null;
     var list = window.SERVER_COLABORADORES || [];
 
     function paintRadios(radios) {
@@ -31,29 +35,68 @@
 
     function syncTipo() {
       var tipo = form.querySelector('input[name="tipo"]:checked')?.value || "GENERAL";
+      var esPersona = tipo === "PERSONA";
+      var esEmpresa = tipo === "EMPRESA";
+
       if (personaInput) {
-        personaInput.disabled = tipo !== "PERSONA";
-        if (tipo !== "PERSONA") {
-          personaInput.value = "";
+        personaInput.disabled = !esPersona;
+        personaInput.setAttribute("aria-disabled", String(!esPersona));
+        personaInput.classList.remove("is-error");
+        if (!esPersona) {
           if (resultsBox) resultsBox.style.display = "none";
           if (clearPersonaBtn) clearPersonaBtn.style.display = "none";
+        } else if (clearPersonaBtn) {
+          clearPersonaBtn.style.display = personaInput.value ? "flex" : "none";
         }
       }
+      if (personaField) personaField.classList.toggle("is-disabled", !esPersona);
+
       if (empresa) {
-        empresa.disabled = tipo !== "EMPRESA";
-        if (tipo !== "EMPRESA") empresa.value = "";
+        empresa.disabled = !esEmpresa;
+        empresa.setAttribute("aria-disabled", String(!esEmpresa));
+        empresa.classList.remove("is-error");
       }
+      if (empresaField) empresaField.classList.toggle("is-disabled", !esEmpresa);
+
       paintRadios(tipoRadios);
     }
 
     function syncPeriodo() {
       var periodo = form.querySelector('input[name="periodo"]:checked')?.value || "MES";
-      if (mes) mes.disabled = periodo !== "MES";
+      var usaMes = periodo === "MES";
+      if (mes) {
+        mes.disabled = !usaMes;
+        mes.setAttribute("aria-disabled", String(!usaMes));
+        mes.title = usaMes ? "" : "El año completo incluye todos los meses";
+      }
+      if (mesField) mesField.classList.toggle("is-disabled", !usaMes);
       paintRadios(periodoRadios);
     }
 
     tipoRadios.forEach(function (radio) { radio.addEventListener("change", syncTipo); });
     periodoRadios.forEach(function (radio) { radio.addEventListener("change", syncPeriodo); });
+
+    // Al hacer clic en el campo deshabilitado, se activa el alcance correspondiente.
+    if (personaField && personaInput) {
+      personaField.addEventListener("click", function (e) {
+        if (e.target.closest("#clearPersonaBtn")) return;
+        var curTipo = form.querySelector('input[name="tipo"]:checked')?.value;
+        if (curTipo !== "PERSONA") {
+          setTipo("PERSONA");
+          personaInput.disabled = false;
+          personaInput.focus();
+        }
+      });
+    }
+
+    if (empresaField) {
+      empresaField.addEventListener("click", function () {
+        var curTipo = form.querySelector('input[name="tipo"]:checked')?.value;
+        if (curTipo !== "EMPRESA") {
+          setTipo("EMPRESA");
+        }
+      });
+    }
 
     // Si el usuario escribe o hace foco en persona, activar automáticamente "Por persona"
     if (personaInput) {
@@ -88,10 +131,10 @@
     }
 
     function resaltarCoincidencias(textoOriginal, busqueda) {
-      if (!textoOriginal || !busqueda) return textoOriginal || "";
+      if (!textoOriginal || !busqueda) return esc(textoOriginal || "");
       var str = textoOriginal + "";
       var qTokens = normalizar(busqueda).trim().split(/\s+/).filter(Boolean);
-      if (qTokens.length === 0) return str;
+      if (qTokens.length === 0) return esc(str);
 
       var normOriginal = normalizar(str);
       var intervals = [];
@@ -106,7 +149,7 @@
         }
       });
 
-      if (intervals.length === 0) return str;
+      if (intervals.length === 0) return esc(str);
 
       intervals.sort(function (a, b) { return a[0] - b[0]; });
       var merged = [];
@@ -125,11 +168,11 @@
       var result = "";
       var lastIdx = 0;
       merged.forEach(function (interval) {
-        result += str.substring(lastIdx, interval[0]);
-        result += '<mark class="search-highlight">' + str.substring(interval[0], interval[1]) + '</mark>';
+        result += esc(str.substring(lastIdx, interval[0]));
+        result += '<mark class="search-highlight">' + esc(str.substring(interval[0], interval[1])) + '</mark>';
         lastIdx = interval[1];
       });
-      result += str.substring(lastIdx);
+      result += esc(str.substring(lastIdx));
       return result;
     }
 
@@ -172,8 +215,8 @@
             }
           }
 
-          return '<div class="emp-search-item" data-nombre="' + emp.nombre + '">' +
-            '<div class="emp-search-avatar">' + initials + '</div>' +
+          return '<div class="emp-search-item" data-nombre="' + esc(emp.nombre) + '">' +
+            '<div class="emp-search-avatar">' + esc(initials) + '</div>' +
             '<div class="emp-search-info">' +
             '<div class="emp-search-name">' + nombreResaltado + '</div>' +
             '<div class="emp-search-meta">' + deptoResaltado + ' · ' + empresaResaltada + '</div>' +

@@ -54,7 +54,7 @@
                     th:text="'Días solicitados: ' + ${fmt.fecha(c.goceInicio)} + ' al ' + ${fmt.fecha(c.goceFin)} + ' · Registro invalidado'">
                     Días solicitados: 12/04/2025 al 13/04/2025 · Registro invalidado
                 </p>
-                <p th:text="'Reincorporación: ' + ${fmt.fecha(fmt.siguiente(c.goceFin))}">Reincorporación: 14/04/2025
+                <p th:text="'Reincorporación: ' + ${fmt.fecha(c.fechaRegreso != null ? c.fechaRegreso : fmt.siguiente(c.goceFin))}">Reincorporación: 14/04/2025
                 </p>
             </div>
             <strong th:text="'Solicitados originalmente: ' + ${fmt.dias(c.dias)} + ' días'">Solicitados originalmente: 2
@@ -113,23 +113,30 @@
                 <span>Firma del colaborador</span>
             </div>
             <div class="sig">
-                <strong>Autorización de RRHH · documento invalidado</strong>
-                <span>Referencia de anulación</span>
-            </div>
-            <div class="qr">
-                <div class="qr-box">
-                    <figure></figure>
-                </div>
-                <small>QR informativo de muestra.<br>Sin verificación real.</small>
+                <strong
+                    th:text="${c.anuladoPor != null ? c.anuladoPor : (c.usuarioEmitio != null ? c.usuarioEmitio : usuario)}">-</strong>
+                <span>Documento invalidado · Recursos Humanos</span>
             </div>
         </div>
 
-        <div class="letter-foot">
-            <span>Desarrollos Hoteleros International Company Limited</span>
-            <span>Documento invalidado · RRHH</span>
+        <div class="letter-foot letter-foot-qr">
+            <div class="foot-meta">
+                <span th:text="'Emitido: ' + ${fmt.hora(c.emisionHora)} + ' · Código: ' + ${c.folio}">
+                    Emitido: - · Código: -
+                </span>
+                <span>Documento invalidado de uso interno</span>
+            </div>
+            <div class="qr qr-foot">
+                <div class="qr-box"
+                    th:attr="data-qr=${'GH Corp · Vacaciones ANULADAS' + '&#10;' + 'Folio: ' + c.folio + '&#10;' + 'Colaborador: ' + c.empleado + '&#10;' + 'Días devueltos: ' + fmt.dias(c.restituidos > 0 ? c.restituidos : c.dias) + ' (' + c.periodoOrigen + ')' + '&#10;' + 'Estado: ANULADO'}"
+                    th:title="'Verificación ' + ${c.folio}"></div>
+                <small th:text="'Código: ' + ${c.folio}">Código: -</small>
+            </div>
         </div>
     </article>
 
+    <script th:src="@{/js/qrcode.min.js}"></script>
+    <script th:src="@{/js/comprobantes-qr.js}"></script>
 </body>
 
 </html>
