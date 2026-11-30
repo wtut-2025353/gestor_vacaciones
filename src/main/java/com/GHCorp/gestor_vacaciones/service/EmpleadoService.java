@@ -26,6 +26,8 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -193,6 +195,7 @@ public class EmpleadoService {
                 .orElseThrow(() -> new IllegalArgumentException("No existe el colaborador con id " + id));
     }
 
+    @Cacheable("colaboradores")
     public List<Empleado> listarColaboradores() {
         List<com.GHCorp.gestor_vacaciones.entity.Empleado> empleados =
                 empleadoRepository.findAllByOrderByNombreCompletoAsc();
@@ -211,16 +214,19 @@ public class EmpleadoService {
         return calculator.calcularSaldosPorIds(ids);
     }
 
+    @Cacheable("empresas")
     public List<Empresa> listarEmpresas() {
         return empresaRepository.findAllByOrderByNombreAsc().stream()
                 .map(empresa -> new Empresa(empresa.getId(), empresa.getNombre()))
                 .toList();
     }
 
+    @Cacheable("departamentos")
     public List<String> listarDepartamentos() {
         return departamentoRepository.findNombresDistintos();
     }
 
+    @Cacheable("totalActivos")
     public long totalActivos() {
         return empleadoRepository.countByEstado(
                 com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.ACTIVO);
@@ -439,6 +445,7 @@ public class EmpleadoService {
     // ------------------------------------------------------------------ acciones
 
     @Transactional
+    @CacheEvict(value = {"colaboradores", "totalActivos"}, allEntries = true)
     public void darDeBaja(Long empleadoId, String motivo, LocalDate fecha, String notas) {
         com.GHCorp.gestor_vacaciones.entity.Empleado empleado = obtenerEntidad(empleadoId);
         if (fecha != null && (fecha.getYear() > 2099 || fecha.getYear() < 1970)) {
@@ -456,6 +463,7 @@ public class EmpleadoService {
     }
 
     @Transactional
+    @CacheEvict(value = {"colaboradores", "totalActivos", "empresas", "departamentos", "totalDocumentos"}, allEntries = true)
     public void eliminar(Long empleadoId) {
         obtenerEntidad(empleadoId);
 
@@ -471,6 +479,7 @@ public class EmpleadoService {
     }
 
     @Transactional
+    @CacheEvict(value = {"colaboradores", "totalActivos"}, allEntries = true)
     public void reactivar(Long empleadoId, LocalDate nuevoIngreso) {
         com.GHCorp.gestor_vacaciones.entity.Empleado empleado = obtenerEntidad(empleadoId);
         if (nuevoIngreso != null && (nuevoIngreso.getYear() > 2099 || nuevoIngreso.getYear() < 1970)) {
@@ -491,6 +500,7 @@ public class EmpleadoService {
     }
 
     @Transactional
+    @CacheEvict(value = "colaboradores", allEntries = true)
     public void actualizarRegla(Long empleadoId, BigDecimal diasBase, BigDecimal incremento,
                                 BigDecimal tope, Integer desdeAniversario) {
         com.GHCorp.gestor_vacaciones.entity.Empleado empleado = obtenerEntidad(empleadoId);

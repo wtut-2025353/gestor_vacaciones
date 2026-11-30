@@ -20,6 +20,8 @@ import com.GHCorp.gestor_vacaciones.repository.VacacionRegistroRepository;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -49,6 +51,7 @@ public class ComprobanteService {
     private final UsuarioRrhhRepository usuarioRepository;
 
     @Transactional
+    @CacheEvict(value = "totalDocumentos", allEntries = true)
     public Long obtenerOCrearIdPorRegistro(Long registroId) {
         List<ComprobanteDoc> existentes = comprobanteRepository.findByVacacionRegistroId(registroId);
         if (!existentes.isEmpty()) {
@@ -219,6 +222,7 @@ public class ComprobanteService {
         return mapear(doc, cache);
     }
 
+    @Cacheable("totalDocumentos")
     public long totalDocumentos() {
         return comprobanteRepository.count();
     }

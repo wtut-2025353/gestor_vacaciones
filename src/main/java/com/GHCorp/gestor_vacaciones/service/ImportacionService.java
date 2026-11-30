@@ -23,6 +23,7 @@ import com.GHCorp.gestor_vacaciones.repository.ReglaIndividualRepository;
 import com.GHCorp.gestor_vacaciones.repository.VacacionRegistroRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +50,7 @@ public class ImportacionService {
     private final EmpleadoService empleadoService;
 
     @Transactional
+    @CacheEvict(value = {"colaboradores", "empresas", "departamentos", "totalActivos", "totalDocumentos"}, allEntries = true)
     public ResultadoImportacion importar(ImportacionRequest solicitud) {
         boolean tieneEliminaciones = (solicitud != null) && (
                 (solicitud.periodosAEliminar() != null && !solicitud.periodosAEliminar().isEmpty())
