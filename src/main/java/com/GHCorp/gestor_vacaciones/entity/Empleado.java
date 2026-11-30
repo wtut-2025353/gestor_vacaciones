@@ -28,7 +28,10 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "empleados", indexes = {
         @Index(name = "idx_empleados_estado", columnList = "estado"),
-        @Index(name = "idx_empleados_empresa", columnList = "empresa_id")
+        @Index(name = "idx_empleados_empresa", columnList = "empresa_id"),
+        @Index(name = "idx_empleados_departamento", columnList = "departamento_id"),
+        @Index(name = "idx_empleados_nombre", columnList = "nombre_completo"),
+        @Index(name = "idx_empleados_empresa_estado", columnList = "empresa_id,estado")
 })
 @Getter
 @Setter
