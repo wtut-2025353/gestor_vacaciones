@@ -70,31 +70,53 @@ public class VacationCalculatorService {
             return Map.of();
         }
         List<Long> ids = empleados.stream().map(Empleado::getId).filter(Objects::nonNull).distinct().toList();
-        if (ids.isEmpty()) {
+        return calcularSaldosPorIds(ids);
+    }
+
+    /**
+     * Calcula periodos y saldos de varios colaboradores con tres consultas en
+     * total. Útil para listados y comprobantes donde antes se ejecutaba una
+     * consulta por cada empleado.
+     */
+    public Map<Long, Resultado> calcularResultadosPorIds(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> distinctIds = ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (distinctIds.isEmpty()) {
             return Map.of();
         }
 
         Map<Long, List<PeriodoAcreditado>> periodosPorEmpleado = new HashMap<>();
         for (PeriodoAcreditado periodo : periodoRepository
-                .findByEmpleadoIdInOrderByEmpleadoIdAscNumeroAniversarioAsc(ids)) {
+                .findByEmpleadoIdInOrderByEmpleadoIdAscNumeroAniversarioAsc(distinctIds)) {
             periodosPorEmpleado.computeIfAbsent(periodo.getEmpleado().getId(), key -> new ArrayList<>())
                     .add(periodo);
         }
 
         Map<Long, List<VacacionRegistro>> registrosPorEmpleado = new HashMap<>();
         for (VacacionRegistro registro : registroRepository
-                .findByEmpleadoIdInAndEstadoNotOrderByEmpleadoIdAscFechaInicioAsc(ids, EstadoVacacion.ANULADA)) {
+                .findByEmpleadoIdInAndEstadoNotOrderByEmpleadoIdAscFechaInicioAsc(distinctIds, EstadoVacacion.ANULADA)) {
             registrosPorEmpleado.computeIfAbsent(registro.getEmpleado().getId(), key -> new ArrayList<>())
                     .add(registro);
         }
 
-        Map<Long, Saldo> saldos = new LinkedHashMap<>();
-        for (Empleado empleado : empleados) {
-            Resultado resultado = calcular(empleado.getId(),
-                    periodosPorEmpleado.getOrDefault(empleado.getId(), List.of()),
-                    registrosPorEmpleado.getOrDefault(empleado.getId(), List.of()));
-            saldos.put(empleado.getId(), resultado.saldo());
+        Map<Long, Resultado> resultados = new LinkedHashMap<>();
+        for (Long id : distinctIds) {
+            resultados.put(id, calcular(id,
+                    periodosPorEmpleado.getOrDefault(id, List.of()),
+                    registrosPorEmpleado.getOrDefault(id, List.of())));
         }
+        return resultados;
+    }
+
+    public Map<Long, Saldo> calcularSaldosPorIds(Collection<Long> ids) {
+        Map<Long, Resultado> resultados = calcularResultadosPorIds(ids);
+        if (resultados.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Saldo> saldos = new LinkedHashMap<>();
+        resultados.forEach((id, resultado) -> saldos.put(id, resultado.saldo()));
         return saldos;
     }
 
@@ -182,6 +204,7 @@ public class VacationCalculatorService {
                 .thenComparing(VacacionRegistro::getId));
 
         Map<Long, String> periodoPorRegistro = new HashMap<>();
+        Map<Long, List<Aplicacion>> distribucionPorRegistro = new HashMap<>();
         double totalUtilizado = 0;
 
         for (VacacionRegistro registro : registrosOrdenados) {
@@ -192,6 +215,7 @@ public class VacationCalculatorService {
             totalUtilizado += dias;
             double restante = dias;
             String primerPeriodo = null;
+            Map<Integer, Double> aplicadoPorIndice = new java.util.LinkedHashMap<>();
 
             for (int i = 0; i < totalPeriodos && restante > 0.0001; i++) {
                 if (futuro[i]) {
@@ -202,6 +226,7 @@ public class VacationCalculatorService {
                 if (aplicado > 0.0001) {
                     utilizados[i] += aplicado;
                     restante = redondear(restante - aplicado);
+                    aplicadoPorIndice.merge(i, aplicado, Double::sum);
                     if (primerPeriodo == null) {
                         primerPeriodo = etiquetas[i];
                     }
@@ -211,14 +236,33 @@ public class VacationCalculatorService {
             if (restante > 0.0001 && ultimoAcreditado >= 0) {
                 // El excedente se descuenta del último periodo acreditado y deja saldo negativo.
                 utilizados[ultimoAcreditado] += restante;
+                aplicadoPorIndice.merge(ultimoAcreditado, restante, Double::sum);
                 if (primerPeriodo == null) {
                     primerPeriodo = etiquetas[ultimoAcreditado];
                 }
             }
 
+            List<Aplicacion> apps = aplicadoPorIndice.entrySet().stream()
+                    .map(e -> new Aplicacion(
+                            ordenados.get(e.getKey()).getId(),
+                            etiquetas[e.getKey()],
+                            redondear(e.getValue())))
+                    .toList();
+            distribucionPorRegistro.put(registro.getId(), apps);
+
             periodoPorRegistro.put(registro.getId(),
                     primerPeriodo != null ? primerPeriodo : primerPeriodoAcreditado(etiquetas, futuro));
         }
+
+        // Identificar el periodo no cerrado: el periodo más antiguo acreditado que aún tiene días pendientes por gozar
+        int primerNoCerrado = -1;
+        for (int i = 0; i < totalPeriodos; i++) {
+            if (!futuro[i] && (otorgados[i] - utilizados[i]) > 0.0001) {
+                primerNoCerrado = i;
+                break;
+            }
+        }
+        int periodoReferencia = primerNoCerrado >= 0 ? primerNoCerrado : ultimoAcreditado;
 
         List<Periodo> periodosDto = new ArrayList<>(totalPeriodos);
         for (int i = 0; i < totalPeriodos; i++) {
@@ -229,7 +273,7 @@ public class VacationCalculatorService {
             double pendientes = futuro[i] ? 0 : redondear(otorgados[i] - utilizados[i]);
             String condicion = futuro[i]
                     ? "Próximo aniversario"
-                    : (pendientes < 0 ? "Saldo negativo" : "Disponible");
+                    : (pendientes < -0.0001 ? "Saldo negativo" : (Math.abs(pendientes) <= 0.0001 ? "Gozado" : "Disponible"));
             periodosDto.add(new Periodo(
                     periodo.getId(),
                     empleadoId,
@@ -241,16 +285,16 @@ public class VacationCalculatorService {
                     redondear(utilizados[i]),
                     pendientes,
                     condicion,
-                    i == ultimoAcreditado,
+                    i == periodoReferencia,
                     periodo.isAbiertoAnticipado(),
                     futuro[i]));
         }
 
         double pendientesTotal = redondear(totalOtorgado - totalUtilizado);
-        double disponibleNoCerrado = ultimoAcreditado >= 0
-                ? redondear(otorgados[ultimoAcreditado] - utilizados[ultimoAcreditado])
+        double disponibleNoCerrado = periodoReferencia >= 0
+                ? redondear(otorgados[periodoReferencia] - utilizados[periodoReferencia])
                 : 0;
-        String periodoNoCerrado = ultimoAcreditado >= 0 ? etiquetas[ultimoAcreditado] : "—";
+        String periodoNoCerrado = periodoReferencia >= 0 ? etiquetas[periodoReferencia] : "—";
 
         Saldo saldo = new Saldo(
                 disponibleNoCerrado,
@@ -260,7 +304,8 @@ public class VacationCalculatorService {
                 pendientesTotal,
                 periodoNoCerrado);
 
-        return new Resultado(List.copyOf(periodosDto), saldo, Map.copyOf(periodoPorRegistro));
+        return new Resultado(List.copyOf(periodosDto), saldo,
+                Map.copyOf(periodoPorRegistro), Map.copyOf(distribucionPorRegistro));
     }
 
     private static String primerPeriodoAcreditado(String[] etiquetas, boolean[] futuro) {
@@ -296,6 +341,10 @@ public class VacationCalculatorService {
     public record Distribucion(List<Aplicacion> aplicaciones, boolean dejaSaldoNegativo, double excedente) {
     }
 
-    public record Resultado(List<Periodo> periodos, Saldo saldo, Map<Long, String> periodoPorRegistro) {
+    public record Resultado(List<Periodo> periodos, Saldo saldo, Map<Long, String> periodoPorRegistro,
+                            Map<Long, List<Aplicacion>> distribucionPorRegistro) {
+        public Resultado(List<Periodo> periodos, Saldo saldo, Map<Long, String> periodoPorRegistro) {
+            this(periodos, saldo, periodoPorRegistro, Map.of());
+        }
     }
 }

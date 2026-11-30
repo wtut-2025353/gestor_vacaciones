@@ -55,4 +55,8 @@ public record Empleado(
         return "base " + reglaBase + ", incremento " + reglaIncremento + ", tope " + reglaTope
                 + ", incremento desde aniversario " + reglaDesdeAniversario;
     }
+
+    public LocalDate getFechaIngreso() {
+        return ingreso;
+    }
 }

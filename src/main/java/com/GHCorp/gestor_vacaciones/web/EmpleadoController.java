@@ -12,6 +12,7 @@ import com.GHCorp.gestor_vacaciones.dto.BajaEmpleadoRequest;
 import com.GHCorp.gestor_vacaciones.dto.EliminarEmpleadoRequest;
 import com.GHCorp.gestor_vacaciones.dto.ReactivarEmpleadoRequest;
 import com.GHCorp.gestor_vacaciones.dto.RegistrarVacacionRequest;
+import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
 import com.GHCorp.gestor_vacaciones.service.EmpleadoService;
 import com.GHCorp.gestor_vacaciones.service.VacacionService;
 import jakarta.validation.Valid;
@@ -46,20 +47,23 @@ public class EmpleadoController {
 
     @GetMapping("/empleados")
     public String empleados(@RequestParam(required = false) String q,
-                            @RequestParam(required = false) String estado,
-                            @RequestParam(required = false) String empresa,
-                            @RequestParam(required = false) String departamento,
-                            @RequestParam(required = false) String saldo,
-                            @RequestParam(defaultValue = "0") int page,
-                            @RequestParam(required = false) String ejemplo,
-                            Model model) {
+            @RequestParam(required = false) String estado,
+            @RequestParam(required = false) String empresa,
+            @RequestParam(required = false) String departamento,
+            @RequestParam(required = false) String saldo,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String ejemplo,
+            Model model) {
+        String estadoFinal = (estado != null && !estado.isBlank()) ? estado.toUpperCase() : "ACTIVO";
         String saldoFiltro = (saldo != null && !saldo.isBlank())
                 ? saldo.toUpperCase()
                 : ("negativo".equalsIgnoreCase(ejemplo) ? "NEGATIVO" : "TODOS");
         Pagina<Empleado> pagina = empleadoService.buscarEmpleados(
-                q, estado, empresa, departamento, saldoFiltro, page, 8);
+                q, estadoFinal, empresa, departamento, saldoFiltro, page, 8);
+        Map<Long, Saldo> saldos = empleadoService.obtenerSaldos(pagina.items());
         List<FilaDirectorio> filas = pagina.items().stream()
-                .map(empleado -> new FilaDirectorio(empleado, empleadoService.obtenerSaldo(empleado)))
+                .map(empleado -> new FilaDirectorio(empleado,
+                        saldos.getOrDefault(empleado.id(), new Saldo(0, 0, 0, 0, 0, "—"))))
                 .toList();
 
         model.addAttribute("seccion", "empleados");
@@ -68,7 +72,7 @@ public class EmpleadoController {
         model.addAttribute("empresas", empleadoService.listarEmpresas());
         model.addAttribute("departamentos", empleadoService.listarDepartamentos());
         model.addAttribute("q", q == null ? "" : q);
-        model.addAttribute("estadoFiltro", estado == null ? "TODOS" : estado);
+        model.addAttribute("estadoFiltro", estadoFinal);
         model.addAttribute("empresaFiltro", empresa == null ? "TODAS" : empresa);
         model.addAttribute("departamentoFiltro", departamento == null ? "TODOS" : departamento);
         model.addAttribute("saldoFiltro", saldoFiltro);
@@ -109,7 +113,20 @@ public class EmpleadoController {
                 .filter(Periodo::futuro).findFirst().orElse(null));
         model.addAttribute("periodoNoCerrado", saldo.periodoNoCerrado());
         model.addAttribute("periodosAcreditados", listaPeriodos.stream().filter(p -> !p.futuro()).count());
-        model.addAttribute("registros", registros);
+
+        // Desglose dinámico real de los periodos que tienen saldo pendiente
+        List<String> partes = listaPeriodos.stream()
+                .filter(p -> !p.futuro() && Math.abs(p.pendientes()) > 0.001)
+                .map(p -> formatearDias(p.pendientes()) + " de " + p.etiqueta())
+                .toList();
+        String desglose = partes.isEmpty() ? "Sin días pendientes" : String.join(" + ", partes);
+        model.addAttribute("desgloseAcumulado", desglose);
+
+        List<RegistroVacacion> ultimosPorCreacion = registros.stream()
+                .sorted(java.util.Comparator.comparing(RegistroVacacion::id,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .toList();
+        model.addAttribute("registros", ultimosPorCreacion);
         model.addAttribute("anulaciones", anulaciones);
         model.addAttribute("cambios", empleadoService.obtenerCambiosRegla(empleado.id()));
         model.addAttribute("esBaja", esBaja);
@@ -142,23 +159,28 @@ public class EmpleadoController {
         model.addAttribute("periodoNoCerrado", saldo.periodoNoCerrado());
         model.addAttribute("periodosAcreditados", periodos.stream().filter(p -> !p.futuro()).toList());
         model.addAttribute("periodoFuturo", periodos.stream().filter(Periodo::futuro).findFirst().orElse(null));
-        model.addAttribute("registros", registros);
+        List<RegistroVacacion> ultimosPorCreacion = registros.stream()
+                .sorted(java.util.Comparator.comparing(RegistroVacacion::id,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .toList();
+        model.addAttribute("registros", ultimosPorCreacion);
         model.addAttribute("anulaciones", anulaciones);
         model.addAttribute("desdeAnio", 2024);
         model.addAttribute("hastaAnio", 2026);
 
-        Map<String, List<RegistroVacacion>> porPeriodo = new LinkedHashMap<>();
+        Map<String, List<RegistroVacacion>> porPeriodo =
+                empleadoService.obtenerRegistrosPorPeriodo(id, periodos, registros);
         Map<String, Double> totalesPorPeriodo = new LinkedHashMap<>();
+        Map<String, Periodo> periodosMap = new LinkedHashMap<>();
         for (Periodo periodo : periodos) {
-            List<RegistroVacacion> lista = registros.stream()
-                    .filter(registro -> periodo.etiqueta().equals(registro.periodoOrigen()))
-                    .toList();
-            porPeriodo.put(periodo.etiqueta(), lista);
+            periodosMap.put(periodo.etiqueta(), periodo);
+            List<RegistroVacacion> lista = porPeriodo.getOrDefault(periodo.etiqueta(), List.of());
             totalesPorPeriodo.put(periodo.etiqueta(),
                     lista.stream().mapToDouble(RegistroVacacion::dias).sum());
         }
         model.addAttribute("registrosPorPeriodo", porPeriodo);
         model.addAttribute("totalesPorPeriodo", totalesPorPeriodo);
+        model.addAttribute("periodosMap", periodosMap);
         return "empleados/acumulado";
     }
 
@@ -181,12 +203,13 @@ public class EmpleadoController {
         return "empleados/saldo-negativo";
     }
 
-    // ------------------------------------------------------------------ modales / acciones
+    // ------------------------------------------------------------------ modales /
+    // acciones
 
     @GetMapping("/empleados/{id}/anular")
     public String anular(@PathVariable long id,
-                         @RequestParam(required = false) String motivo,
-                         Model model) {
+            @RequestParam(required = false) String motivo,
+            Model model) {
         Empleado empleado = empleadoService.obtenerPorId(id);
         List<RegistroVacacion> registros = empleadoService.obtenerRegistros(id);
         RegistroVacacion registro = registros.stream()
@@ -217,25 +240,27 @@ public class EmpleadoController {
         return "modales/registrar-saldo";
     }
 
-    // ------------------------------------------------------------------ POST acciones
+    // ------------------------------------------------------------------ POST
+    // acciones
     // Los errores de negocio (IllegalArgumentException / validación) se
     // resuelven de forma centralizada en ViewExceptionHandler.
 
     @PostMapping("/empleados/{id}/registrar")
     public String registrar(@PathVariable long id,
-                            @Valid @ModelAttribute RegistrarVacacionRequest solicitud,
-                            RedirectAttributes redirectAttributes) {
+            @Valid @ModelAttribute RegistrarVacacionRequest solicitud,
+            RedirectAttributes redirectAttributes) {
         vacacionService.registrar(empleadoService.obtenerEntidad(id),
-                solicitud.inicio(), solicitud.fin(), solicitud.dias(),
-                solicitud.notas(), solicitud.confirmarNegativo());
+                solicitud.inicio(), solicitud.fin(), solicitud.fechaRegreso(),
+                solicitud.dias(), solicitud.notas(), solicitud.confirmarNegativo(),
+                VacacionRegistro.ORIGEN_MANUAL);
         redirectAttributes.addFlashAttribute("exito", "Vacaciones registradas y comprobante generado.");
         return "redirect:/empleados/" + id;
     }
 
     @PostMapping("/empleados/{id}/anular")
     public String anularRegistro(@PathVariable long id,
-                                 @Valid @ModelAttribute AnularRegistroRequest solicitud,
-                                 RedirectAttributes redirectAttributes) {
+            @Valid @ModelAttribute AnularRegistroRequest solicitud,
+            RedirectAttributes redirectAttributes) {
         vacacionService.anular(solicitud.registroId(), solicitud.motivo());
         redirectAttributes.addFlashAttribute("exito", "Registro anulado; los días volvieron al banco.");
         return "redirect:/empleados/" + id;
@@ -243,8 +268,8 @@ public class EmpleadoController {
 
     @PostMapping("/empleados/{id}/baja")
     public String darDeBaja(@PathVariable long id,
-                            @Valid @ModelAttribute BajaEmpleadoRequest solicitud,
-                            RedirectAttributes redirectAttributes) {
+            @Valid @ModelAttribute BajaEmpleadoRequest solicitud,
+            RedirectAttributes redirectAttributes) {
         empleadoService.darDeBaja(id, solicitud.motivo(), solicitud.fecha(), solicitud.notas());
         redirectAttributes.addFlashAttribute("exito", "Colaborador dado de baja.");
         return "redirect:/empleados/" + id;
@@ -252,8 +277,8 @@ public class EmpleadoController {
 
     @PostMapping("/empleados/{id}/regla")
     public String actualizarRegla(@PathVariable long id,
-                                  @Valid @ModelAttribute ActualizarReglaRequest solicitud,
-                                  RedirectAttributes redirectAttributes) {
+            @Valid @ModelAttribute ActualizarReglaRequest solicitud,
+            RedirectAttributes redirectAttributes) {
         empleadoService.actualizarRegla(id, solicitud.diasBase(), solicitud.incrementoAnual(),
                 solicitud.topeMaximo(), solicitud.desdeAniversario());
         redirectAttributes.addFlashAttribute("exito", "Regla individual actualizada.");
@@ -262,14 +287,15 @@ public class EmpleadoController {
 
     @PostMapping("/empleados/{id}/reactivar")
     public String reactivar(@PathVariable long id,
-                            @Valid @ModelAttribute ReactivarEmpleadoRequest solicitud,
-                            RedirectAttributes redirectAttributes) {
+            @Valid @ModelAttribute ReactivarEmpleadoRequest solicitud,
+            RedirectAttributes redirectAttributes) {
         empleadoService.reactivar(id, solicitud.nuevoIngreso());
         redirectAttributes.addFlashAttribute("exito", "Colaborador reactivado.");
         return "redirect:/empleados/" + id;
     }
 
-    // ------------------------------------------------------------------ eliminación
+    // ------------------------------------------------------------------
+    // eliminación
 
     @GetMapping("/empleados/{id}/eliminar")
     public String eliminarPaso1(@PathVariable long id, Model model) {
@@ -281,8 +307,8 @@ public class EmpleadoController {
 
     @GetMapping("/empleados/{id}/eliminar/confirmar")
     public String eliminarPaso2(@PathVariable long id,
-                                @RequestParam(required = false) String nombre,
-                                Model model) {
+            @RequestParam(required = false) String nombre,
+            Model model) {
         Empleado empleado = empleadoService.obtenerPorId(id);
         boolean coincide = nombre != null && nombre.trim().equals(empleado.nombre());
         model.addAttribute("seccion", "empleados");
@@ -294,8 +320,8 @@ public class EmpleadoController {
 
     @PostMapping("/empleados/{id}/eliminar/confirmar")
     public String eliminarConfirmar(@PathVariable long id,
-                                    @ModelAttribute EliminarEmpleadoRequest solicitud,
-                                    RedirectAttributes redirectAttributes) {
+            @ModelAttribute EliminarEmpleadoRequest solicitud,
+            RedirectAttributes redirectAttributes) {
         Empleado empleado = empleadoService.obtenerPorId(id);
         String nombre = solicitud.nombre();
         if (nombre == null || !nombre.trim().equals(empleado.nombre())) {
@@ -312,5 +338,12 @@ public class EmpleadoController {
         redirectAttributes.addFlashAttribute("exito",
                 "Colaborador y todo su historial eliminados permanentemente.");
         return "redirect:/empleados";
+    }
+
+    private static String formatearDias(double dias) {
+        if (dias == Math.rint(dias)) {
+            return String.valueOf((long) dias);
+        }
+        return String.valueOf(Math.round(dias * 100.0) / 100.0);
     }
 }

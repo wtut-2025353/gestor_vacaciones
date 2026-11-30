@@ -15,7 +15,7 @@ import java.util.Locale;
 @Component("fmt")
 public class Formato {
 
-    private static final Locale ES = new Locale("es", "GT");
+    private static final Locale ES = Locale.of("es", "GT");
 
     public String fecha(LocalDate fecha) {
         return fecha == null ? "—"

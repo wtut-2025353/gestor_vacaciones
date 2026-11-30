@@ -10,6 +10,7 @@ import java.time.LocalDate;
 public record RegistrarVacacionRequest(
         @NotNull(message = "La fecha de inicio es obligatoria.") LocalDate inicio,
         @NotNull(message = "La fecha de fin es obligatoria.") LocalDate fin,
+        LocalDate fechaRegreso,
         @NotNull(message = "Los días a descontar son obligatorios.")
         @Positive(message = "Los días a descontar deben ser mayores que cero.")
         BigDecimal dias,

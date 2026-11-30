@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Reportes agregados de vacaciones gozadas. */
 @Controller
@@ -35,27 +36,43 @@ public class ReporteController {
                            @RequestParam(defaultValue = "2026") int anio,
                            @RequestParam(defaultValue = "10") int mes,
                            Model model) {
+        String tipoNormalizado = normalizarTipo(tipo);
+        String periodoNormalizado = "ANIO".equalsIgnoreCase(periodo == null ? "" : periodo.trim())
+                ? "ANIO"
+                : "MES";
+        int anioSeguro = anio > 0 ? anio : 2026;
         Month month = Month.of(Math.max(1, Math.min(12, mes)));
+
         ReporteVacaciones reporte = reporteService.generarReporte(
-                tipo, periodo, persona, empresa, anio, month);
-        LocalDate desde = "ANIO".equals(periodo) ? LocalDate.of(anio, 1, 1) : LocalDate.of(anio, month, 1);
-        LocalDate hasta = "ANIO".equals(periodo) ? LocalDate.of(anio, 12, 31)
+                tipoNormalizado, periodoNormalizado, persona, empresa, anioSeguro, month);
+
+        LocalDate desde = "ANIO".equals(periodoNormalizado)
+                ? LocalDate.of(anioSeguro, 1, 1)
+                : LocalDate.of(anioSeguro, month, 1);
+        LocalDate hasta = "ANIO".equals(periodoNormalizado)
+                ? LocalDate.of(anioSeguro, 12, 31)
                 : desde.withDayOfMonth(desde.lengthOfMonth());
-        double maxDias = reporte.porEmpresa().stream()
-                .mapToDouble(ReporteVacaciones.FilaReporte::dias).max().orElse(0);
-        int techo = Math.max(5, (int) (Math.ceil(maxDias / 5.0) * 5));
+
+        double maxReal = reporte.porEmpresa().stream()
+                .mapToDouble(ReporteVacaciones.FilaReporte::dias)
+                .max()
+                .orElse(0);
+        // Escala visual: múltiplo de 5 para que las barras y el eje compartan la misma referencia.
+        int techo = Math.max(5, (int) (Math.ceil(maxReal / 5.0) * 5));
+        int escala = Math.max(1, techo);
         List<Integer> ticks = new ArrayList<>();
-        for (int t = 0; t <= techo; t += 5) {
-            ticks.add(t);
+        for (int tick = 0; tick <= techo; tick += 5) {
+            ticks.add(tick);
         }
+
         model.addAttribute("seccion", "reportes");
         model.addAttribute("reporte", reporte);
-        model.addAttribute("tipo", tipo);
-        model.addAttribute("periodo", periodo);
-        model.addAttribute("persona", persona == null ? "" : persona);
-        model.addAttribute("empresaFiltro", empresa == null ? "" : empresa);
-        model.addAttribute("anio", anio);
-        model.addAttribute("mes", mes);
+        model.addAttribute("tipo", tipoNormalizado);
+        model.addAttribute("periodo", periodoNormalizado);
+        model.addAttribute("persona", persona == null ? "" : persona.trim());
+        model.addAttribute("empresaFiltro", empresa == null ? "" : empresa.trim());
+        model.addAttribute("anio", anioSeguro);
+        model.addAttribute("mes", month.getValue());
         model.addAttribute("meses", Month.values());
         model.addAttribute("nombresMeses", List.of("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
                 "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"));
@@ -64,9 +81,18 @@ public class ReporteController {
         model.addAttribute("empleados", empleadoService.listarColaboradores());
         model.addAttribute("colaboradores", empleadoService.listarColaboradores());
         model.addAttribute("rangoTexto", fmt.fecha(desde) + " – " + fmt.fecha(hasta));
-        model.addAttribute("maxDias", Math.max(1, maxDias));
-        model.addAttribute("ticks", ticks);
+        model.addAttribute("maxDias", escala);
         model.addAttribute("techo", techo);
+        model.addAttribute("ticks", ticks);
         return "reportes";
+    }
+
+    private static String normalizarTipo(String tipo) {
+        String valor = tipo == null ? "" : tipo.trim().toUpperCase(Locale.ROOT);
+        return switch (valor) {
+            case "PERSONA" -> "PERSONA";
+            case "EMPRESA" -> "EMPRESA";
+            default -> "GENERAL";
+        };
     }
 }

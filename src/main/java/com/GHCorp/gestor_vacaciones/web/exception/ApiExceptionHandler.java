@@ -51,7 +51,10 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex,
+                                                                     HttpServletRequest request) {
+        log.warn("Petición API rechazada {} {}: {}",
+                request.getMethod(), request.getRequestURI(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("ok", false, "error",
                         ex.getMessage() == null ? "Solicitud inválida." : ex.getMessage()));
@@ -62,7 +65,7 @@ public class ApiExceptionHandler {
         log.error("Error en API {} {}", request.getMethod(), request.getRequestURI(), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("ok", false, "error",
-                        "No se pudo guardar la importación: " + ex.getMessage()));
+                        "No se pudo completar la operación. Inténtalo de nuevo o contacta al administrador."));
     }
 
     private static String descripcionCampo(FieldError error) {

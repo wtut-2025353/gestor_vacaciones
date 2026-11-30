@@ -1,18 +1,29 @@
 package com.GHCorp.gestor_vacaciones.service;
 
-import com.GHCorp.gestor_vacaciones.util.TextoUtils;
 import com.GHCorp.gestor_vacaciones.dto.Pagina;
 import com.GHCorp.gestor_vacaciones.dto.Comprobante;
 import com.GHCorp.gestor_vacaciones.dto.EstadoRegistro;
 import com.GHCorp.gestor_vacaciones.dto.Periodo;
 import com.GHCorp.gestor_vacaciones.entity.Anulacion;
 import com.GHCorp.gestor_vacaciones.entity.ComprobanteDoc;
+import com.GHCorp.gestor_vacaciones.entity.DistribucionFifo;
 import com.GHCorp.gestor_vacaciones.entity.Empleado;
 import com.GHCorp.gestor_vacaciones.entity.EstadoVacacion;
+import com.GHCorp.gestor_vacaciones.entity.TipoComprobante;
+import com.GHCorp.gestor_vacaciones.entity.UsuarioRrhh;
 import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
 import com.GHCorp.gestor_vacaciones.repository.AnulacionRepository;
 import com.GHCorp.gestor_vacaciones.repository.ComprobanteRepository;
+import com.GHCorp.gestor_vacaciones.repository.DistribucionFifoRepository;
+import com.GHCorp.gestor_vacaciones.repository.UsuarioRrhhRepository;
+import com.GHCorp.gestor_vacaciones.repository.VacacionRegistroRepository;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +31,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /** Consulta de comprobantes emitidos (solicitudes y constancias históricas). */
 @Service
@@ -30,69 +43,233 @@ public class ComprobanteService {
 
     private final ComprobanteRepository comprobanteRepository;
     private final AnulacionRepository anulacionRepository;
+    private final DistribucionFifoRepository distribucionRepository;
     private final VacationCalculatorService calculator;
+    private final VacacionRegistroRepository registroRepository;
+    private final UsuarioRrhhRepository usuarioRepository;
+
+    @Transactional
+    public Long obtenerOCrearIdPorRegistro(Long registroId) {
+        List<ComprobanteDoc> existentes = comprobanteRepository.findByVacacionRegistroId(registroId);
+        if (!existentes.isEmpty()) {
+            return existentes.get(0).getId();
+        }
+        VacacionRegistro reg = registroRepository.findById(registroId)
+                .orElseThrow(() -> new IllegalArgumentException("No existe el registro con ID " + registroId));
+        Empleado emp = reg.getEmpleado();
+        UsuarioRrhh usuario = reg.getUsuarioRegistro();
+        if (usuario == null) {
+            usuario = usuarioRepository.findFirstByActivoTrueOrderByNombreCompletoAsc()
+                    .or(usuarioRepository::findFirstByOrderByIdAsc)
+                    .orElse(null);
+        }
+
+        String periodo = "2024–2025";
+        try {
+            var res = calculator.calcularResultado(emp.getId());
+            if (res != null && res.periodoPorRegistro() != null && res.periodoPorRegistro().get(reg.getId()) != null) {
+                periodo = res.periodoPorRegistro().get(reg.getId());
+            }
+        } catch (Exception ignored) {
+        }
+
+        String folio = "CV-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        ComprobanteDoc nuevo = ComprobanteDoc.builder()
+                .tipo(TipoComprobante.GOCE)
+                .vacacionRegistro(reg)
+                .empleado(emp)
+                .usuarioEmitio(usuario)
+                .codigoVerificacion(folio)
+                .fechaEmision(reg.getFechaRegistro() != null ? reg.getFechaRegistro() : java.time.LocalDateTime.now())
+                .fechaInicio(reg.getFechaInicio())
+                .fechaFin(reg.getFechaFin())
+                .diasDescontados(reg.getDiasDescontados() != null ? reg.getDiasDescontados() : java.math.BigDecimal.valueOf(1.0))
+                .periodoOrigen(periodo)
+                .notas(reg.getNotas() != null ? reg.getNotas() : "Goce de vacaciones registrado en el expediente del colaborador.")
+                .anulado(reg.getEstado() == EstadoVacacion.ANULADA)
+                .build();
+        nuevo = comprobanteRepository.save(nuevo);
+        return nuevo.getId();
+    }
 
     public Pagina<Comprobante> buscarComprobantes(String empresa, String texto, String departamento,
             LocalDate desde, LocalDate hasta,
             String estado, String filtro,
             int page, int size) {
         int tamano = Math.max(1, size);
-        String consulta = TextoUtils.normalizar(texto);
-        String[] tokens = consulta.isBlank() ? new String[0] : consulta.split("\\s+");
         boolean soloHoy = "hoy".equalsIgnoreCase(filtro);
+        Specification<ComprobanteDoc> filtroSql = construirFiltro(empresa, texto, departamento,
+                desde, hasta, estado, soloHoy);
+        Sort orden = Sort.by(Sort.Order.desc("fechaEmision"), Sort.Order.desc("id"));
 
+        Page<ComprobanteDoc> resultado = comprobanteRepository.findAll(
+                filtroSql, PageRequest.of(Math.max(0, page), tamano, orden));
+
+        int totalPages = Math.max(1, resultado.getTotalPages());
+        int pagina = Math.min(Math.max(0, page), totalPages - 1);
+        if (resultado.getTotalPages() > 0 && pagina != resultado.getNumber()) {
+            resultado = comprobanteRepository.findAll(
+                    filtroSql, PageRequest.of(pagina, tamano, orden));
+        }
+
+        List<ComprobanteDoc> paginaDocs = resultado.getContent();
         Cache cache = new Cache();
-        List<com.GHCorp.gestor_vacaciones.entity.ComprobanteDoc> documentos =
-                comprobanteRepository.findAllByOrderByFechaEmisionDesc();
-        cache.cargarAnulaciones(documentos);
-        List<Comprobante> filtrados = documentos.stream()
+        cache.cargarAnulaciones(paginaDocs);
+        cache.cargarResultados(paginaDocs);
+        List<Comprobante> items = paginaDocs.stream()
                 .map(doc -> mapear(doc, cache))
-                .filter(comprobante -> {
-                    if (soloHoy
-                            && (comprobante.estado() == EstadoRegistro.ANULADO
-                                    || comprobante.goceInicio() == null
-                                    || comprobante.goceFin() == null
-                                    || VacationCalculatorService.HOY.isBefore(comprobante.goceInicio())
-                                    || VacationCalculatorService.HOY.isAfter(comprobante.goceFin()))) {
-                        return false;
-                    }
-                    return true;
-                })
-                .filter(comprobante -> empresa == null || empresa.isBlank() || "TODAS".equalsIgnoreCase(empresa)
-                        || empresa.equals(comprobante.empresa()))
-                .filter(comprobante -> departamento == null || departamento.isBlank()
-                        || "TODOS".equalsIgnoreCase(departamento)
-                        || departamento.equals(comprobante.departamento()))
-                .filter(comprobante -> coincideTexto(comprobante, tokens))
-                .filter(comprobante -> soloHoy || desde == null
-                        || !comprobante.emision().isBefore(desde))
-                .filter(comprobante -> soloHoy || hasta == null
-                        || !comprobante.emision().isAfter(hasta))
-                .filter(comprobante -> estado == null || estado.isBlank()
-                        || "TODOS".equalsIgnoreCase(estado)
-                        || estado.equals(comprobante.estado().name()))
                 .toList();
 
-        int total = filtrados.size();
-        int totalPages = Math.max(1, (int) Math.ceil(total / (double) tamano));
-        int pagina = Math.min(Math.max(0, page), totalPages - 1);
-        int inicio = Math.min(pagina * tamano, total);
-        int fin = Math.min((pagina + 1) * tamano, total);
+        return new Pagina<>(items, pagina, tamano, (int) resultado.getTotalElements(), totalPages);
+    }
 
-        return new Pagina<>(filtrados.subList(inicio, fin), pagina, tamano, total, totalPages);
+    /**
+     * Filtros aplicados en SQL para no cargar toda la tabla de comprobantes en
+     * memoria. La búsqueda de texto usa LIKE sobre nombre, puesto, empresa y
+     * departamento.
+     */
+    private static Specification<ComprobanteDoc> construirFiltro(String empresa, String texto,
+            String departamento, LocalDate desde, LocalDate hasta,
+            String estado, boolean soloHoy) {
+        return (root, query, cb) -> {
+            List<Predicate> predicados = new ArrayList<>();
+            var empleado = root.join("empleado", JoinType.LEFT);
+            var empresaJoin = empleado.join("empresa", JoinType.LEFT);
+            var departamentoJoin = empleado.join("departamento", JoinType.LEFT);
+
+            if (empresa != null && !empresa.isBlank() && !"TODAS".equalsIgnoreCase(empresa)) {
+                predicados.add(cb.equal(cb.lower(empresaJoin.get("nombre")),
+                        empresa.trim().toLowerCase(Locale.ROOT)));
+            }
+            if (departamento != null && !departamento.isBlank()
+                    && !"TODOS".equalsIgnoreCase(departamento)) {
+                predicados.add(cb.equal(cb.lower(departamentoJoin.get("nombre")),
+                        departamento.trim().toLowerCase(Locale.ROOT)));
+            }
+
+            if (!soloHoy) {
+                if (desde != null) {
+                    predicados.add(cb.greaterThanOrEqualTo(root.get("fechaEmision"),
+                            desde.atStartOfDay()));
+                }
+                if (hasta != null) {
+                    predicados.add(cb.lessThan(root.get("fechaEmision"),
+                            hasta.plusDays(1).atStartOfDay()));
+                }
+            }
+
+            if (estado != null && !estado.isBlank() && !"TODOS".equalsIgnoreCase(estado)) {
+                var registro = root.join("vacacionRegistro", JoinType.LEFT);
+                Predicate noAnulado = cb.isFalse(root.get("anulado"));
+                switch (estado.trim().toUpperCase(Locale.ROOT)) {
+                    case "ANULADO" -> predicados.add(cb.or(
+                            cb.isTrue(root.get("anulado")),
+                            cb.equal(registro.get("estado"), EstadoVacacion.ANULADA)));
+                    case "PROXIMO" -> predicados.add(cb.and(noAnulado,
+                            cb.equal(registro.get("estado"), EstadoVacacion.REGISTRADA)));
+                    case "EN_CURSO" -> predicados.add(cb.and(noAnulado,
+                            cb.equal(registro.get("estado"), EstadoVacacion.EN_CURSO)));
+                    case "FINALIZADO" -> predicados.add(cb.and(noAnulado,
+                            cb.or(cb.isNull(registro.get("id")),
+                                    cb.equal(registro.get("estado"), EstadoVacacion.FINALIZADA))));
+                    default -> {
+                        // Estado desconocido: se ignora para no romper el listado.
+                    }
+                }
+            }
+
+            if (soloHoy) {
+                predicados.add(cb.isFalse(root.get("anulado")));
+                predicados.add(cb.lessThanOrEqualTo(root.get("fechaInicio"),
+                        VacationCalculatorService.HOY));
+                predicados.add(cb.greaterThanOrEqualTo(root.get("fechaFin"),
+                        VacationCalculatorService.HOY));
+            }
+
+            if (texto != null && !texto.isBlank()) {
+                String[] tokens = texto.trim().toLowerCase(Locale.ROOT).split("\\s+");
+                for (String token : tokens) {
+                    String patron = patronLike(token);
+                    predicados.add(cb.or(
+                            cb.like(cb.lower(empleado.get("nombreCompleto")), patron, '\\'),
+                            cb.like(cb.lower(empleado.get("puesto")), patron, '\\'),
+                            cb.like(cb.lower(departamentoJoin.get("nombre")), patron, '\\'),
+                            cb.like(cb.lower(empresaJoin.get("nombre")), patron, '\\')));
+                }
+            }
+
+            return cb.and(predicados.toArray(Predicate[]::new));
+        };
+    }
+
+    private static String patronLike(String valor) {
+        String escapado = valor.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escapado + "%";
     }
 
     public Comprobante obtenerPorId(Long id) {
         Cache cache = new Cache();
         ComprobanteDoc doc = comprobanteRepository.findById(id)
-                .orElseGet(() -> comprobanteRepository.findAllByOrderByFechaEmisionDesc().stream()
-                        .findFirst()
+                .orElseGet(() -> comprobanteRepository.findFirstByOrderByFechaEmisionDesc()
                         .orElseThrow(() -> new IllegalArgumentException("No existen comprobantes.")));
+        cache.cargarAnulaciones(List.of(doc));
+        cache.cargarResultados(List.of(doc));
         return mapear(doc, cache);
     }
 
     public long totalDocumentos() {
         return comprobanteRepository.count();
+    }
+
+    public record FilaDesgloseFifo(String etiqueta, LocalDate acreditacion,
+                                   double disponiblesAntes, double aplicados, double restante) {}
+
+    public List<FilaDesgloseFifo> obtenerDesgloseFifo(Long comprobanteId, List<Periodo> periodos) {
+        if (comprobanteId == null) return List.of();
+        ComprobanteDoc doc = comprobanteRepository.findById(comprobanteId).orElse(null);
+        if (doc == null || doc.getVacacionRegistro() == null) return List.of();
+
+        List<DistribucionFifo> dists = distribucionRepository
+                .findByVacacionRegistroId(doc.getVacacionRegistro().getId());
+        if (dists.isEmpty()) return List.of();
+
+        Map<Long, Periodo> porId = new HashMap<>();
+        if (periodos != null) {
+            for (Periodo p : periodos) {
+                if (p.id() != null) porId.put(p.id(), p);
+            }
+        }
+
+        // Agrupar por periodoAcreditadoId por si un saldo negativo generó 2 filas sobre el mismo periodo
+        Map<Long, DistribucionFifo> agrupado = new java.util.LinkedHashMap<>();
+        Map<Long, Double> aplicadosPorPeriodo = new java.util.LinkedHashMap<>();
+        dists.stream()
+                .sorted((a, b) -> Integer.compare(
+                        a.getPeriodoAcreditado().getNumeroAniversario(),
+                        b.getPeriodoAcreditado().getNumeroAniversario()))
+                .forEach(d -> {
+                    Long pid = d.getPeriodoAcreditado().getId();
+                    agrupado.putIfAbsent(pid, d);
+                    double cant = d.getDiasAplicados() != null ? d.getDiasAplicados().doubleValue() : 0;
+                    aplicadosPorPeriodo.merge(pid, cant, Double::sum);
+                });
+
+        return agrupado.entrySet().stream()
+                .map(entry -> {
+                    Long pid = entry.getKey();
+                    DistribucionFifo d = entry.getValue();
+                    Periodo p = porId.get(pid);
+                    double aplicados = VacationCalculatorService.redondear(aplicadosPorPeriodo.getOrDefault(pid, 0.0));
+                    double restante = p != null ? p.pendientes() : 0;
+                    double disponiblesAntes = Math.max(0, VacationCalculatorService.redondear(restante + aplicados));
+                    String etiqueta = p != null ? p.etiqueta() : (d.getPeriodoAcreditado().getFechaInicio().getYear()
+                            + "–" + d.getPeriodoAcreditado().getFechaFin().getYear());
+                    LocalDate acred = p != null ? p.acreditacion() : d.getPeriodoAcreditado().getFechaAcreditacion();
+                    return new FilaDesgloseFifo(etiqueta, acred, disponiblesAntes, aplicados, restante);
+                })
+                .toList();
     }
 
     // ------------------------------------------------------------------ mapeo a la
@@ -138,6 +315,9 @@ public class ComprobanteService {
         LocalDate fechaFin = doc.getFechaFin() != null
                 ? doc.getFechaFin()
                 : (registro == null ? null : registro.getFechaFin());
+        LocalDate fechaRegreso = registro != null && registro.getFechaRegreso() != null
+                ? registro.getFechaRegreso()
+                : (fechaFin == null ? null : fechaFin.plusDays(1));
         double dias = doc.getDiasDescontados() != null
                 ? doc.getDiasDescontados().doubleValue()
                 : (registro == null || registro.getDiasDescontados() == null
@@ -173,24 +353,10 @@ public class ComprobanteService {
                 motivoAnulacion,
                 anuladoPor,
                 fechaAnulacion,
-                estado == EstadoRegistro.ANULADO ? dias : 0);
-    }
-
-    private static boolean coincideTexto(Comprobante comprobante, String[] tokens) {
-        if (tokens.length == 0) {
-            return true;
-        }
-        String texto = TextoUtils.normalizar(
-                comprobante.empleado() + " "
-                        + valor(comprobante.departamento()) + " "
-                        + valor(comprobante.empresa()) + " "
-                        + valor(comprobante.puesto()));
-        for (String token : tokens) {
-            if (!texto.contains(token)) {
-                return false;
-            }
-        }
-        return true;
+                estado == EstadoRegistro.ANULADO ? dias : 0,
+                fechaRegreso,
+                doc.getFechaEmision(),
+                doc.getUsuarioEmitio() == null ? null : doc.getUsuarioEmitio().getNombreCompleto());
     }
 
     private static EstadoRegistro mapearEstado(EstadoVacacion estado) {
@@ -205,19 +371,15 @@ public class ComprobanteService {
         };
     }
 
-    private static String valor(String texto) {
-        return texto == null ? "" : texto;
-    }
-
     /** Caché por request: resultados del calculador y anulaciones precargadas. */
     private final class Cache {
         private final Map<Long, VacationCalculatorService.Resultado> resultados = new HashMap<>();
         private final Map<Long, Anulacion> anulaciones = new HashMap<>();
 
-        private void cargarAnulaciones(List<com.GHCorp.gestor_vacaciones.entity.ComprobanteDoc> documentos) {
+        private void cargarAnulaciones(List<ComprobanteDoc> documentos) {
             List<Long> registroIds = documentos.stream()
-                    .map(com.GHCorp.gestor_vacaciones.entity.ComprobanteDoc::getVacacionRegistro)
-                    .filter(java.util.Objects::nonNull)
+                    .map(ComprobanteDoc::getVacacionRegistro)
+                    .filter(Objects::nonNull)
                     .map(VacacionRegistro::getId)
                     .distinct()
                     .toList();
@@ -226,6 +388,19 @@ public class ComprobanteService {
             }
             for (Anulacion anulacion : anulacionRepository.findByVacacionRegistroIdIn(registroIds)) {
                 anulaciones.put(anulacion.getVacacionRegistro().getId(), anulacion);
+            }
+        }
+
+        private void cargarResultados(List<ComprobanteDoc> documentos) {
+            List<Long> empleadoIds = documentos.stream()
+                    .map(ComprobanteDoc::getEmpleado)
+                    .filter(Objects::nonNull)
+                    .map(Empleado::getId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            if (!empleadoIds.isEmpty()) {
+                resultados.putAll(calculator.calcularResultadosPorIds(empleadoIds));
             }
         }
 

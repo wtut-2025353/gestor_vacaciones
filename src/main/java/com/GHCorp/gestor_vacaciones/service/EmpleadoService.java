@@ -1,6 +1,5 @@
 package com.GHCorp.gestor_vacaciones.service;
 
-import com.GHCorp.gestor_vacaciones.util.TextoUtils;
 import com.GHCorp.gestor_vacaciones.dto.Pagina;
 import com.GHCorp.gestor_vacaciones.dto.CambioRegla;
 import com.GHCorp.gestor_vacaciones.dto.Empleado;
@@ -23,15 +22,25 @@ import com.GHCorp.gestor_vacaciones.repository.EmpresaRepository;
 import com.GHCorp.gestor_vacaciones.repository.PeriodoAcreditadoRepository;
 import com.GHCorp.gestor_vacaciones.repository.ReglaIndividualRepository;
 import com.GHCorp.gestor_vacaciones.repository.VacacionRegistroRepository;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Servicio de consulta y mantenimiento de colaboradores. */
@@ -58,48 +67,121 @@ public class EmpleadoService {
                                              String departamento, String saldoFiltro,
                                              int page, int size) {
         int tamano = Math.max(1, size);
+        Specification<com.GHCorp.gestor_vacaciones.entity.Empleado> filtro =
+                construirFiltro(estado, empresa, departamento, texto);
+        String filtroSaldo = saldoFiltro == null || saldoFiltro.isBlank()
+                ? "TODOS" : saldoFiltro.toUpperCase(Locale.ROOT);
 
-        // Una sola consulta con joins (empresa/departamento); el resto del
-        // filtrado se resuelve en memoria igual que la búsqueda por texto.
-        List<com.GHCorp.gestor_vacaciones.entity.Empleado> base =
-                empleadoRepository.findAllByOrderByNombreCompletoAsc().stream()
-                        .filter(empleado -> coincideEstado(empleado, estado))
-                        .filter(empleado -> coincideEmpresa(empleado, empresa))
-                        .filter(empleado -> coincideDepartamento(empleado, departamento))
-                        .toList();
-
-        String consulta = TextoUtils.normalizar(texto);
-        String[] tokens = consulta.isBlank() ? new String[0] : consulta.split("\\s+");
-        List<com.GHCorp.gestor_vacaciones.entity.Empleado> filtrados = base.stream()
-                .filter(empleado -> coincideTexto(empleado, tokens))
-                .toList();
-
-        String filtroSaldo = saldoFiltro == null || saldoFiltro.isBlank() ? "TODOS" : saldoFiltro.toUpperCase();
         if (!"TODOS".equals(filtroSaldo)) {
-            Map<Long, Saldo> saldos = calculator.calcularSaldos(filtrados);
-            filtrados = filtrados.stream()
-                    .filter(empleado -> {
-                        Saldo saldo = saldos.getOrDefault(empleado.getId(),
-                                new Saldo(0, 0, 0, 0, 0, "—"));
-                        return "NEGATIVO".equals(filtroSaldo)
-                                ? saldo.acumuladoTotal() < 0
-                                : saldo.acumuladoTotal() >= 0;
-                    })
+            // Se calcula periodos y saldos con tres consultas en bloque para todos los filtrados.
+            List<com.GHCorp.gestor_vacaciones.entity.Empleado> filtrados =
+                    new ArrayList<>(empleadoRepository.findAll(filtro));
+            List<Long> idsFiltrados = filtrados.stream()
+                    .map(com.GHCorp.gestor_vacaciones.entity.Empleado::getId)
                     .toList();
+            Map<Long, VacationCalculatorService.Resultado> resultados =
+                    calculator.calcularResultadosPorIds(idsFiltrados);
+            filtrados.removeIf(empleado -> !cumpleFiltroSaldo(empleado, resultados, filtroSaldo));
+
+            int total = filtrados.size();
+            int totalPages = Math.max(1, (int) Math.ceil(total / (double) tamano));
+            int pagina = Math.min(Math.max(0, page), totalPages - 1);
+            int desde = Math.min(pagina * tamano, total);
+            int hasta = Math.min((pagina + 1) * tamano, total);
+            List<com.GHCorp.gestor_vacaciones.entity.Empleado> paginaItems =
+                    filtrados.subList(desde, hasta);
+
+            Map<Long, ReglaIndividual> reglas = reglasPorEmpleado(
+                    paginaItems.stream().map(com.GHCorp.gestor_vacaciones.entity.Empleado::getId).toList());
+            List<Empleado> items = paginaItems.stream()
+                    .map(empleado -> mapear(empleado, reglas.get(empleado.getId())))
+                    .toList();
+            return new Pagina<>(items, pagina, tamano, total, totalPages);
         }
 
-        int total = filtrados.size();
-        int totalPages = Math.max(1, (int) Math.ceil(total / (double) tamano));
-        int pagina = Math.min(Math.max(0, page), totalPages - 1);
-        int desde = Math.min(pagina * tamano, total);
-        int hasta = Math.min((pagina + 1) * tamano, total);
+        Page<com.GHCorp.gestor_vacaciones.entity.Empleado> resultado = empleadoRepository.findAll(
+                filtro, PageRequest.of(Math.max(0, page), tamano,
+                        Sort.by(Sort.Order.asc("nombreCompleto"), Sort.Order.asc("id"))));
 
-        Map<Long, ReglaIndividual> reglas = reglasPorEmpleado();
-        List<Empleado> items = filtrados.subList(desde, hasta).stream()
+        int totalPages = Math.max(1, resultado.getTotalPages());
+        int pagina = Math.min(Math.max(0, page), totalPages - 1);
+        if (resultado.getTotalPages() > 0 && pagina != resultado.getNumber()) {
+            resultado = empleadoRepository.findAll(filtro,
+                    PageRequest.of(pagina, tamano,
+                            Sort.by(Sort.Order.asc("nombreCompleto"), Sort.Order.asc("id"))));
+        }
+
+        List<com.GHCorp.gestor_vacaciones.entity.Empleado> paginaItems = resultado.getContent();
+        Map<Long, ReglaIndividual> reglas = reglasPorEmpleado(
+                paginaItems.stream().map(com.GHCorp.gestor_vacaciones.entity.Empleado::getId).toList());
+        List<Empleado> items = paginaItems.stream()
                 .map(empleado -> mapear(empleado, reglas.get(empleado.getId())))
                 .toList();
+        return new Pagina<>(items, pagina, tamano, (int) resultado.getTotalElements(), totalPages);
+    }
 
-        return new Pagina<>(items, pagina, tamano, total, totalPages);
+    private static Specification<com.GHCorp.gestor_vacaciones.entity.Empleado> construirFiltro(
+            String estado, String empresa, String departamento, String texto) {
+        return (root, query, cb) -> {
+            List<Predicate> predicados = new ArrayList<>();
+            var empresaJoin = root.join("empresa", JoinType.LEFT);
+            var departamentoJoin = root.join("departamento", JoinType.LEFT);
+
+            if (estado != null && !estado.isBlank() && !"TODOS".equalsIgnoreCase(estado)) {
+                switch (estado.toUpperCase(Locale.ROOT)) {
+                    case "ACTIVO" -> predicados.add(cb.equal(root.get("estado"),
+                            com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.ACTIVO));
+                    case "BAJA", "DADO_DE_BAJA" -> predicados.add(cb.equal(root.get("estado"),
+                            com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.DADO_DE_BAJA));
+                    case "INACTIVO" -> predicados.add(cb.equal(root.get("estado"),
+                            com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.INACTIVO));
+                    default -> {
+                        // Estado desconocido: se ignora para no romper el listado.
+                    }
+                }
+            }
+            if (empresa != null && !empresa.isBlank() && !"TODAS".equalsIgnoreCase(empresa)) {
+                predicados.add(cb.equal(cb.lower(empresaJoin.get("nombre")),
+                        empresa.trim().toLowerCase(Locale.ROOT)));
+            }
+            if (departamento != null && !departamento.isBlank()
+                    && !"TODOS".equalsIgnoreCase(departamento)) {
+                predicados.add(cb.equal(cb.lower(departamentoJoin.get("nombre")),
+                        departamento.trim().toLowerCase(Locale.ROOT)));
+            }
+            if (texto != null && !texto.isBlank()) {
+                String[] tokens = texto.trim().toLowerCase(Locale.ROOT).split("\\s+");
+                for (String token : tokens) {
+                    String patron = patronLike(token);
+                    predicados.add(cb.or(
+                            cb.like(cb.lower(root.get("nombreCompleto")), patron, '\\'),
+                            cb.like(cb.lower(root.get("puesto")), patron, '\\'),
+                            cb.like(cb.lower(departamentoJoin.get("nombre")), patron, '\\'),
+                            cb.like(cb.lower(empresaJoin.get("nombre")), patron, '\\')));
+                }
+            }
+            return predicados.isEmpty() ? cb.conjunction()
+                    : cb.and(predicados.toArray(Predicate[]::new));
+        };
+    }
+
+    private static String patronLike(String valor) {
+        String escapado = valor.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escapado + "%";
+    }
+
+    private static boolean cumpleFiltroSaldo(com.GHCorp.gestor_vacaciones.entity.Empleado empleado,
+                                              Map<Long, VacationCalculatorService.Resultado> resultados,
+                                              String filtroSaldo) {
+        VacationCalculatorService.Resultado res = resultados.get(empleado.getId());
+        Saldo saldo = res != null ? res.saldo() : new Saldo(0, 0, 0, 0, 0, "—");
+        return switch (filtroSaldo) {
+            case "NEGATIVO" -> saldo.acumuladoTotal() < 0;
+            case "ANTIGUO" -> res != null && tieneTresAniosAcumulados(res.periodos());
+            default -> saldo.acumuladoTotal() >= 0;
+        };
     }
 
     public Empleado obtenerPorId(Long id) {
@@ -112,10 +194,21 @@ public class EmpleadoService {
     }
 
     public List<Empleado> listarColaboradores() {
-        Map<Long, ReglaIndividual> reglas = reglasPorEmpleado();
-        return empleadoRepository.findAllByOrderByNombreCompletoAsc().stream()
+        List<com.GHCorp.gestor_vacaciones.entity.Empleado> empleados =
+                empleadoRepository.findAllByOrderByNombreCompletoAsc();
+        Map<Long, ReglaIndividual> reglas = reglasPorEmpleado(
+                empleados.stream().map(com.GHCorp.gestor_vacaciones.entity.Empleado::getId).toList());
+        return empleados.stream()
                 .map(empleado -> mapear(empleado, reglas.get(empleado.getId())))
                 .toList();
+    }
+
+    public Map<Long, Saldo> obtenerSaldos(java.util.Collection<Empleado> empleados) {
+        if (empleados == null || empleados.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = empleados.stream().map(Empleado::id).filter(java.util.Objects::nonNull).toList();
+        return calculator.calcularSaldosPorIds(ids);
     }
 
     public List<Empresa> listarEmpresas() {
@@ -216,6 +309,12 @@ public class EmpleadoService {
         return calculator.calcularPeriodos(empleadoId);
     }
 
+    /** Lee los periodos existentes sin crear ni sincronizar nuevos periodos automáticamente. */
+    @Transactional(readOnly = true)
+    public List<Periodo> obtenerPeriodosSoloLectura(Long empleadoId) {
+        return calculator.calcularPeriodos(empleadoId);
+    }
+
     public List<RegistroVacacion> obtenerRegistros(Long empleadoId) {
         List<VacacionRegistro> registros = registroRepository
                 .findByEmpleadoIdOrderByFechaInicioDesc(empleadoId);
@@ -261,6 +360,45 @@ public class EmpleadoService {
                 .toList();
     }
 
+    /**
+     * Agrupa los registros activos de vacaciones según el FIFO real calculado al día de hoy,
+     * evitando que registros anulados abran periodos o que una anulación previa deje
+     * distribuciones desactualizadas.
+     */
+    public Map<String, List<RegistroVacacion>> obtenerRegistrosPorPeriodo(
+            Long empleadoId, List<Periodo> periodos, List<RegistroVacacion> registros) {
+        Map<String, List<RegistroVacacion>> porPeriodo = new LinkedHashMap<>();
+        for (Periodo p : periodos) {
+            porPeriodo.put(p.etiqueta(), new ArrayList<>());
+        }
+        if (registros == null || registros.isEmpty()) {
+            return porPeriodo;
+        }
+
+        VacationCalculatorService.Resultado res = calculator.calcularResultado(empleadoId);
+        for (RegistroVacacion r : registros) {
+            if (r.isAnulado()) {
+                continue;
+            }
+            List<VacationCalculatorService.Aplicacion> apps = r.id() != null
+                    ? res.distribucionPorRegistro().get(r.id())
+                    : null;
+            if (apps != null && !apps.isEmpty()) {
+                for (VacationCalculatorService.Aplicacion app : apps) {
+                    if (porPeriodo.containsKey(app.etiqueta())) {
+                        porPeriodo.get(app.etiqueta()).add(new RegistroVacacion(
+                                r.id(), r.empleadoId(), r.inicio(), r.fin(),
+                                app.dias(), app.etiqueta(), r.estado(), r.nota(),
+                                r.motivoAnulacion(), r.anuladoPor(), r.fechaAnulacion(), r.devuelveDias()));
+                    }
+                }
+            } else if (r.periodoOrigen() != null && porPeriodo.containsKey(r.periodoOrigen())) {
+                porPeriodo.get(r.periodoOrigen()).add(r);
+            }
+        }
+        return porPeriodo;
+    }
+
     public List<CambioRegla> obtenerCambiosRegla(Long empleadoId) {
         // La tabla de auditoría de reglas no forma parte del esquema actual.
         return List.of();
@@ -282,10 +420,20 @@ public class EmpleadoService {
     }
 
     public boolean tieneAvisoTresAnios(Long empleadoId) {
-        return calculator.calcularPeriodos(empleadoId).stream()
+        return tieneTresAniosAcumulados(calculator.calcularPeriodos(empleadoId));
+    }
+
+    /** Indica si existen >= 3 periodos acreditados con saldo o algún periodo pendiente de hace >= 3 años. */
+    public static boolean tieneTresAniosAcumulados(List<Periodo> periodos) {
+        if (periodos == null || periodos.isEmpty()) return false;
+        LocalDate limite = VacationCalculatorService.HOY.minusYears(3);
+        long periodosConSaldo = periodos.stream()
                 .filter(periodo -> !periodo.futuro() && periodo.pendientes() > 0)
-                .anyMatch(periodo -> periodo.fin() != null
-                        && periodo.fin().isBefore(VacationCalculatorService.HOY.minusYears(3)));
+                .count();
+        boolean tienePeriodoAntiguo = periodos.stream()
+                .filter(periodo -> !periodo.futuro() && periodo.pendientes() > 0)
+                .anyMatch(periodo -> periodo.fin() != null && periodo.fin().isBefore(limite));
+        return periodosConSaldo >= 3 || tienePeriodoAntiguo;
     }
 
     // ------------------------------------------------------------------ acciones
@@ -293,8 +441,14 @@ public class EmpleadoService {
     @Transactional
     public void darDeBaja(Long empleadoId, String motivo, LocalDate fecha, String notas) {
         com.GHCorp.gestor_vacaciones.entity.Empleado empleado = obtenerEntidad(empleadoId);
+        if (fecha != null && (fecha.getYear() > 2099 || fecha.getYear() < 1970)) {
+            throw new IllegalArgumentException("El año de la fecha de baja debe ser entre 1970 y 2099.");
+        }
+        if (fecha != null && empleado.getFechaIngreso() != null && fecha.isBefore(empleado.getFechaIngreso())) {
+            throw new IllegalArgumentException("La fecha de baja no puede ser anterior a la fecha de ingreso (" + empleado.getFechaIngreso() + ").");
+        }
         empleado.setEstado(com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.DADO_DE_BAJA);
-        empleado.setMotivoBaja(motivo == null || motivo.isBlank() ? "Renuncia / despido" : motivo);
+        empleado.setMotivoBaja(motivo == null || motivo.isBlank() ? "Renuncia voluntaria" : motivo.trim());
         empleado.setFechaBaja(fecha == null ? VacationCalculatorService.HOY : fecha);
         empleado.setNotasBaja(notas);
         empleadoRepository.save(empleado);
@@ -319,12 +473,20 @@ public class EmpleadoService {
     @Transactional
     public void reactivar(Long empleadoId, LocalDate nuevoIngreso) {
         com.GHCorp.gestor_vacaciones.entity.Empleado empleado = obtenerEntidad(empleadoId);
+        if (nuevoIngreso != null && (nuevoIngreso.getYear() > 2099 || nuevoIngreso.getYear() < 1970)) {
+            throw new IllegalArgumentException("El año de la nueva fecha de ingreso debe ser entre 1970 y 2099.");
+        }
+        LocalDate fechaIngresoFinal = nuevoIngreso == null ? VacationCalculatorService.HOY : nuevoIngreso;
+        if (empleado.getFechaBaja() != null && fechaIngresoFinal.isBefore(empleado.getFechaBaja())) {
+            throw new IllegalArgumentException("La nueva fecha de ingreso no puede ser anterior a la fecha de baja (" + empleado.getFechaBaja() + ").");
+        }
         empleado.setEstado(com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.ACTIVO);
-        empleado.setFechaIngreso(nuevoIngreso == null ? VacationCalculatorService.HOY : nuevoIngreso);
+        empleado.setFechaIngreso(fechaIngresoFinal);
         empleado.setMotivoBaja(null);
         empleado.setFechaBaja(null);
         empleado.setNotasBaja(null);
         empleadoRepository.save(empleado);
+        sincronizarPeriodosActivo(empleadoId);
         log.info("Colaborador reactivado: id={} nuevoIngreso={}", empleadoId, empleado.getFechaIngreso());
     }
 
@@ -352,57 +514,15 @@ public class EmpleadoService {
 
     // ------------------------------------------------------------------ mapeo a la vista
 
-    private Map<Long, ReglaIndividual> reglasPorEmpleado() {
+    private Map<Long, ReglaIndividual> reglasPorEmpleado(Collection<Long> empleadoIds) {
+        if (empleadoIds == null || empleadoIds.isEmpty()) {
+            return Map.of();
+        }
         Map<Long, ReglaIndividual> reglas = new HashMap<>();
-        for (ReglaIndividual regla : reglaRepository.findAll()) {
+        for (ReglaIndividual regla : reglaRepository.findByEmpleadoIdIn(empleadoIds)) {
             reglas.put(regla.getEmpleado().getId(), regla);
         }
         return reglas;
-    }
-
-    private static boolean coincideEstado(
-            com.GHCorp.gestor_vacaciones.entity.Empleado empleado, String estado) {
-        if (estado == null || estado.isBlank() || "TODOS".equalsIgnoreCase(estado)) {
-            return true;
-        }
-        return switch (estado.toUpperCase()) {
-            case "ACTIVO" -> empleado.getEstado()
-                    == com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.ACTIVO;
-            case "BAJA", "DADO_DE_BAJA" -> empleado.getEstado()
-                    == com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.DADO_DE_BAJA;
-            case "INACTIVO" -> empleado.getEstado()
-                    == com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.INACTIVO;
-            default -> true;
-        };
-    }
-
-    private static boolean coincideEmpresa(
-            com.GHCorp.gestor_vacaciones.entity.Empleado empleado, String empresa) {
-        return empresa == null || empresa.isBlank() || "TODAS".equalsIgnoreCase(empresa)
-                || empresa.equals(empleado.getEmpresa().getNombre());
-    }
-
-    private static boolean coincideDepartamento(
-            com.GHCorp.gestor_vacaciones.entity.Empleado empleado, String departamento) {
-        return departamento == null || departamento.isBlank() || "TODOS".equalsIgnoreCase(departamento)
-                || departamento.equals(empleado.getDepartamento().getNombre());
-    }
-
-    private static boolean coincideTexto(com.GHCorp.gestor_vacaciones.entity.Empleado empleado, String[] tokens) {
-        if (tokens.length == 0) {
-            return true;
-        }
-        String texto = TextoUtils.normalizar(
-                empleado.getNombreCompleto() + " "
-                        + valor(empleado.getDepartamento().getNombre()) + " "
-                        + valor(empleado.getEmpresa().getNombre()) + " "
-                        + valor(empleado.getPuesto()));
-        for (String token : tokens) {
-            if (!texto.contains(token)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private Empleado mapear(com.GHCorp.gestor_vacaciones.entity.Empleado empleado, ReglaIndividual regla) {
@@ -473,9 +593,5 @@ public class EmpleadoService {
 
     private static double numero(BigDecimal valor) {
         return valor == null ? 0 : valor.doubleValue();
-    }
-
-    private static String valor(String valor) {
-        return valor == null ? "" : valor;
     }
 }

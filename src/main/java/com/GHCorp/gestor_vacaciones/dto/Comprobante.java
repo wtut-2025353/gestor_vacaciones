@@ -1,6 +1,7 @@
 package com.GHCorp.gestor_vacaciones.dto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /** Comprobante / constancia emitida. */
 public record Comprobante(
@@ -23,5 +24,17 @@ public record Comprobante(
         String motivoAnulacion,
         String anuladoPor,
         LocalDate fechaAnulacion,
-        double restituidos) {
+        double restituidos,
+        LocalDate fechaRegreso,
+        LocalDateTime emisionHora,
+        String usuarioEmitio) {
+
+    /** Código único que se codifica en el QR de verificación. */
+    public String codigoVerificacion() {
+        return folio;
+    }
+
+    public String getCodigoVerificacion() {
+        return folio;
+    }
 }

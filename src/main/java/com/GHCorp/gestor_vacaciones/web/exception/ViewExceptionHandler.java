@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.net.URI;
 import java.util.stream.Collectors;
 
 /**
@@ -54,7 +55,7 @@ public class ViewExceptionHandler {
         }
         log.error("Error procesando {} {}", request.getMethod(), request.getRequestURI(), ex);
         redirectAttributes.addFlashAttribute("error",
-                "No se pudo completar la operación: " + ex.getMessage());
+                "No se pudo completar la operación. Inténtalo de nuevo o contacta al administrador.");
         return "redirect:" + destinoRedirect(request);
     }
 
@@ -109,7 +110,27 @@ public class ViewExceptionHandler {
                 return "/importacion";
             }
         }
-        String referer = request.getHeader("Referer");
-        return referer != null && !referer.isBlank() ? referer : "/dashboard";
+        return destinoLocal(request.getHeader("Referer"));
+    }
+
+    /**
+     * Solo acepta la ruta de un Referer, nunca el host, para evitar redirecciones
+     * abiertas hacia dominios externos.
+     */
+    private static String destinoLocal(String referer) {
+        if (referer == null || referer.isBlank()) {
+            return "/dashboard";
+        }
+        try {
+            URI uri = URI.create(referer);
+            String path = uri.getPath();
+            if (path == null || path.isBlank() || !path.startsWith("/") || path.startsWith("//")) {
+                return "/dashboard";
+            }
+            String query = uri.getRawQuery();
+            return query == null || query.isBlank() ? path : path + "?" + query;
+        } catch (IllegalArgumentException ex) {
+            return "/dashboard";
+        }
     }
 }

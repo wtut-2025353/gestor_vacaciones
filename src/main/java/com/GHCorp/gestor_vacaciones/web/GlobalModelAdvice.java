@@ -13,8 +13,19 @@ import org.springframework.web.context.request.RequestContextHolder;
 import java.time.LocalDate;
 import java.util.Optional;
 
-/** Datos comunes a todas las plantillas (usuario de sesión, fecha de referencia, formato). */
-@ControllerAdvice
+/**
+ * Datos comunes a las plantillas de vistas (usuario de sesión, fecha de
+ * referencia, formato). No se ejecuta para {@code /api/**} ni para el manejo de
+ * errores, evitando consultas innecesarias a la base de datos.
+ */
+@ControllerAdvice(assignableTypes = {
+        AuthController.class,
+        DashboardController.class,
+        EmpleadoController.class,
+        ComprobanteController.class,
+        ReporteController.class,
+        ImportacionController.class
+})
 public class GlobalModelAdvice {
 
     private static final String USUARIO_ATTRIBUTE = GlobalModelAdvice.class.getName() + ".usuario";
