@@ -10,7 +10,13 @@
   function renderSpreadsheet() {
     const headTr = $("#sheetHead");
     const tbody = $("#sheetBody");
+    const table = $("#spreadsheetTable");
+    const empty = $("#sheetEmpty");
     if (!headTr || !tbody) return;
+
+    const hasFile = !!state.file && state.totalRows > 0;
+    if (empty) empty.hidden = hasFile;
+    if (table) table.hidden = !hasFile;
 
     headTr.textContent = "";
     const corner = document.createElement("th");

@@ -19,7 +19,7 @@
                         <h1>Importación de vacaciones</h1>
                         <p class="sub">Integra periodos y días gozados desde archivos con cualquier estructura.</p>
                     </div>
-                    <div class="file-chip" id="fileChip" hidden>
+                    <div class="file-chip" id="fileChip" hidden style="display: none;">
                         <svg fill="none">
                             <use href="#i-file" />
                         </svg>
@@ -123,7 +123,7 @@
                             </div>
 
                             <!-- Ficha resumen del colaborador seleccionado -->
-                            <div id="existingEmpPreview" class="existing-preview-box" style="margin-top: 14px;"></div>
+                            <div id="existingEmpPreview" class="existing-preview-box" style="margin-top: 14px; display: none;"></div>
                         </div>
 
                         <div class="card upload-intro" style="margin-top: 16px;">
@@ -425,7 +425,13 @@
                                     <div id="formulaValue">Selecciona una celda o arrastra para elegir un rango</div>
                                 </div>
                                 <div class="sheet-scroll" id="sheetScroll">
-                                    <table class="spreadsheet" id="spreadsheetTable">
+                                    <div class="sheet-empty" id="sheetEmpty">
+                                        <svg fill="none"><use href="#i-grid" /></svg>
+                                        <strong>Tu archivo aparecerá aquí</strong>
+                                        <p>Selecciona un Excel, CSV o JSON en el paso anterior. Cuando termine la
+                                            lectura mostraremos las hojas y las celdas para que localices los datos.</p>
+                                    </div>
+                                    <table class="spreadsheet" id="spreadsheetTable" hidden>
                                         <thead>
                                             <tr id="sheetHead">
                                                 <th class="corner"></th>

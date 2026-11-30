@@ -27,5 +27,7 @@ public record ImportacionRequest(
         Integer aniversarioInicioIncremento,
         Boolean crearColaborador,
         @NotNull(message = "El archivo no contiene periodos para importar.")
-        List<@Valid PeriodoImportado> periodos) {
+        List<@Valid PeriodoImportado> periodos,
+        List<Long> periodosAEliminar,
+        List<Long> registrosAEliminar) {
 }

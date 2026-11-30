@@ -358,7 +358,15 @@
         state.sheetNames = ["Hoja 1"];
         state.activeSheetName = "Hoja 1";
         state.totalRows = 0;
+        state.selection = { startCol: 0, startRow: 0, endCol: 0, endRow: 0 };
         if (fileInput) fileInput.value = "";
+        const sheetFile = $("#sheetFile");
+        if (sheetFile) sheetFile.textContent = "Sin archivo";
+        const sheetBadge = $("#sheetBadge");
+        if (sheetBadge) sheetBadge.textContent = "Hoja 1";
+        Imp.renderSheetTabs();
+        Imp.renderSpreadsheet();
+        Imp.updateSelectionVisuals();
         setStep(0);
       });
     }
@@ -604,7 +612,10 @@
           alert("Por favor selecciona primero en la cuadrícula de Excel la celda que contiene la fecha de ingreso.");
           return;
         }
-        const d = Imp.parseExcelDate(rawVal);
+        const minC = Math.min(state.selection.startCol, state.selection.endCol);
+        const minR = Math.min(state.selection.startRow, state.selection.endRow);
+        const firstKey = Imp.colIndexToName(minC) + (minR + 1);
+        const d = Imp.parseCellDate(firstKey);
         const newIngreso = $("#newIngreso");
         const hint = $("#hintNewIngreso");
         const selStr = Imp.getRangeString(state.selection);

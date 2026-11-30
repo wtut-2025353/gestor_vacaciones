@@ -150,7 +150,7 @@
     return d >= minDate && d <= maxDate;
   }
 
-  function parseExcelDate(val, maxYear) {
+  function parseExcelDate(val, maxYear, preferredOrder) {
     if (!val && val !== 0) return null;
     if (val instanceof Date && !isNaN(val.getTime())) {
       const y = sanitizarAnio(val.getFullYear(), maxYear);
@@ -194,23 +194,18 @@
       dec: 11, dic: 11, diciembre: 11
     };
 
-    // Formato con guiones (ej. 22-Dec-23, 22-112-2023)
+    // Formato con mes textual (ej. 22-Dec-23, 1-Feb-24)
     const dashParts = str.split(/[- /.]+/);
     if (dashParts.length === 3) {
       const dRaw = dashParts[0].trim();
       const mRaw = dashParts[1].trim();
       const yRaw = dashParts[2].trim();
-      const y = sanitizarAnio(parseInt(yRaw, 10), maxYear);
-      if (y) {
-        let m = null;
-        const mKey = mRaw.toLowerCase().substring(0, 3);
-        if (monthMap[mKey] !== undefined) {
-          m = monthMap[mKey] + 1;
-        } else {
-          m = sanitizarMes(mRaw);
-        }
-        let d = sanitizarDia(dRaw);
-        if (d && m) {
+      const mKey = mRaw.toLowerCase().substring(0, 3);
+      if (monthMap[mKey] !== undefined) {
+        const y = sanitizarAnio(parseInt(yRaw, 10), maxYear);
+        const m = monthMap[mKey] + 1;
+        const d = sanitizarDia(dRaw);
+        if (y && d && m) {
           const maxDays = new Date(y, m, 0).getDate();
           return new Date(y, m - 1, Math.min(d, maxDays));
         }
@@ -256,6 +251,9 @@
             d = sanitizarDia(p2Raw);
             m = sanitizarMes(p1Raw);
           }
+        } else if (preferredOrder === "MDY") {
+          m = sanitizarMes(p1Raw);
+          d = sanitizarDia(p2Raw);
         } else {
           d = sanitizarDia(p1Raw);
           m = sanitizarMes(p2Raw);
@@ -300,6 +298,23 @@
     return d ? toISODate(d) : null;
   }
 
+  /**
+   * Parsea la fecha de una celda específica de la cuadrícula de Excel.
+   * 1) Si Excel guardó la celda como fecha real (gridCellDates), usa la fecha ISO exacta.
+   * 2) Si es texto, aplica el orden autodetectado de la columna (MDY vs DMY).
+   */
+  function parseCellDate(cellKey, maxYear) {
+    if (!cellKey) return null;
+    if (Imp.state && Imp.state.gridCellDates && Imp.state.gridCellDates[cellKey]) {
+      return parseExcelDate(Imp.state.gridCellDates[cellKey], maxYear);
+    }
+    const rawVal = Imp.state && Imp.state.gridCells ? Imp.state.gridCells[cellKey] : null;
+    const colMatch = String(cellKey).match(/^([A-Z]+)/);
+    const col = colMatch ? colMatch[1] : "";
+    const preferredOrder = (Imp.state && Imp.state.colDateOrder && Imp.state.colDateOrder[col]) || "DMY";
+    return parseExcelDate(rawVal, maxYear, preferredOrder);
+  }
+
   Object.assign(Imp, {
     MIN_YEAR,
     MIN_DATE_ISO,
@@ -313,6 +328,7 @@
     esFechaValidaVacacion,
     esFechaValidaPeriodo,
     parseExcelDate,
+    parseCellDate,
     normalizarFechaISO
   });
 })(window.Imp = window.Imp || {});

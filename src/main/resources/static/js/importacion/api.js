@@ -80,6 +80,8 @@
       topeMaximo: Number(emp.reglaTope) || 0,
       aniversarioInicioIncremento: Number(emp.reglaDesdeAniversario) || 0,
       crearColaborador: crearColaborador,
+      periodosAEliminar: crearColaborador ? [] : (state.deletedPeriodIds || []),
+      registrosAEliminar: crearColaborador ? [] : (state.deletedRegistroIds || []),
       periodos: (periods || []).map((p, index) => {
         let inicio = iso(p.startDate || p.inicio);
         let fin = iso(p.endDate || p.fin);

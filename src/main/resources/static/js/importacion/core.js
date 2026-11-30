@@ -69,6 +69,44 @@
   const $ = (s, root) => (root || document).querySelector(s);
   const $$ = (s, root) => Array.from((root || document).querySelectorAll(s));
 
+  // -------------------------------------------------------------
+  // NORMALIZACIÓN DE TEXTO DETECTADO EN EXCEL
+  // -------------------------------------------------------------
+  const CONECTORES_CARGO = new Set([
+    "a", "al", "de", "del", "e", "el", "en", "la", "las", "los",
+    "para", "por", "y"
+  ]);
+
+  function normalizarEspacios(texto) {
+    return String(texto || "").trim().replace(/\s+/g, " ");
+  }
+
+  function capitalizarPalabra(palabra, segmentos) {
+    const minuscula = palabra.toLocaleLowerCase("es");
+    if (!segmentos) {
+      return minuscula.replace(/(^|[^a-záéíóúüñ0-9])([a-záéíóúüñ])/g,
+        (match, separador, letra) => separador + letra.toLocaleUpperCase("es"));
+    }
+    return minuscula.replace(/(^|[-'’])([a-záéíóúüñ])/g,
+      (match, separador, letra) => separador + letra.toLocaleUpperCase("es"));
+  }
+
+  function capitalizarNombre(texto) {
+    const limpio = normalizarEspacios(texto);
+    if (!limpio) return "";
+    return limpio.split(" ").map(p => capitalizarPalabra(p, true)).join(" ");
+  }
+
+  function capitalizarCargo(texto) {
+    const limpio = normalizarEspacios(texto);
+    if (!limpio) return "";
+    return limpio.split(" ").map((p, i) => {
+      const minuscula = p.toLocaleLowerCase("es");
+      if (i > 0 && CONECTORES_CARGO.has(minuscula)) return minuscula;
+      return capitalizarPalabra(p, false);
+    }).join(" ");
+  }
+
   const state = {
     step: 0,
     maxStep: 0,
@@ -82,6 +120,10 @@
     sheetNames: ["Hoja 1"],
     activeSheetName: "Hoja 1",
     gridCells: {},
+    gridCellDates: {},
+    colDateOrder: {},
+    deletedPeriodIds: [],
+    deletedRegistroIds: [],
     colsList: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"],
     totalRows: 0,
 
@@ -171,6 +213,16 @@
       ]
     }
   ];
+
+  /** Escapa texto no confiable antes de interpolarlo en innerHTML. */
+  Imp.escapeHtml = function (value) {
+    return String(value === undefined || value === null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  };
 
   Imp.$ = $;
   Imp.$$ = $$;

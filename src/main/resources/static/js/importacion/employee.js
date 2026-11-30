@@ -6,6 +6,7 @@
   "use strict";
 
   const { $, state } = Imp;
+  const esc = Imp.escapeHtml;
 
   // -------------------------------------------------------------
   // FICHA RESUMEN DE COLABORADOR EXISTENTE
@@ -26,15 +27,16 @@
       reglaDesdeAniversario: 0,
       mesesDerechoVacaciones: 12
     };
+    state.existingDbPeriods = [];
+    state.existingDbRegistros = [];
+    state.deletedPeriodIds = [];
+    state.deletedRegistroIds = [];
+    if (state.mainMode === "existing") state.periods = [];
 
     const box = $("#existingEmpPreview");
     if (box) {
-      box.innerHTML = `
-        <div class="prev-item">
-          <strong>Sin selección</strong>
-          <span>Busca y selecciona un colaborador del directorio para continuar.</span>
-        </div>
-      `;
+      box.style.display = "none";
+      box.innerHTML = "";
     }
 
     const formExisting = $("#formExisting");
@@ -56,31 +58,123 @@
     }
 
     state.employee = { ...emp };
+    state.existingDbPeriods = [];
+    state.existingDbRegistros = [];
+    state.deletedPeriodIds = [];
+    state.deletedRegistroIds = [];
+    state.existingDbRegistros = [];
+    if (state.mainMode === "existing") state.periods = [];
     const box = $("#existingEmpPreview");
     if (!box) return;
+    box.style.display = "grid";
 
     box.innerHTML = `
       <div class="prev-item">
         <strong>Puesto</strong>
-        <span>${emp.puesto || '—'}</span>
+        <span>${esc(emp.puesto || '—')}</span>
       </div>
       <div class="prev-item">
         <strong>Departamento</strong>
-        <span>${emp.departamento || '—'}</span>
+        <span>${esc(emp.departamento || '—')}</span>
       </div>
       <div class="prev-item">
         <strong>Empresa</strong>
-        <span>${emp.empresa || '—'}</span>
+        <span>${esc(emp.empresa || '—')}</span>
       </div>
       <div class="prev-item">
         <strong>Fecha de ingreso</strong>
-        <span>${emp.ingreso || '—'}</span>
+        <span>${esc(emp.ingreso || '—')}</span>
       </div>
       <div class="prev-item">
         <strong>Regla individual</strong>
         <span>${emp.reglaBase} días base · +${emp.reglaIncremento}/año (aniv. ${emp.reglaDesdeAniversario}) · tope ${emp.reglaTope}</span>
       </div>
+      <div id="existingEmpPeriodsBox" style="grid-column: 1 / -1; margin-top: 10px; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 6px;">
+        <div style="font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px;">
+          <span style="display:inline-block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--wine); border-radius: 50%; animation: spin 0.8s linear infinite;"></span>
+          Consultando periodos registrados en el sistema...
+        </div>
+      </div>
     `;
+
+    // Cargar periodos existentes del colaborador vía API
+    fetch('/api/v1/empleados/' + empId + '/periodos')
+      .then(res => res.json())
+      .then(data => {
+        const periodsBox = $("#existingEmpPeriodsBox");
+        if (!periodsBox) return;
+        const periodos = ((data && data.periodos) ? data.periodos : []).filter(p => !p.futuro);
+        const registros = (data && data.registros) ? data.registros : [];
+        state.existingDbPeriods = periodos;
+        state.existingDbRegistros = registros;
+        if (typeof Imp.cargarPeriodosExistentesEnEditor === "function") {
+          Imp.cargarPeriodosExistentesEnEditor();
+        }
+
+        if (periodos.length === 0) {
+          periodsBox.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px;">
+              <span style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--soft); color: var(--muted); font-weight: bold; font-size: 10px;">i</span>
+              <span>Este colaborador aún <strong>no tiene periodos registrados</strong> en el sistema.</span>
+            </div>
+          `;
+        } else {
+          const totalOtorgados = periodos.filter(p => !p.futuro).reduce((acc, p) => acc + (p.otorgados || 0), 0);
+          const totalUtilizados = periodos.reduce((acc, p) => acc + (p.utilizados || 0), 0);
+          const totalPendientes = periodos.reduce((acc, p) => acc + (p.pendientes || 0), 0);
+
+          periodsBox.innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <strong style="font-size: 11.5px; color: var(--ink);">Periodos registrados en el sistema</strong>
+                <span class="badge badge-mini" style="background: var(--soft); color: var(--ink); border: 1px solid var(--line); font-weight: 600;">
+                  ${periodos.length} ${periodos.length === 1 ? 'periodo' : 'periodos'}
+                </span>
+              </div>
+              <span style="font-size: 10px; background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-weight: 500;">
+                ⚠️ Revisa los periodos existentes para no duplicarlos
+              </span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 6px;">
+              ${periodos.map(p => `
+                <div style="border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: #fafafa; font-size: 10.5px;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                    <strong style="color: var(--ink); font-size: 11px;">${esc(p.etiqueta)}</strong>
+                    <span class="badge badge-mini ${p.futuro ? 'badge-gray' : (p.pendientes > 0 ? 'badge-green' : 'badge-gray')}" style="font-size: 9.5px;">
+                      ${p.futuro ? ('Acredita ' + esc(p.acreditacion || 'pronto')) : (p.pendientes + 'd disp.')}
+                    </span>
+                  </div>
+                  <div style="color: var(--muted); font-size: 10px; margin-bottom: 3px;">
+                    ${esc(p.inicio || '—')} al ${esc(p.fin || '—')}
+                  </div>
+                  <div style="font-size: 10px; color: var(--muted);">
+                    <span style="color: var(--ink); font-weight: 500;">${p.futuro ? '0d acreditados (' + p.otorgados + 'd al vencer)' : (p.otorgados + 'd otorgados')}</span> · 
+                    <span>${p.utilizados}d gozados</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); display: flex; gap: 16px; font-size: 10.5px; color: var(--muted);">
+              <span>Total acreditado: <strong style="color: var(--ink);">${totalOtorgados} días</strong></span>
+              <span>Gozados: <strong style="color: var(--ink);">${totalUtilizados} días</strong></span>
+              <span>Disponibles: <strong style="color: var(--wine);">${totalPendientes} días</strong></span>
+            </div>
+          `;
+        }
+      })
+      .catch(err => {
+        console.error("Error al obtener periodos del colaborador:", err);
+        const periodsBox = $("#existingEmpPeriodsBox");
+        if (periodsBox) {
+          periodsBox.innerHTML = `
+            <div style="font-size: 10.5px; color: var(--muted); font-style: italic;">
+              No se pudieron consultar los periodos previos del colaborador.
+            </div>
+          `;
+        }
+      });
 
     const existingSearch = $("#existingSearch");
     if (existingSearch) existingSearch.value = emp.nombre;
@@ -129,10 +223,10 @@
     }
 
     function resaltarCoincidencias(textoOriginal, busqueda) {
-      if (!textoOriginal || !busqueda) return textoOriginal || "";
+      if (!textoOriginal || !busqueda) return esc(textoOriginal || "");
       const str = textoOriginal + "";
       const qTokens = normalizar(busqueda).trim().split(/\s+/).filter(Boolean);
-      if (qTokens.length === 0) return str;
+      if (qTokens.length === 0) return esc(str);
 
       const normStr = normalizar(str);
       const intervals = [];
@@ -147,7 +241,7 @@
         }
       });
 
-      if (intervals.length === 0) return str;
+      if (intervals.length === 0) return esc(str);
 
       intervals.sort((a, b) => a[0] - b[0]);
       const merged = [intervals[0]];
@@ -164,11 +258,11 @@
       let result = "";
       let lastIdx = 0;
       merged.forEach(interval => {
-        result += str.substring(lastIdx, interval[0]);
-        result += '<mark class="search-highlight">' + str.substring(interval[0], interval[1]) + '</mark>';
+        result += esc(str.substring(lastIdx, interval[0]));
+        result += '<mark class="search-highlight">' + esc(str.substring(interval[0], interval[1])) + '</mark>';
         lastIdx = interval[1];
       });
-      result += str.substring(lastIdx);
+      result += esc(str.substring(lastIdx));
       return result;
     }
 
@@ -195,7 +289,7 @@
       if (matches.length === 0) {
         resultsBox.innerHTML = `
           <div class="emp-search-empty">
-            No se encontraron colaboradores que coincidan con "<strong>${query}</strong>".
+            No se encontraron colaboradores que coincidan con "<strong>${esc(query)}</strong>".
           </div>
         `;
       } else {
@@ -210,14 +304,14 @@
           const deptoResaltado = resaltarCoincidencias(emp.departamento || '—', rawQ);
           const puestoResaltado = resaltarCoincidencias(emp.puesto || '—', rawQ);
           return `
-            <div class="emp-search-item" data-id="${emp.id}" data-idx="${idx}">
-              <div class="emp-search-avatar">${initials}</div>
+            <div class="emp-search-item" data-id="${esc(emp.id)}" data-idx="${idx}">
+              <div class="emp-search-avatar">${esc(initials)}</div>
               <div class="emp-search-info">
                 <div class="emp-search-name">
                   ${nombreResaltado}
                 </div>
                 <div class="emp-search-meta">
-                  ${deptoResaltado} · ${puestoResaltado} · ${emp.empresa || '—'}
+                  ${deptoResaltado} · ${puestoResaltado} · ${esc(emp.empresa || '—')}
                 </div>
               </div>
             </div>
