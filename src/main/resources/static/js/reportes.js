@@ -188,7 +188,11 @@
           (e.departamento || "") + " " +
           (e.empresa || "") + " " +
           (e.puesto || "");
-        return window.Vac.coincideBusqueda(haystack, rawQ);
+        if (window.Vac && typeof window.Vac.coincideBusqueda === "function") {
+          return window.Vac.coincideBusqueda(haystack, rawQ);
+        }
+        var norm = normalizar(haystack);
+        return tokens.every(function (t) { return norm.indexOf(t) !== -1; });
       }).slice(0, 10);
 
       if (matches.length === 0) {

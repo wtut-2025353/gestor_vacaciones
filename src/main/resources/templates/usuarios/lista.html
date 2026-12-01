@@ -100,6 +100,13 @@
                                                     th:data-user-name="${u.nombreCompleto}">Clave</button>
 
                                             <form th:if="${!#strings.equalsIgnoreCase(u.correo, correoSesion)}"
+                                                  th:action="@{/usuarios/{id}/rol(id=${u.id})}" method="post" style="margin:0;">
+                                                <input type="hidden" name="rol" th:value="${u.admin ? 'RRHH' : 'ADMIN'}">
+                                                <button type="submit" class="btn btn-secondary btn-sm"
+                                                        th:text="${u.admin ? 'Hacer RRHH' : 'Hacer ADMIN'}">Hacer ADMIN</button>
+                                            </form>
+
+                                            <form th:if="${!#strings.equalsIgnoreCase(u.correo, correoSesion)}"
                                                   th:action="@{/usuarios/{id}/estado(id=${u.id})}" method="post" style="margin:0;">
                                                 <input type="hidden" name="activo" th:value="${!u.activo}">
                                                 <button type="submit" class="btn btn-sm"
