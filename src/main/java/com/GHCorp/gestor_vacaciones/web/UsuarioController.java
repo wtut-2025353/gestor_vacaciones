@@ -120,6 +120,20 @@ public class UsuarioController {
         return "redirect:/usuarios";
     }
 
+    @PostMapping("/usuarios/{id}/rol")
+    public String cambiarRol(@PathVariable Long id,
+                             @RequestParam String rol,
+                             Authentication auth,
+                             RedirectAttributes ra) {
+        try {
+            usuarioService.cambiarRol(id, rol, auth != null ? auth.getName() : null);
+            ra.addFlashAttribute("mensajeExito", "Rol actualizado a " + ("ADMIN".equalsIgnoreCase(rol) ? "ADMIN" : "RRHH") + ".");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("mensajeError", e.getMessage());
+        }
+        return "redirect:/usuarios";
+    }
+
     @PostMapping("/usuarios/{id}/password")
     public String restablecerPassword(@PathVariable Long id,
                                       @RequestParam String nuevaPassword,

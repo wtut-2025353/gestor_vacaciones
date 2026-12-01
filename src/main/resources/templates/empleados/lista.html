@@ -17,6 +17,12 @@
                     <h1>El saldo de cada persona</h1>
                     <p class="sub">Consulta el banco de vacaciones y accede al expediente de cada colaborador.</p>
                 </div>
+                <div class="page-actions">
+                    <a class="btn btn-secondary"
+                       th:href="@{/empleados/exportar(q=${q}, estado=${estadoFiltro}, empresa=${empresaFiltro}, departamento=${departamentoFiltro}, saldo=${saldoFiltro})}">
+                        <svg fill="none"><use href="#i-download"/></svg>Exportar saldos (Excel)
+                    </a>
+                </div>
             </div>
 
             <form class="card filters" th:action="@{/empleados}" method="get">
@@ -325,7 +331,11 @@ document.addEventListener("DOMContentLoaded", function() {
                 (e.departamento || "") + " " +
                 (e.empresa || "") + " " +
                 (e.puesto || "");
-            return window.Vac.coincideBusqueda(haystack, rawQ);
+            if (window.Vac && typeof window.Vac.coincideBusqueda === "function") {
+                return window.Vac.coincideBusqueda(haystack, rawQ);
+            }
+            var norm = normalizar(haystack);
+            return tokens.every(function(t) { return norm.indexOf(t) !== -1; });
         }).slice(0, 10);
 
         if (matches.length === 0) {

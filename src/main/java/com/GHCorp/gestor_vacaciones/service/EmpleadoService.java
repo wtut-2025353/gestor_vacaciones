@@ -26,6 +26,15 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -224,6 +233,329 @@ public class EmpleadoService {
         }
         List<Long> ids = empleados.stream().map(Empleado::id).filter(java.util.Objects::nonNull).toList();
         return calculator.calcularSaldosPorIds(ids);
+    }
+
+    public byte[] exportarSaldosExcel(String texto, String estado, String empresa,
+                                      String departamento, String saldoFiltro) {
+        Pagina<Empleado> pagina = buscarEmpleados(texto, estado, empresa, departamento, saldoFiltro, 0, 10000);
+        List<Empleado> empleados = pagina.items();
+        Map<Long, Saldo> saldos = obtenerSaldos(empleados);
+        java.time.format.DateTimeFormatter fmtFecha = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+        try (XSSFWorkbook wb = new XSSFWorkbook();
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("Saldos de Vacaciones");
+
+            Font headerFont = wb.createFont();
+            headerFont.setBold(true);
+            CellStyle headerStyle = wb.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+
+            String[] columnas = {
+                "Colaborador", "Empresa", "Departamento", "Puesto",
+                "Fecha de ingreso", "Estado", "Periodo no cerrado",
+                "Disponibles periodo no cerrado", "Días otorgados",
+                "Días utilizados", "Acumulado total"
+            };
+            Row headerRow = sheet.createRow(0);
+            for (int c = 0; c < columnas.length; c++) {
+                Cell cell = headerRow.createCell(c);
+                cell.setCellValue(columnas[c]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            int rowIdx = 1;
+            for (Empleado emp : empleados) {
+                Saldo s = saldos.getOrDefault(emp.id(), new Saldo(0, 0, 0, 0, 0, "—"));
+                Row row = sheet.createRow(rowIdx++);
+                row.createCell(0).setCellValue(emp.nombre() != null ? emp.nombre() : "");
+                row.createCell(1).setCellValue(emp.empresa() != null ? emp.empresa() : "");
+                row.createCell(2).setCellValue(emp.departamento() != null ? emp.departamento() : "");
+                row.createCell(3).setCellValue(emp.puesto() != null ? emp.puesto() : "");
+                row.createCell(4).setCellValue(emp.ingreso() != null ? emp.ingreso().format(fmtFecha) : "—");
+                row.createCell(5).setCellValue(emp.estado() != null ? emp.estado().getEtiqueta() : "");
+                row.createCell(6).setCellValue(s.periodoNoCerrado() != null ? s.periodoNoCerrado() : "—");
+                row.createCell(7).setCellValue(s.disponiblePeriodoNoCerrado());
+                row.createCell(8).setCellValue(s.otorgados());
+                row.createCell(9).setCellValue(s.utilizados());
+                row.createCell(10).setCellValue(s.acumuladoTotal());
+            }
+
+            for (int c = 0; c < columnas.length; c++) {
+                sheet.autoSizeColumn(c);
+            }
+
+            wb.write(out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("No se pudo generar el archivo Excel de saldos.", e);
+        }
+    }
+
+    public byte[] exportarAcumuladoExcel(long empleadoId, String desdeEtiqueta, String hastaEtiqueta) {
+        Empleado emp = obtenerPorId(empleadoId);
+        List<Periodo> todosPeriodos = obtenerPeriodos(empleadoId);
+        List<Periodo> acreditados = todosPeriodos.stream().filter(p -> !p.futuro()).toList();
+        List<RegistroVacacion> registros = obtenerRegistros(empleadoId);
+
+        // Filtrar por rango de etiquetas si se especificó
+        boolean filtrar = desdeEtiqueta != null && !desdeEtiqueta.isBlank()
+                && hastaEtiqueta != null && !hastaEtiqueta.isBlank();
+        List<Periodo> filtrados = new ArrayList<>();
+        if (filtrar) {
+            boolean enRango = false;
+            for (Periodo p : acreditados) {
+                if (p.etiqueta().equals(desdeEtiqueta)) enRango = true;
+                if (enRango) filtrados.add(p);
+                if (p.etiqueta().equals(hastaEtiqueta)) break;
+            }
+            if (filtrados.isEmpty()) filtrados.addAll(acreditados);
+        } else {
+            filtrados.addAll(acreditados);
+        }
+
+        java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        try (XSSFWorkbook wb = new XSSFWorkbook();
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            org.apache.poi.xssf.usermodel.XSSFSheet sheet = wb.createSheet("Acumulado Histórico");
+            sheet.setDisplayGridlines(false);
+
+            org.apache.poi.xssf.usermodel.XSSFColor colorVino = new org.apache.poi.xssf.usermodel.XSSFColor(
+                    new byte[]{(byte) 126, (byte) 3, (byte) 5}, null);
+            org.apache.poi.xssf.usermodel.XSSFColor colorVinoSuave = new org.apache.poi.xssf.usermodel.XSSFColor(
+                    new byte[]{(byte) 249, (byte) 236, (byte) 236}, null);
+            org.apache.poi.xssf.usermodel.XSSFColor colorGrisHeader = new org.apache.poi.xssf.usermodel.XSSFColor(
+                    new byte[]{(byte) 238, (byte) 242, (byte) 246}, null);
+            org.apache.poi.xssf.usermodel.XSSFColor colorZebra = new org.apache.poi.xssf.usermodel.XSSFColor(
+                    new byte[]{(byte) 250, (byte) 251, (byte) 253}, null);
+            org.apache.poi.xssf.usermodel.XSSFColor colorBorde = new org.apache.poi.xssf.usermodel.XSSFColor(
+                    new byte[]{(byte) 203, (byte) 213, (byte) 225}, null);
+
+            org.apache.poi.xssf.usermodel.XSSFFont fTitulo = wb.createFont();
+            fTitulo.setBold(true);
+            fTitulo.setFontHeightInPoints((short) 13);
+            fTitulo.setColor(IndexedColors.WHITE.getIndex());
+
+            org.apache.poi.xssf.usermodel.XSSFFont fSeccion = wb.createFont();
+            fSeccion.setBold(true);
+            fSeccion.setFontHeightInPoints((short) 11);
+            fSeccion.setColor(IndexedColors.WHITE.getIndex());
+
+            org.apache.poi.xssf.usermodel.XSSFFont fSubVino = wb.createFont();
+            fSubVino.setBold(true);
+            fSubVino.setColor(colorVino);
+
+            org.apache.poi.xssf.usermodel.XSSFFont fBold = wb.createFont();
+            fBold.setBold(true);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle stTitulo = wb.createCellStyle();
+            stTitulo.setFont(fTitulo);
+            stTitulo.setFillForegroundColor(colorVino);
+            stTitulo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            stTitulo.setAlignment(org.apache.poi.ss.usermodel.HorizontalAlignment.LEFT);
+            stTitulo.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle stSeccion = wb.createCellStyle();
+            stSeccion.setFont(fSeccion);
+            stSeccion.setFillForegroundColor(colorVino);
+            stSeccion.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle stPeriodoBan = wb.createCellStyle();
+            stPeriodoBan.setFont(fSubVino);
+            stPeriodoBan.setFillForegroundColor(colorVinoSuave);
+            stPeriodoBan.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            aplicarBordes(stPeriodoBan, colorBorde);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle stTh = wb.createCellStyle();
+            stTh.setFont(fBold);
+            stTh.setFillForegroundColor(colorGrisHeader);
+            stTh.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            aplicarBordes(stTh, colorBorde);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle stThCenter = wb.createCellStyle();
+            stThCenter.cloneStyleFrom(stTh);
+            stThCenter.setAlignment(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle stLabel = wb.createCellStyle();
+            stLabel.setFont(fBold);
+            stLabel.setFillForegroundColor(colorVinoSuave);
+            stLabel.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            aplicarBordes(stLabel, colorBorde);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle stCell = wb.createCellStyle();
+            aplicarBordes(stCell, colorBorde);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle stCellAlt = wb.createCellStyle();
+            stCellAlt.setFillForegroundColor(colorZebra);
+            stCellAlt.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            aplicarBordes(stCellAlt, colorBorde);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle stTotal = wb.createCellStyle();
+            stTotal.setFont(fBold);
+            stTotal.setFillForegroundColor(colorGrisHeader);
+            stTotal.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            aplicarBordes(stTotal, colorBorde);
+
+            int r = 0;
+            Row rowTit = sheet.createRow(r++);
+            rowTit.setHeightInPoints(26);
+            for (int c = 0; c < 6; c++) {
+                Cell cell = rowTit.createCell(c);
+                cell.setCellStyle(stTitulo);
+                if (c == 0) cell.setCellValue("ACUMULADO HISTÓRICO DE VACACIONES");
+            }
+            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(0, 0, 0, 5));
+
+            r++;
+            Row info1 = sheet.createRow(r++);
+            crearCelda(info1, 0, "Colaborador", stLabel);
+            crearCelda(info1, 1, emp.nombre() != null ? emp.nombre() : "—", stCell);
+            crearCelda(info1, 2, "Empresa", stLabel);
+            crearCelda(info1, 3, emp.empresa() != null ? emp.empresa() : "—", stCell);
+            crearCelda(info1, 4, "Ingreso", stLabel);
+            crearCelda(info1, 5, emp.ingreso() != null ? emp.ingreso().format(fmt) : "—", stCell);
+
+            Row info2 = sheet.createRow(r++);
+            crearCelda(info2, 0, "Departamento", stLabel);
+            crearCelda(info2, 1, emp.departamento() != null ? emp.departamento() : "—", stCell);
+            crearCelda(info2, 2, "Puesto", stLabel);
+            crearCelda(info2, 3, emp.puesto() != null ? emp.puesto() : "—", stCell);
+            crearCelda(info2, 4, "Generado", stLabel);
+            crearCelda(info2, 5, LocalDate.now().format(fmt), stCell);
+
+            r++;
+            int sec1Row = r;
+            Row rSec1 = sheet.createRow(r++);
+            for (int c = 0; c < 6; c++) {
+                Cell cell = rSec1.createCell(c);
+                cell.setCellStyle(stSeccion);
+                if (c == 0) cell.setCellValue("RESUMEN DE PERIODOS LABORALES");
+            }
+            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(sec1Row, sec1Row, 0, 5));
+
+            Row rTh1 = sheet.createRow(r++);
+            String[] h1 = {"Periodo laboral", "Acreditación", "Otorgados", "Utilizados", "Pendientes", "Condición"};
+            for (int c = 0; c < h1.length; c++) {
+                crearCelda(rTh1, c, h1[c], stTh);
+            }
+
+            int idxP = 0;
+            for (Periodo p : filtrados) {
+                org.apache.poi.xssf.usermodel.XSSFCellStyle st = (idxP++ % 2 == 1) ? stCellAlt : stCell;
+                Row rowP = sheet.createRow(r++);
+                crearCelda(rowP, 0, p.etiqueta(), st);
+                crearCelda(rowP, 1, p.acreditacion() != null ? p.acreditacion().format(fmt) : "—", st);
+                crearCeldaNum(rowP, 2, p.otorgados(), st);
+                crearCeldaNum(rowP, 3, p.utilizados(), st);
+                crearCeldaNum(rowP, 4, p.pendientes(), st);
+                crearCelda(rowP, 5, p.condicion(), st);
+            }
+
+            r += 2;
+            int sec2Row = r;
+            Row rSec2 = sheet.createRow(r++);
+            for (int c = 0; c < 6; c++) {
+                Cell cell = rSec2.createCell(c);
+                cell.setCellStyle(stSeccion);
+                if (c == 0) cell.setCellValue("DETALLE DE DÍAS TOMADOS Y CORRESPONDIENTES AL PERIODO");
+            }
+            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(sec2Row, sec2Row, 0, 5));
+
+            for (Periodo p : filtrados) {
+                List<RegistroVacacion> regsPeriodo = registros.stream()
+                        .filter(reg -> p.etiqueta().equals(reg.periodoOrigen()) && !reg.isAnulado())
+                        .toList();
+                if (regsPeriodo.isEmpty()) continue;
+
+                r++;
+                int banRow = r;
+                Row rBan = sheet.createRow(r++);
+                for (int c = 0; c < 6; c++) {
+                    Cell cell = rBan.createCell(c);
+                    cell.setCellStyle(stPeriodoBan);
+                    if (c == 0) cell.setCellValue("PERIODO: " + p.etiqueta());
+                }
+                sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(banRow, banRow, 0, 5));
+
+                int grpRow = r;
+                Row rGrp = sheet.createRow(r++);
+                for (int c = 0; c < 6; c++) {
+                    Cell cell = rGrp.createCell(c);
+                    cell.setCellStyle(stThCenter);
+                    if (c == 0) cell.setCellValue("Detalle de días tomados");
+                    if (c == 3) cell.setCellValue("Correspondientes al periodo");
+                }
+                sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(grpRow, grpRow, 0, 2));
+                sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(grpRow, grpRow, 3, 5));
+
+                Row rSubH = sheet.createRow(r++);
+                String[] h2 = {"Del", "Al", "Total días", "Del", "Al", "Notas"};
+                for (int c = 0; c < h2.length; c++) {
+                    crearCelda(rSubH, c, h2[c], stTh);
+                }
+
+                double suma = 0;
+                int idxR = 0;
+                String pIniStr = p.inicio() != null ? p.inicio().format(fmt) : "—";
+                String pFinStr = p.fin() != null ? p.fin().format(fmt) : "—";
+                for (RegistroVacacion reg : regsPeriodo) {
+                    org.apache.poi.xssf.usermodel.XSSFCellStyle st = (idxR++ % 2 == 1) ? stCellAlt : stCell;
+                    Row rowR = sheet.createRow(r++);
+                    crearCelda(rowR, 0, reg.inicio() != null ? reg.inicio().format(fmt) : "—", st);
+                    crearCelda(rowR, 1, reg.fin() != null ? reg.fin().format(fmt) : "—", st);
+                    crearCeldaNum(rowR, 2, reg.dias(), st);
+                    crearCelda(rowR, 3, pIniStr, st);
+                    crearCelda(rowR, 4, pFinStr, st);
+                    crearCelda(rowR, 5, reg.nota() != null ? reg.nota() : "", st);
+                    suma += reg.dias();
+                }
+
+                Row rTot = sheet.createRow(r++);
+                crearCelda(rTot, 0, "Total por período", stTotal);
+                crearCelda(rTot, 1, "", stTotal);
+                crearCeldaNum(rTot, 2, Math.round(suma * 100.0) / 100.0, stTotal);
+                crearCelda(rTot, 3, pIniStr, stTotal);
+                crearCelda(rTot, 4, pFinStr, stTotal);
+                crearCelda(rTot, 5, "", stTotal);
+            }
+
+            int[] anchos = {5600, 4800, 4000, 4400, 4400, 7200};
+            for (int c = 0; c < anchos.length; c++) {
+                sheet.setColumnWidth(c, anchos[c]);
+            }
+
+            wb.write(out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("No se pudo generar el Excel de acumulado histórico.", e);
+        }
+    }
+
+    private static void aplicarBordes(org.apache.poi.xssf.usermodel.XSSFCellStyle style,
+                                      org.apache.poi.xssf.usermodel.XSSFColor color) {
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        style.setTopBorderColor(color);
+        style.setBottomBorderColor(color);
+        style.setLeftBorderColor(color);
+        style.setRightBorderColor(color);
+    }
+
+    private static void crearCelda(Row row, int col, String val, CellStyle style) {
+        Cell cell = row.createCell(col);
+        cell.setCellValue(val != null ? val : "");
+        cell.setCellStyle(style);
+    }
+
+    private static void crearCeldaNum(Row row, int col, double val, CellStyle style) {
+        Cell cell = row.createCell(col);
+        cell.setCellValue(val);
+        cell.setCellStyle(style);
     }
 
     @Cacheable("empresas")

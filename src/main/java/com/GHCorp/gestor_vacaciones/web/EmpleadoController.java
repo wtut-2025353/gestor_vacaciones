@@ -16,6 +16,9 @@ import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
 import com.GHCorp.gestor_vacaciones.service.EmpleadoService;
 import com.GHCorp.gestor_vacaciones.service.VacacionService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -78,6 +81,26 @@ public class EmpleadoController {
         model.addAttribute("totalActivos", empleadoService.totalActivos());
         model.addAttribute("colaboradores", empleadoService.listarColaboradores());
         return "empleados/lista";
+    }
+
+    @GetMapping("/empleados/exportar")
+    public ResponseEntity<byte[]> exportarSaldos(@RequestParam(required = false) String q,
+                                                 @RequestParam(required = false) String estado,
+                                                 @RequestParam(required = false) String empresa,
+                                                 @RequestParam(required = false) String departamento,
+                                                 @RequestParam(required = false) String saldo,
+                                                 @RequestParam(required = false) String ejemplo) {
+        String estadoFinal = (estado != null && !estado.isBlank()) ? estado.toUpperCase() : "ACTIVO";
+        String saldoFiltro = (saldo != null && !saldo.isBlank())
+                ? saldo.toUpperCase()
+                : ("negativo".equalsIgnoreCase(ejemplo) ? "NEGATIVO" : "TODOS");
+        byte[] xlsx = empleadoService.exportarSaldosExcel(q, estadoFinal, empresa, departamento, saldoFiltro);
+        String filename = "Saldos_Vacaciones_" + LocalDate.now() + ".xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(xlsx);
     }
 
 
@@ -178,6 +201,22 @@ public class EmpleadoController {
         model.addAttribute("totalesPorPeriodo", totalesPorPeriodo);
         model.addAttribute("periodosMap", periodosMap);
         return "empleados/acumulado";
+    }
+
+    @GetMapping("/empleados/{id}/acumulado/exportar")
+    public ResponseEntity<byte[]> exportarAcumulado(@PathVariable long id,
+                                                    @RequestParam(required = false) String desde,
+                                                    @RequestParam(required = false) String hasta) {
+        Empleado empleado = empleadoService.obtenerPorId(id);
+        byte[] xlsx = empleadoService.exportarAcumuladoExcel(id, desde, hasta);
+        String limpio = (empleado.nombre() != null ? empleado.nombre() : "Colaborador")
+                .replaceAll("[^a-zA-Z0-9_-]", "_");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"Acumulado_Vacaciones_" + limpio + ".xlsx\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(xlsx);
     }
 
     @GetMapping("/empleados/{id}/saldo-negativo")

@@ -3304,6 +3304,10 @@
     table-layout: auto !important;
   }
 
+  body[data-page="acumulado"] .detail-pair {
+    grid-template-columns: 1fr !important;
+  }
+
   .period-table th,
   .period-table td,
   .document-table th,

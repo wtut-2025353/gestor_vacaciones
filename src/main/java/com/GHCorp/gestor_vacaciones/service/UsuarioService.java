@@ -115,6 +115,19 @@ public class UsuarioService {
 
     @Transactional
     @CacheEvict(value = "usuarioSesion", allEntries = true)
+    public void cambiarRol(Long id, String rol, String correoSesion) {
+        UsuarioRrhh usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado."));
+        String rolFinal = "ADMIN".equalsIgnoreCase(rol) ? "ADMIN" : "RRHH";
+        if (!"ADMIN".equals(rolFinal) && correoSesion != null && usuario.getCorreo().equalsIgnoreCase(correoSesion)) {
+            throw new IllegalArgumentException("No puedes quitarte el rol ADMIN a tu propia cuenta mientras tienes sesión iniciada.");
+        }
+        usuario.setRol(rolFinal);
+        usuarioRepository.save(usuario);
+    }
+
+    @Transactional
+    @CacheEvict(value = "usuarioSesion", allEntries = true)
     public void restablecerPassword(Long id, String nuevaPassword) {
         if (nuevaPassword == null || nuevaPassword.length() < 6) {
             throw new IllegalArgumentException("La nueva contraseña debe tener al menos 6 caracteres.");
