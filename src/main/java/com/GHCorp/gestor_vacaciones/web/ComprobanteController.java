@@ -7,20 +7,19 @@ import com.GHCorp.gestor_vacaciones.dto.Periodo;
 import com.GHCorp.gestor_vacaciones.dto.RegistroVacacion;
 import com.GHCorp.gestor_vacaciones.service.ComprobanteService;
 import com.GHCorp.gestor_vacaciones.service.EmpleadoService;
-import com.GHCorp.gestor_vacaciones.service.VacationCalculatorService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Listado y constancias de comprobantes de vacaciones. */
 @Controller
 public class ComprobanteController {
 
@@ -42,10 +41,8 @@ public class ComprobanteController {
                                @RequestParam(required = false) String filtro,
                                @RequestParam(defaultValue = "0") int page,
                                Model model) {
-        LocalDate desdeFinal = desde == null ? LocalDate.of(2026, 10, 1) : desde;
-        LocalDate hastaFinal = hasta == null ? VacationCalculatorService.HOY : hasta;
         Pagina<Comprobante> pagina = comprobanteService.buscarComprobantes(
-                empresa, q, departamento, desdeFinal, hastaFinal, estado, filtro, page, 7);
+                empresa, q, departamento, desde, hasta, estado, filtro, page, 7);
 
         model.addAttribute("seccion", "comprobantes");
         model.addAttribute("pagina", pagina);
@@ -54,14 +51,26 @@ public class ComprobanteController {
         model.addAttribute("empresaFiltro", empresa == null ? "TODAS" : empresa);
         model.addAttribute("q", q == null ? "" : q);
         model.addAttribute("departamentoFiltro", departamento == null ? "TODOS" : departamento);
-        model.addAttribute("desde", desdeFinal);
-        model.addAttribute("hasta", hastaFinal);
+        model.addAttribute("desde", desde);
+        model.addAttribute("hasta", hasta);
         model.addAttribute("estadoFiltro", estado == null ? "TODOS" : estado);
         model.addAttribute("estados", EstadoRegistro.values());
-        model.addAttribute("totalDocumentos", comprobanteService.totalDocumentos());
         model.addAttribute("colaboradores", empleadoService.listarColaboradores());
         model.addAttribute("filtro", filtro == null ? "" : filtro);
         return "comprobantes/lista";
+    }
+
+    @GetMapping("/api/v1/comprobantes/exportar")
+    @ResponseBody
+    public List<Comprobante> exportarTodos(@RequestParam(required = false) String empresa,
+                                           @RequestParam(required = false) String q,
+                                           @RequestParam(required = false) String departamento,
+                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+                                           @RequestParam(required = false) String estado,
+                                           @RequestParam(required = false) String filtro) {
+        return comprobanteService.buscarComprobantes(
+                empresa, q, departamento, desde, hasta, estado, filtro, 0, 10000).items();
     }
 
     @GetMapping("/comprobantes/{id}/historica")
@@ -88,7 +97,6 @@ public class ComprobanteController {
         model.addAttribute("anulaciones", registros.stream()
                 .filter(RegistroVacacion::isAnulado).toList());
         model.addAttribute("saldo", empleadoService.obtenerSaldo(comprobante.empleadoId()));
-        model.addAttribute("copiar", true);
         return "comprobantes/constancia-historica";
     }
 
@@ -98,9 +106,18 @@ public class ComprobanteController {
         return "comprobantes/constancia-anulada";
     }
 
+    @GetMapping("/comprobantes/registro/{registroId}")
+    public String comprobantePorRegistro(@PathVariable long registroId) {
+        Long id = comprobanteService.obtenerOCrearIdPorRegistro(registroId);
+        return "redirect:/comprobantes/" + id;
+    }
+
     @GetMapping("/comprobantes/{id}")
     public String constanciaGoce(@PathVariable long id, Model model) {
         Comprobante comprobante = comprobanteService.obtenerPorId(id);
+        if (comprobante.estado() == EstadoRegistro.ANULADO) {
+            return "redirect:/comprobantes/" + id + "/anulada";
+        }
         List<Periodo> periodos = empleadoService.obtenerPeriodos(comprobante.empleadoId());
         Periodo periodo = periodos.stream()
                 .filter(periodoActual -> periodoActual.etiqueta().equals(comprobante.periodoOrigen()))
@@ -112,6 +129,7 @@ public class ComprobanteController {
         model.addAttribute("c", comprobante);
         model.addAttribute("periodos", periodos);
         model.addAttribute("periodo", periodo);
+        model.addAttribute("desgloseFifo", comprobanteService.obtenerDesgloseFifo(comprobante.id(), periodos));
         return "comprobantes/constancia-goce";
     }
 }

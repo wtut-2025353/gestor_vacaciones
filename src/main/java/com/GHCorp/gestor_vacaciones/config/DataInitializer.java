@@ -11,6 +11,7 @@ import com.GHCorp.gestor_vacaciones.repository.UsuarioRrhhRepository;
 import com.GHCorp.gestor_vacaciones.service.VacacionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,13 +20,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
  * Inicialización mínima de la base de datos.
  *
- * Garantiza que exista el usuario inicial de RRHH y la configuración base del
- * sistema. No crea empresas, departamentos, colaboradores ni registros de
+ * Crea la configuración base del sistema y, solo si el perfil lo habilita,
+ * un usuario inicial de RRHH. En producción no se generan contraseñas por
+ * defecto. No crea empresas, departamentos, colaboradores ni registros de
  * ejemplo: la información de negocio debe capturarse desde la aplicación.
  * También completa los saldos pendientes de periodos creados antes de que
  * existiera la columna {@code pendientes_dias}.
@@ -35,16 +38,24 @@ import java.util.Set;
 @Slf4j
 public class DataInitializer implements ApplicationRunner {
 
-    private static final String CORREO_INICIAL = "lucia.mendoza@dhic.com";
-    private static final String PASSWORD_INICIAL = "dhic2026";
-    private static final String NOMBRE_INICIAL = "Lucía Mendoza";
-
     private final UsuarioRrhhRepository usuarioRrhhRepository;
     private final ConfiguracionRepository configuracionRepository;
     private final PeriodoAcreditadoRepository periodoAcreditadoRepository;
     private final EmpleadoRepository empleadoRepository;
     private final PasswordEncoder passwordEncoder;
     private final VacacionService vacacionService;
+
+    @Value("${app.bootstrap.create-admin:false}")
+    private boolean crearAdmin;
+
+    @Value("${app.bootstrap.admin-email:lucia.mendoza@dhic.com}")
+    private String correoInicial;
+
+    @Value("${app.bootstrap.admin-name:Lucía Mendoza}")
+    private String nombreInicial;
+
+    @Value("${app.bootstrap.admin-password:}")
+    private String passwordInicial;
 
     @Override
     @Transactional
@@ -55,18 +66,32 @@ public class DataInitializer implements ApplicationRunner {
     }
 
     private void obtenerOCrearUsuarioInicial() {
-        if (usuarioRrhhRepository.findByCorreo(CORREO_INICIAL).isPresent()) {
+        Optional<UsuarioRrhh> existente = usuarioRrhhRepository.findByCorreo(correoInicial);
+        if (existente.isPresent()) {
+            return;
+        }
+
+        if (!crearAdmin) {
+            log.warn("No existe el usuario inicial {} y la creación automática está deshabilitada. "
+                    + "Crea un usuario de RRHH con una contraseña segura antes de usar el sistema.",
+                    correoInicial);
+            return;
+        }
+
+        if (passwordInicial == null || passwordInicial.isBlank()) {
+            log.warn("No se creó el usuario inicial {} porque no se configuró una contraseña.",
+                    correoInicial);
             return;
         }
 
         UsuarioRrhh usuario = UsuarioRrhh.builder()
-                .nombreCompleto(NOMBRE_INICIAL)
-                .correo(CORREO_INICIAL)
-                .passwordHash(passwordEncoder.encode(PASSWORD_INICIAL))
+                .nombreCompleto(nombreInicial)
+                .correo(correoInicial)
+                .passwordHash(passwordEncoder.encode(passwordInicial))
                 .activo(true)
                 .build();
         usuarioRrhhRepository.save(usuario);
-        log.info("Usuario inicial de RRHH creado: {}", CORREO_INICIAL);
+        log.info("Usuario inicial de RRHH creado: {}", correoInicial);
     }
 
     private void crearConfiguracionInicial() {
@@ -100,11 +125,8 @@ public class DataInitializer implements ApplicationRunner {
         for (PeriodoAcreditado periodo : periodoAcreditadoRepository.findByPendientesDiasIsNull()) {
             empleados.add(periodo.getEmpleado().getId());
         }
-        for (Long empleadoId : empleados) {
-            Empleado empleado = empleadoRepository.findById(empleadoId).orElse(null);
-            if (empleado != null) {
-                vacacionService.sincronizarPendientes(empleado);
-            }
+        for (Empleado empleado : empleadoRepository.findAllById(empleados)) {
+            vacacionService.sincronizarPendientes(empleado);
         }
         if (!empleados.isEmpty()) {
             log.info("Saldo pendiente sincronizado para {} colaboradores.", empleados.size());

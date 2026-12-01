@@ -132,7 +132,7 @@
             <div class="report-stats">
                 <div class="summary-card is-wine">
                     <span class="label">Total efectivamente gozado</span>
-                    <strong class="value" th:text="${fmt.dias(reporte.totalGozado)} + ' días'">32 días</strong>
+                    <strong class="value" th:text="|${fmt.dias(reporte.totalGozado)} ${reporte.totalGozado == 1 ? 'día' : 'días'}|">32 días</strong>
                     <span class="foot" th:text="${reporte.notaTotal}">Del 1 al 27 de octubre de 2026</span>
                 </div>
                 <div class="summary-card">
@@ -150,7 +150,7 @@
             <section class="card chart">
                 <div class="section-card-head" style="padding:0;border:0;background:none">
                     <div>
-                        <h2 th:text="${tipo == 'PERSONA' ? 'Días gozados de la persona' : 'Días gozados por empresa'}">Días gozados por empresa</h2>
+                        <h2 th:text="${tipo == 'PERSONA' ? 'Días gozados por persona' : 'Días gozados por empresa'}">Días gozados por empresa</h2>
                         <p class="card-sub" th:text="${reporte.periodoTexto} + ' · días contabilizados al ' + ${fmt.fecha(fechaHoy)}">
                             Octubre 2026 · días contabilizados al 27/10/2026
                         </p>
@@ -161,12 +161,14 @@
                     <div class="bar-row" th:each="f : ${reporte.porEmpresa}">
                         <span class="name" th:text="${f.nombre}">-</span>
                         <span class="track">
-                            <span class="fill" th:style="|width:${f.dias * 100 / maxDias}%|"></span>
+                            <span class="fill"
+                                  th:style="|width:${maxDias != null and maxDias > 0 ? (f.dias * 100 / maxDias) : 0}%|"
+                                  th:title="|${f.nombre}: ${fmt.dias(f.dias)} ${f.dias == 1 ? 'día' : 'días'}|"></span>
                         </span>
-                        <span class="value" th:text="${fmt.dias(f.dias)} + ' días'">22 días</span>
+                        <span class="value" th:text="|${fmt.dias(f.dias)} ${f.dias == 1 ? 'día' : 'días'}|">22 días</span>
                     </div>
                     <div class="axis">
-                        <span th:each="t : ${ticks}" th:text="${t == techo ? t + ' días' : t}">0</span>
+                        <span th:each="t : ${ticks}" th:text="${t == techo ? fmt.dias(t) + ' días' : fmt.dias(t)}">0</span>
                     </div>
                 </div>
                 <div class="empty-state" th:if="${#lists.isEmpty(reporte.porEmpresa)}">
@@ -180,17 +182,17 @@
                     <div>
                         <h2>Detalle por persona</h2>
                     </div>
-                    <span class="meta" th:text="${#lists.size(reporte.detalle)} + ' registros'">5 registros</span>
+                    <span class="meta" th:text="|${#lists.size(reporte.detalle)} ${#lists.size(reporte.detalle) == 1 ? 'registro' : 'registros'}|">5 registros</span>
                 </div>
 
                 <div class="table-wrap">
-                    <table class="table report-table" id="reportTable" data-sortable>
+                    <table class="table report-table" id="reportTable">
                         <thead>
                         <tr>
-                            <th data-sort="text">Colaborador</th>
-                            <th data-sort="text">Empresa</th>
-                            <th data-sort="text">Fechas del registro</th>
-                            <th data-sort="number" class="num">Días gozados</th>
+                            <th>Colaborador</th>
+                            <th>Empresa</th>
+                            <th>Fechas del registro</th>
+                            <th class="num">Días gozados</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -207,7 +209,7 @@
                         </tr>
                         <tr class="report-total-row" th:if="${!#lists.isEmpty(reporte.detalle)}">
                             <td colspan="3">Total efectivamente gozado</td>
-                            <td class="num" th:text="${fmt.dias(reporte.totalGozado)} + ' días'">32 días</td>
+                            <td class="num" th:text="|${fmt.dias(reporte.totalGozado)} ${reporte.totalGozado == 1 ? 'día' : 'días'}|">32 días</td>
                         </tr>
                         </tbody>
                     </table>
@@ -238,6 +240,7 @@
 window.SERVER_COLABORADORES = /*[[${colaboradores}]]*/ [];
 /*]]>*/
 </script>
+<script th:src="@{/js/xlsx.full.min.js}"></script>
 <script th:src="@{/js/reportes.js}" defer></script>
 </body>
 </html>

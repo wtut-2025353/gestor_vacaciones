@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import java.util.List;
 
-/** Pantalla del importador interactivo de Excel. */
 @Controller
 public class ImportacionController {
 

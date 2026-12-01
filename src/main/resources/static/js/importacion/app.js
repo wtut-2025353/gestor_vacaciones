@@ -1,15 +1,9 @@
-/* ==========================================================================
- * importacion/app.js — Orquestación: stepper/paneles, wiring de eventos del
- * DOM y arranque de la aplicación.
- * ========================================================================== */
+// Pasos, eventos del DOM y arranque del importador.
 (function (Imp) {
   "use strict";
 
   const { $, $$, state } = Imp;
 
-  // -------------------------------------------------------------
-  // GESTIÓN DEL STEPPER Y PANELES
-  // -------------------------------------------------------------
   function setStep(newStep) {
     if (newStep < 0 || newStep > 5) return;
     const isManual = (state.mainMode === "new" && state.newMode === "manual");
@@ -119,11 +113,7 @@
     }
   }
 
-  // -------------------------------------------------------------
-  // INICIALIZACIÓN DE EVENTOS DEL DOM
-  // -------------------------------------------------------------
   function initEvents() {
-    // 1. SELECTOR INICIAL DE MODALIDAD (Existente vs Nuevo)
     const optExisting = $("#optExisting");
     const optNew = $("#optNew");
     const flowExistingContainer = $("#flowExistingContainer");
@@ -164,7 +154,6 @@
       });
     }
 
-    // 2. SELECTOR SUB-MODALIDAD NUEVO (Excel vs Manual)
     const optNewWithExcel = $("#optNewWithExcel");
     const optNewManual = $("#optNewManual");
     const newWithExcelSubflow = $("#newWithExcelSubflow");
@@ -189,10 +178,8 @@
       });
     }
 
-    // 3. BUSCADOR INTELIGENTE DE COLABORADORES (optimizado para 1,200+ registros)
     Imp.initSearchableEmployee();
 
-    // 4. RECALCULO AUTOMÁTICO EN FORMULARIO MANUAL
     Imp.initMesesDerechoHandlers();
 
     ["#manualIngreso", "#manualBase", "#manualIncremento", "#manualDesdeN", "#manualTope", "#manualMesesDerechoSelect", "#manualMesesDerechoCustom"].forEach(sel => {
@@ -246,7 +233,6 @@
       });
     }
 
-    // 5. CONTINUAR A VISTA PREVIA DESDE MANUAL
     const btnManualToPreview = $("#btnManualToPreview");
     if (btnManualToPreview) {
       btnManualToPreview.addEventListener("click", () => {
@@ -301,7 +287,6 @@
       });
     }
 
-    // 6. EVENTOS DE ARCHIVO REAL (BOTÓN Y DRAG & DROP)
     const fileInput = $("#fileInput");
 
     $$(".pick-file-btn").forEach(btn => {
@@ -321,7 +306,6 @@
       });
     }
 
-    // Drag & Drop real en las dropzones
     $$(".dropzone").forEach(dz => {
       dz.addEventListener("dragover", (e) => {
         e.preventDefault();
@@ -339,14 +323,12 @@
       });
     });
 
-    // Botón de archivo de ejemplo
     $$(".btn-use-sample").forEach(btn => {
       btn.addEventListener("click", () => {
         Imp.loadSampleFile();
       });
     });
 
-    // Botón de quitar archivo
     const clearFile = $("#clearFile");
     if (clearFile) {
       clearFile.addEventListener("click", () => {
@@ -358,12 +340,19 @@
         state.sheetNames = ["Hoja 1"];
         state.activeSheetName = "Hoja 1";
         state.totalRows = 0;
+        state.selection = { startCol: 0, startRow: 0, endCol: 0, endRow: 0 };
         if (fileInput) fileInput.value = "";
+        const sheetFile = $("#sheetFile");
+        if (sheetFile) sheetFile.textContent = "Sin archivo";
+        const sheetBadge = $("#sheetBadge");
+        if (sheetBadge) sheetBadge.textContent = "Hoja 1";
+        Imp.renderSheetTabs();
+        Imp.renderSpreadsheet();
+        Imp.updateSelectionVisuals();
         setStep(0);
       });
     }
 
-    // 7. STEPPER CLICKS
     $$(".stepper button").forEach(btn => {
       btn.addEventListener("click", () => {
         const s = parseInt(btn.dataset.step, 10);
@@ -371,7 +360,6 @@
       });
     });
 
-    // 8. PREV / NEXT BUTTONS
     const prevBtn = $("#prevBtn");
     const nextBtn = $("#nextBtn");
 
@@ -515,7 +503,6 @@
       });
     }
 
-    // 9. PASO 3: TABS ASIGNAR (EXISTENTE VS NUEVO)
     const tabExisting = $("#tabExisting");
     const tabNew = $("#tabNew");
     const formExisting = $("#formExisting");
@@ -541,7 +528,6 @@
       });
     }
 
-    // Botones "Usar selección" en Paso 3
     const btnUseRangeName = $("#btnUseRangeName");
     if (btnUseRangeName) {
       btnUseRangeName.addEventListener("click", () => {
@@ -604,7 +590,10 @@
           alert("Por favor selecciona primero en la cuadrícula de Excel la celda que contiene la fecha de ingreso.");
           return;
         }
-        const d = Imp.parseExcelDate(rawVal);
+        const minC = Math.min(state.selection.startCol, state.selection.endCol);
+        const minR = Math.min(state.selection.startRow, state.selection.endRow);
+        const firstKey = Imp.colIndexToName(minC) + (minR + 1);
+        const d = Imp.parseCellDate(firstKey);
         const newIngreso = $("#newIngreso");
         const hint = $("#hintNewIngreso");
         const selStr = Imp.getRangeString(state.selection);
@@ -631,7 +620,6 @@
       });
     });
 
-    // 10. PASO 4: AGREGAR PERIODO EXCEL
     const addPeriodBtn = $("#addPeriod");
     if (addPeriodBtn) {
       addPeriodBtn.addEventListener("click", () => {
@@ -663,9 +651,7 @@
       });
     }
 
-    // 11. PASO 6: CONFIRMACIÓN Y GUARDADO — checkbox sincroniza #nextBtn
     const checkConfirmIdentity = $("#checkConfirmIdentity");
-    // Sincronizar estado del botón #nextBtn cuando cambia el checkbox
     if (checkConfirmIdentity) {
       checkConfirmIdentity.addEventListener("change", () => {
         if (state.step === 5) {
@@ -694,9 +680,6 @@
     }
   }
 
-  // -------------------------------------------------------------
-  // ARRANQUE
-  // -------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", () => {
     Imp.renderSpreadsheet();
     Imp.renderSheetTabs();

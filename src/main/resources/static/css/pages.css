@@ -1,8 +1,6 @@
-/* ============================================================
-   ESTILOS POR PANTALLA — Sistema de Gestión de Vacaciones
-   ============================================================ */
+/* ESTILOS POR PANTALLA — Sistema de Gestión de Vacaciones */
 
-/* ------------------------------------------------ LOGIN ----- */
+/* LOGIN */
 .login-page {
   display: grid;
   min-height: 100vh;
@@ -167,7 +165,7 @@
   font-size: 9.5px;
 }
 
-/* ------------------------------------------------ DASHBOARD ----- */
+/* DASHBOARD */
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -382,7 +380,7 @@
   margin-top: 14px;
 }
 
-/* ------------------------------------------------ DIRECTORIO ----- */
+/* DIRECTORIO */
 .filters {
   padding: 20px 22px;
 }
@@ -560,7 +558,7 @@
   line-height: 1.55;
 }
 
-/* ------------------------------------------------ FICHA ----- */
+/* FICHA */
 .page-head .badge-line {
   display: flex;
   align-items: center;
@@ -922,7 +920,7 @@
   background: var(--soft);
 }
 
-/* ------------------------------------------------ ACUMULADO ----- */
+/* ACUMULADO */
 .acumulado-form {
   display: flex;
   flex-wrap: wrap;
@@ -1070,7 +1068,7 @@
   font-size: 9.5px;
 }
 
-/* ------------------------------------------------ COMPROBANTES ----- */
+/* COMPROBANTES */
 .document-table td {
   font-size: 10.5px;
 }
@@ -1101,7 +1099,7 @@
   text-decoration: underline;
 }
 
-/* ------------------------------------------------ REPORTES ----- */
+/* REPORTES */
 .report-filters {
   padding: 18px 22px 20px;
 }
@@ -1122,6 +1120,21 @@
   color: var(--muted);
   font-size: 9.5px;
   font-weight: 500;
+}
+
+.report-filters .field.is-disabled {
+  opacity: 0.55;
+}
+
+.report-filters .field.is-disabled label,
+.report-filters .field.is-disabled .field-label {
+  color: var(--muted);
+}
+
+.report-filters .field.is-disabled .input,
+.report-filters .field.is-disabled .select {
+  cursor: not-allowed;
+  background: var(--soft);
 }
 
 .radio-list {
@@ -1245,6 +1258,7 @@
 }
 
 .bar-row .fill {
+  display: block;
   height: 100%;
   border-radius: 2px;
   background: var(--wine-dark);
@@ -1264,6 +1278,7 @@
   justify-content: space-between;
   margin-top: 10px;
   padding-left: 164px;
+  padding-right: 74px;
   color: var(--muted);
   font-size: 8.5px;
 }
@@ -1287,7 +1302,7 @@
   color: var(--wine);
 }
 
-/* ------------------------------------------------ IMPORTACIÓN ----- */
+/* IMPORTACIÓN */
 .stepper {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1599,6 +1614,41 @@
   user-select: none;
 }
 
+.sheet-empty {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.sheet-empty[hidden] {
+  display: none;
+}
+
+.sheet-empty svg {
+  width: 34px;
+  height: 34px;
+  stroke: var(--wine);
+}
+
+.sheet-empty strong {
+  color: var(--ink);
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.sheet-empty p {
+  max-width: 420px;
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
 .spreadsheet {
   min-width: 1000px;
   border-collapse: separate;
@@ -1680,6 +1730,10 @@
   padding: 0 12px;
   border-top: 1px solid var(--line);
   background: var(--soft);
+}
+
+.sheet-tabs[hidden] {
+  display: none;
 }
 
 .sheet-tabs button {
@@ -2239,7 +2293,7 @@
   font-size: 9.5px;
 }
 
-/* ------------------------------------------------ IMPORTACIÓN: CARGA ----- */
+/* IMPORTACIÓN: CARGA */
 .mode-selector-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2596,7 +2650,7 @@
   color: var(--error-text);
 }
 
-/* ------------------------------------------------ CONSTANCIAS ----- */
+/* CONSTANCIAS */
 .letter-page {
   min-height: 100vh;
   padding: 28px 16px 60px;
@@ -2750,26 +2804,31 @@
 }
 
 .signatures {
-  display: flex;
-  gap: 40px;
-  margin-top: 46px;
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: space-between;
+  gap: 50px;
+  margin-top: 110px;
   align-items: flex-start;
 }
 
 .signatures .sig {
   flex: 1;
-  padding-top: 26px;
-  border-top: 1px solid #333;
-  font-size: 8.5px;
+  padding-top: 10px;
+  border-top: 1px solid #111;
+  font-size: 11px;
 }
 
 .signatures .sig strong {
   display: block;
   font-weight: 600;
+  color: #111;
+  margin-bottom: 2px;
 }
 
 .signatures .sig span {
   color: #555;
+  font-size: 10px;
 }
 
 .qr {
@@ -2783,27 +2842,81 @@
   width: 92px;
   height: 92px;
   place-items: center;
+  overflow: hidden;
   border: 1px solid #ddd;
-  background:
-    repeating-linear-gradient(90deg, #111 0 4px, #fff 4px 8px),
-    repeating-linear-gradient(0deg, #111 0 4px, transparent 4px 8px);
-  background-blend-mode: multiply;
+  background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
-.qr figure {
-  width: 66px;
-  height: 66px;
-  border: 4px solid #fff;
-  background:
-    repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+.letter-foot-qr {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-end !important;
+  margin-top: 24px;
+}
+
+.letter-foot-qr .foot-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.letter-foot-qr .qr-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.qr-box canvas,
+.qr-box img {
+  display: block;
+  width: 92px;
+  height: 92px;
 }
 
 .qr small {
   display: block;
+  max-width: 100px;
   margin-top: 5px;
   color: #666;
   font-size: 7px;
   line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.qr-foot {
+  width: 86px;
+  flex: 0 0 86px;
+}
+
+.qr-foot .qr-box {
+  width: 82px;
+  height: 82px;
+  padding: 4px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+}
+
+.qr-foot .qr-box canvas,
+.qr-foot .qr-box img {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: pixelated;
+}
+
+.letter-foot-qr {
+  align-items: center;
+}
+
+.letter-foot .foot-meta {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .letter-foot {
@@ -3011,7 +3124,12 @@
   font-weight: 600;
 }
 
-/* ------------------------------------------------ IMPRESIÓN ----- */
+@page {
+  size: letter;
+  margin: 0;
+}
+
+/* IMPRESIÓN */
 @media print {
 
   /* Ocultar elementos de navegación, modales, toasts y controles interactivos */
@@ -3022,6 +3140,8 @@
   .page-actions,
   .breadcrumb,
   .filters,
+  .report-filters,
+  #reportForm,
   #alcanceForm,
   .section-card-head .meta,
   .no-print,
@@ -3033,6 +3153,9 @@
   .comp-glass-backdrop,
   .pagination,
   .table-foot,
+  .overlay,
+  .modal,
+  .modal-backdrop,
   /* Sin logotipos ni membretes pesados arriba */
   .letter-top,
   .letter-logo,
@@ -3047,7 +3170,9 @@
     color: #000000 !important;
     font-size: 11pt !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 12mm 15mm !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   main {
@@ -3106,33 +3231,165 @@
   .letter-page {
     background: #ffffff !important;
     padding: 0 !important;
+    margin: 0 !important;
     min-height: 0 !important;
+    height: auto !important;
   }
 
   .letter {
     width: 100% !important;
     max-width: 100% !important;
-    padding: 0.25in !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0.3in 0.45in !important;
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 
   .letter h1 {
-    font-size: 18pt !important;
+    font-size: 16pt !important;
     margin-top: 0 !important;
     padding-top: 0 !important;
     border-bottom: 2px solid #0f172a !important;
-    padding-bottom: 8px !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 8px !important;
   }
 
-  @page {
-    size: letter;
-    margin: 0.5in;
+  .letter .band {
+    margin-top: 8px !important;
+    padding: 8px 12px !important;
+  }
+
+  .letter table th {
+    padding: 6px 4px !important;
+  }
+
+  .letter table td {
+    padding: 6px 4px !important;
+  }
+
+  .signatures {
+    margin-top: 100px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .signatures .sig {
+    padding-top: 8px !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .table-wrap {
+    overflow: visible !important;
+  }
+
+  .period-table,
+  .document-table,
+  .detail-pair table {
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: 8.5pt !important;
+    table-layout: auto !important;
+  }
+
+  .period-table th,
+  .period-table td,
+  .document-table th,
+  .document-table td {
+    padding: 5px 6px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  .letter-foot-qr {
+    margin-top: 14px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Impresión limpia de la ficha de empleado */
+  body[data-page="ficha"] {
+    padding: 10mm 15mm !important;
+  }
+
+  body[data-page="ficha"] .overlay,
+  body[data-page="ficha"] .modal,
+  body[data-page="ficha"] .modal-backdrop,
+  body[data-page="ficha"] .chev,
+  body[data-page="ficha"] .doc-link,
+  body[data-page="ficha"] .btn-anular-vacacion {
+    display: none !important;
+  }
+
+  body[data-page="ficha"] .ficha-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+  }
+
+  body[data-page="ficha"] .ficha-col {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    width: 100% !important;
+  }
+
+  body[data-page="ficha"] .data-list {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px 16px !important;
+  }
+
+  body[data-page="ficha"] .summary-cards {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 14px !important;
+    margin-bottom: 0 !important;
+  }
+
+  body[data-page="ficha"] .summary-card {
+    border: 1px solid #d1d5db !important;
+    padding: 12px 16px !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  body[data-page="ficha"] .summary-card .value {
+    font-size: 20pt !important;
+    line-height: 1.1 !important;
+  }
+
+  body[data-page="ficha"] .fifo-box {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+
+  body[data-page="ficha"] .fifo-box h3 {
+    margin-top: 0 !important;
+    font-size: 13pt !important;
+    color: #111827 !important;
+  }
+
+  body[data-page="ficha"] .fifo-total {
+    margin-top: 8px !important;
+    padding: 8px 12px !important;
+    font-weight: 600 !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
   }
 }
 
-/* ------------------------------------------------ RESPONSIVE EXTRA ----- */
+/* RESPONSIVE EXTRA */
 @media (max-width: 1180px) {
   .ficha-grid {
     grid-template-columns: 240px minmax(0, 1fr);
@@ -3360,9 +3617,7 @@
 }
 
 
-/* ============================================================
-   ESTILOS ESPECÍFICOS: IMPORTACIÓN DE VACACIONES (FIGMA / PDF)
-   ============================================================ */
+/* ESTILOS ESPECÍFICOS: IMPORTACIÓN DE VACACIONES (FIGMA / PDF) */
 
 /* Tabs para asignar información: Empleado existente / Registrar nuevo */
 .assign-tabs {
@@ -4131,7 +4386,7 @@
   gap: 12px;
 }
 
-/* ------------------------------------------------ PERIOD WARN NOTICE ----- */
+/* PERIOD WARN NOTICE */
 .period-warn-notice {
   margin-top: 10px;
   padding: 8px 12px;
@@ -4162,7 +4417,7 @@
   color: #c0392b;
 }
 
-/* ------------------------------------------------ PANEL PERIODOS ANCHO Y TABLA ----- */
+/* PANEL PERIODOS ANCHO Y TABLA */
 .config-panel.periods-panel {
   width: 510px !important;
   flex: 0 0 510px !important;
@@ -4208,7 +4463,7 @@
   font-size: 7.5px !important;
 }
 
-/* ------------------------------------------------ BUSCADOR COMBOBOX COLABORADOR ----- */
+/* BUSCADOR COMBOBOX COLABORADOR */
 .emp-search-wrapper {
   position: relative;
 }
@@ -4308,7 +4563,6 @@ input::-ms-reveal {
 
 .emp-search-dropdown {
   scrollbar-width: thin;
-  /* Liquid Glass */
   background: rgba(245, 245, 250, 0.72) !important;
   backdrop-filter: blur(28px) saturate(200%) !important;
   -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
@@ -4413,7 +4667,7 @@ input::-ms-reveal {
   font-size: 11.5px;
 }
 
-/* ── Liquid Glass Custom Select (Empresa, Saldo, etc.) ── */
+/* Select personalizado con búsqueda */
 .lg-select-wrapper {
   position: relative;
   display: block;
@@ -4462,7 +4716,6 @@ input::-ms-reveal {
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  /* Liquid Glass */
   background: rgba(245, 245, 250, 0.72);
   backdrop-filter: blur(28px) saturate(200%);
   -webkit-backdrop-filter: blur(28px) saturate(200%);
@@ -4501,7 +4754,7 @@ input::-ms-reveal {
   color: var(--wine, #7b2d3e);
 }
 
-/* ------------------------------------------------ DROPZONE MEJORADA ----- */
+/* DROPZONE MEJORADA */
 .dropzone {
   display: flex !important;
   flex-direction: column !important;
@@ -4561,7 +4814,7 @@ input::-ms-reveal {
   font-size: 10px !important;
 }
 
-/* ── Departamento Combobox buscable ── */
+/* Selector de departamento con búsqueda */
 .depto-combo-wrapper {
   position: relative;
 }
@@ -4610,7 +4863,6 @@ input::-ms-reveal {
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  /* Liquid Glass */
   background: rgba(245, 245, 250, 0.72);
   backdrop-filter: blur(28px) saturate(200%);
   -webkit-backdrop-filter: blur(28px) saturate(200%);
@@ -4765,9 +5017,7 @@ input::-ms-reveal {
   }
 }
 
-/* ============================================================
-   MODAL COMPROBANTE - DISEÑO SOBRIO Y PROFESIONAL
-   ============================================================ */
+/* MODAL COMPROBANTE - DISEÑO SOBRIO Y PROFESIONAL */
 .btn-preview-glass {
   display: inline-flex;
   align-items: center;

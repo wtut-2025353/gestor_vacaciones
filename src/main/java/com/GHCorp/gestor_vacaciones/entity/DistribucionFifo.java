@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -19,7 +20,10 @@ import java.math.BigDecimal;
 
 /** Distribución FIFO de los días descontados entre los periodos acreditados. */
 @Entity
-@Table(name = "distribucion_fifo")
+@Table(name = "distribucion_fifo", indexes = {
+        @Index(name = "idx_fifo_vacacion", columnList = "vacaciones_registro_id"),
+        @Index(name = "idx_fifo_periodo", columnList = "periodo_acreditado_id")
+})
 @Getter
 @Setter
 @NoArgsConstructor

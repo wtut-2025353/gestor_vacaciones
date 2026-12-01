@@ -15,14 +15,9 @@ import java.util.Locale;
 @Component("fmt")
 public class Formato {
 
-    private static final Locale ES = new Locale("es", "GT");
+    private static final Locale ES = Locale.of("es", "GT");
 
     public String fecha(LocalDate fecha) {
-        return fecha == null ? "—"
-                : String.format("%02d/%02d/%04d", fecha.getDayOfMonth(), fecha.getMonthValue(), fecha.getYear());
-    }
-
-    public String fechaCorta(LocalDate fecha) {
         return fecha == null ? "—"
                 : String.format("%02d/%02d/%04d", fecha.getDayOfMonth(), fecha.getMonthValue(), fecha.getYear());
     }
@@ -57,10 +52,6 @@ public class Formato {
         }
         String nombre = mes.getDisplayName(TextStyle.FULL, ES);
         return nombre.substring(0, 1).toUpperCase() + nombre.substring(1);
-    }
-
-    public String mayusculas(String texto) {
-        return texto == null ? "" : texto.toUpperCase(ES);
     }
 
     /** Día siguiente (para reincorporaciones). */

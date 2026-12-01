@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Operaciones transaccionales sobre registros de vacaciones. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -57,6 +56,23 @@ public class VacacionService {
                                       BigDecimal dias,
                                       String notas,
                                       boolean permitirNegativo) {
+        return registrar(empleado, inicio, fin, null, dias, notas, permitirNegativo,
+                VacacionRegistro.ORIGEN_MANUAL);
+    }
+
+    /**
+     * Registra un goce permitiendo indicar la fecha de regreso y el origen del
+     * registro (manual o importación masiva).
+     */
+    @Transactional
+    public VacacionRegistro registrar(Empleado empleado,
+                                      LocalDate inicio,
+                                      LocalDate fin,
+                                      LocalDate fechaRegreso,
+                                      BigDecimal dias,
+                                      String notas,
+                                      boolean permitirNegativo,
+                                      String origen) {
         if (empleado == null) {
             throw new IllegalArgumentException("El colaborador es obligatorio.");
         }
@@ -69,6 +85,10 @@ public class VacacionService {
         if (dias == null || dias.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Los días a descontar deben ser mayores que cero.");
         }
+        double valDias = dias.doubleValue();
+        if (Math.abs((valDias * 2) - Math.round(valDias * 2)) > 1e-6) {
+            throw new IllegalArgumentException("Los días de vacaciones deben ser múltiplos de 0.5 (ej. 0.5, 1, 1.5, 2, 2.5).");
+        }
 
         VacationCalculatorService.Distribucion distribucion =
                 calculator.distribuir(empleado, dias.doubleValue());
@@ -79,15 +99,18 @@ public class VacacionService {
                             + VacationCalculatorService.redondear(distribucion.excedente()) + " días.");
         }
 
+        LocalDate regreso = fechaRegreso != null ? fechaRegreso : fin.plusDays(1);
         UsuarioRrhh usuario = usuarioActual();
         VacacionRegistro registro = registroRepository.save(VacacionRegistro.builder()
                 .empleado(empleado)
                 .usuarioRegistro(usuario)
                 .fechaInicio(inicio)
                 .fechaFin(fin)
-                .fechaRegreso(fin.plusDays(1))
+                .fechaRegreso(regreso)
                 .diasDescontados(dias)
                 .notas(notas)
+                .origen(origen == null || origen.isBlank()
+                        ? VacacionRegistro.ORIGEN_MANUAL : origen)
                 .dejaSaldoNegativo(distribucion.dejaSaldoNegativo())
                 .estado(estadoPara(inicio, fin))
                 .build());
@@ -230,12 +253,8 @@ public class VacacionService {
     }
 
     private UsuarioRrhh usuarioPorDefecto() {
-        List<UsuarioRrhh> activos = usuarioRepository.findByActivoTrueOrderByNombreCompletoAsc();
-        if (!activos.isEmpty()) {
-            return activos.get(0);
-        }
-        return usuarioRepository.findAll().stream()
-                .findFirst()
+        return usuarioRepository.findFirstByActivoTrueOrderByNombreCompletoAsc()
+                .or(usuarioRepository::findFirstByOrderByIdAsc)
                 .orElseThrow(() -> new IllegalStateException("No hay usuarios de RRHH configurados."));
     }
 

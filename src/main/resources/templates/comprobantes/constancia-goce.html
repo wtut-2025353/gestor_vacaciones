@@ -44,7 +44,7 @@
             <div>
                 <p th:text="'Días a gozar: ' + ${fmt.fecha(c.goceInicio)} + ' al ' + ${fmt.fecha(c.goceFin)}">Días a
                     gozar: 02/11/2026 al 08/11/2026</p>
-                <p th:text="'Reincorporación: ' + ${fmt.fecha(fmt.siguiente(c.goceFin))}">Reincorporación: 09/11/2026
+                <p th:text="'Reincorporación: ' + ${fmt.fecha(c.fechaRegreso != null ? c.fechaRegreso : (c.goceFin != null ? fmt.siguiente(c.goceFin) : null))}">Reincorporación: 09/11/2026
                 </p>
             </div>
             <strong th:text="'Solicitados: ' + ${fmt.dias(c.dias)} + ' días'">Solicitados: 7 días</strong>
@@ -60,14 +60,20 @@
                 </tr>
             </thead>
             <tbody>
-                <tr th:if="${periodo != null}">
+                <tr th:each="f : ${desgloseFifo}">
+                    <td th:text="${f.etiqueta} + (${f.acreditacion != null} ? ' · ' + ${fmt.fecha(f.acreditacion)} : '')">2024–2025 · 15/03/2025</td>
+                    <td class="num" th:text="${fmt.dias(f.disponiblesAntes)}">1.5</td>
+                    <td class="num" th:text="${fmt.dias(f.aplicados)}">1.5</td>
+                    <td class="num" th:text="${fmt.dias(f.restante)}">0</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(desgloseFifo) and periodo != null}">
                     <td th:text="${periodo.etiqueta} + ' · ' + ${fmt.fecha(periodo.acreditacion)}">2024–2025 ·
                         15/03/2025</td>
                     <td class="num" th:text="${fmt.dias(periodo.pendientes + c.dias)}">9</td>
                     <td class="num" th:text="${fmt.dias(c.dias)}">7</td>
                     <td class="num" th:text="${fmt.dias(periodo.pendientes)}">2</td>
                 </tr>
-                <tr th:if="${periodo == null}">
+                <tr th:if="${#lists.isEmpty(desgloseFifo) and periodo == null}">
                     <td th:text="${c.periodoOrigen}">2024–2025</td>
                     <td class="num" th:text="${fmt.dias(c.dias)}">7</td>
                     <td class="num" th:text="${fmt.dias(c.dias)}">7</td>
@@ -90,20 +96,31 @@
                 <span>Firma del colaborador</span>
             </div>
             <div class="sig">
-                <strong>Autorización de RRHH · nombre vía QR</strong>
-            </div>
-            <div class="qr">
-                <div class="qr-box">
-                    <figure></figure>
-                </div>
-                <small>QR informativo de muestra.<br>No es funcional ni verificable.</small>
+                <strong>Autorización de Recursos Humanos</strong>
             </div>
         </div>
 
-        <div class="letter-foot">
+        <div class="letter-foot letter-foot-qr">
+            <div class="foot-meta">
+                <span th:text="'Emitido: ' + ${fmt.hora(c.emisionHora)} + ' · Código: ' + ${c.folio}">
+                    Emitido: - · Código: -
+                </span>
+                <span
+                    th:text="' · Documento de uso interno'">
+                    · Documento de uso interno
+                </span>
+            </div>
+            <div class="qr qr-foot">
+                <div class="qr-box"
+                    th:attr="data-qr=${'GH Corp · Vacaciones' + '&#10;' + 'Folio: ' + c.folio + '&#10;' + 'Colaborador: ' + c.empleado + '&#10;' + 'Días: ' + fmt.dias(c.dias) + ' (' + c.periodoOrigen + ')' + '&#10;' + 'Fechas: ' + fmt.fecha(c.goceInicio) + ' al ' + fmt.fecha(c.goceFin)}"
+                    th:title="'Verificación ' + ${c.folio}"></div>
+                <small th:text="'Código: ' + ${c.folio}">Código: -</small>
+            </div>
         </div>
     </article>
 
+    <script th:src="@{/js/qrcode.min.js}"></script>
+    <script th:src="@{/js/comprobantes-qr.js}"></script>
 </body>
 
 </html>

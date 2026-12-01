@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
@@ -24,7 +25,12 @@ import java.time.LocalDateTime;
 
 /** Comprobante / constancia emitida (solicitud de vacaciones o constancia histórica). */
 @Entity
-@Table(name = "comprobantes")
+@Table(name = "comprobantes", indexes = {
+        @Index(name = "idx_comprobantes_empleado", columnList = "empleado_id"),
+        @Index(name = "idx_comprobantes_fecha_emision", columnList = "fecha_emision"),
+        @Index(name = "idx_comprobantes_anulado", columnList = "anulado"),
+        @Index(name = "idx_comprobantes_vacacion", columnList = "vacaciones_registro_id")
+})
 @Getter
 @Setter
 @NoArgsConstructor

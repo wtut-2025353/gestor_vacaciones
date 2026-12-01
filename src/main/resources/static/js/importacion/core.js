@@ -1,7 +1,4 @@
-/* ==========================================================================
- * importacion/core.js — Estado compartido y helpers DOM del importador.
- * Expone todo en window.Imp para los módulos siguientes.
- * ========================================================================== */
+// Estado compartido del importador. Los demás módulos lo consumen desde window.Imp.
 (function (Imp) {
   "use strict";
 
@@ -18,7 +15,6 @@
     "I7": "Departamento:",
     "J7": "Ventas",
 
-    // Periodo 1
     "A11": "Detalle dos",
     "B11": "de días tom a",
     "D13": "Detalle de días tomados",
@@ -41,7 +37,6 @@
     "D22": "7-Feb-22", "E22": "2/9/22", "F22": "3", "G22": "5/16/20", "I22": "5/15/21",
     "E23": "Total por período", "F23": "15", "G23": "5/16/20", "I23": "5/15/21",
 
-    // Periodo 2
     "D25": "Detalle de días tomados",
     "G25": "Correspondientes al",
     "H25": "periodo (D/M/A):",
@@ -65,7 +60,6 @@
     "E37": "Total por período", "F37": "15", "G37": "5/16/21", "I37": "5/15/22"
   };
 
-  // Helper DOM
   const $ = (s, root) => (root || document).querySelector(s);
   const $$ = (s, root) => Array.from((root || document).querySelectorAll(s));
 
@@ -82,6 +76,10 @@
     sheetNames: ["Hoja 1"],
     activeSheetName: "Hoja 1",
     gridCells: {},
+    gridCellDates: {},
+    colDateOrder: {},
+    deletedPeriodIds: [],
+    deletedRegistroIds: [],
     colsList: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"],
     totalRows: 0,
 
@@ -171,6 +169,16 @@
       ]
     }
   ];
+
+  /** Escapa texto no confiable antes de interpolarlo en innerHTML. */
+  Imp.escapeHtml = function (value) {
+    return String(value === undefined || value === null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  };
 
   Imp.$ = $;
   Imp.$$ = $$;

@@ -1,6 +1,5 @@
 package com.GHCorp.gestor_vacaciones.dto;
 
-/** Estado de un registro de vacaciones para las vistas. */
 public enum EstadoRegistro {
     PROXIMO("Próximo(a) a gozar"),
     EN_CURSO("En vacaciones"),

@@ -1,6 +1,5 @@
 package com.GHCorp.gestor_vacaciones.dto;
 
-/** Estado del colaborador dentro de la plantilla. */
 public enum EstadoEmpleado {
     ACTIVO("Activo"),
     BAJA("Dado de baja"),

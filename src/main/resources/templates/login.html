@@ -34,7 +34,7 @@
                     <div class="input-icon">
                         <svg fill="none"><use href="#i-mail"/></svg>
                         <input class="input" id="username" name="username" type="email" autocomplete="username"
-                               placeholder="nombre@dhic.com" value="lucia.mendoza@dhic.com">
+                               placeholder="correo@empresa.com" required>
                     </div>
                 </div>
 
@@ -88,6 +88,10 @@
             window.Vac.toast("info", "Recuperar contraseña",
                 "Solicita el restablecimiento al administrador interno de RRHH.");
         });
+        var params = new URLSearchParams(window.location.search);
+        if (params.has("expired")) {
+            window.Vac.toast("warning", "Sesión expirada", "Tu sesión ha expirado. Por favor ingresa nuevamente.");
+        }
         var form = document.getElementById("loginForm");
         if (form.dataset.error === "true") {
             window.Vac.toast("error", "No pudimos iniciar tu sesión", "Verifica tu correo y contraseña corporativos.");

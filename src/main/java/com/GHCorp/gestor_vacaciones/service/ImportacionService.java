@@ -12,7 +12,10 @@ import com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado;
 import com.GHCorp.gestor_vacaciones.entity.PeriodoAcreditado;
 import com.GHCorp.gestor_vacaciones.entity.ReglaIndividual;
 import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
+import com.GHCorp.gestor_vacaciones.repository.AnulacionRepository;
+import com.GHCorp.gestor_vacaciones.repository.ComprobanteRepository;
 import com.GHCorp.gestor_vacaciones.repository.DepartamentoRepository;
+import com.GHCorp.gestor_vacaciones.repository.DistribucionFifoRepository;
 import com.GHCorp.gestor_vacaciones.repository.EmpleadoRepository;
 import com.GHCorp.gestor_vacaciones.repository.EmpresaRepository;
 import com.GHCorp.gestor_vacaciones.repository.PeriodoAcreditadoRepository;
@@ -20,6 +23,7 @@ import com.GHCorp.gestor_vacaciones.repository.ReglaIndividualRepository;
 import com.GHCorp.gestor_vacaciones.repository.VacacionRegistroRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +31,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Guarda en MySQL los periodos y vacaciones preparados por el importador Excel. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -39,11 +42,19 @@ public class ImportacionService {
     private final ReglaIndividualRepository reglaRepository;
     private final PeriodoAcreditadoRepository periodoRepository;
     private final VacacionRegistroRepository registroRepository;
+    private final DistribucionFifoRepository distribucionRepository;
+    private final ComprobanteRepository comprobanteRepository;
+    private final AnulacionRepository anulacionRepository;
     private final VacacionService vacacionService;
+    private final EmpleadoService empleadoService;
 
     @Transactional
+    @CacheEvict(value = {"colaboradores", "empresas", "departamentos", "totalActivos"}, allEntries = true)
     public ResultadoImportacion importar(ImportacionRequest solicitud) {
-        if (solicitud == null || solicitud.periodos() == null || solicitud.periodos().isEmpty()) {
+        boolean tieneEliminaciones = (solicitud != null) && (
+                (solicitud.periodosAEliminar() != null && !solicitud.periodosAEliminar().isEmpty())
+                || (solicitud.registrosAEliminar() != null && !solicitud.registrosAEliminar().isEmpty()));
+        if (solicitud == null || ((solicitud.periodos() == null || solicitud.periodos().isEmpty()) && !tieneEliminaciones)) {
             throw new IllegalArgumentException("El archivo no contiene periodos para importar.");
         }
 
@@ -55,6 +66,10 @@ public class ImportacionService {
                         "No se encontró el colaborador indicado en la base de datos.");
             }
             empleado = crearEmpleado(solicitud);
+        }
+
+        if (!crearColaborador) {
+            procesarEliminaciones(empleado.getId(), solicitud);
         }
 
         int periodosCreados = 0;
@@ -85,13 +100,13 @@ public class ImportacionService {
             PeriodoAcreditado periodo = periodoRepository
                     .findByEmpleadoIdAndNumeroAniversario(empleado.getId(), numero)
                     .orElse(null);
+            BigDecimal otorgados = periodoImportado.diasOtorgados() == null
+                    ? BigDecimal.ZERO : periodoImportado.diasOtorgados();
+            LocalDate acreditacion = periodoImportado.fechaAcreditacion() != null
+                    ? periodoImportado.fechaAcreditacion()
+                    : pFin.plusDays(1);
             if (periodo == null) {
-                BigDecimal otorgados = periodoImportado.diasOtorgados() == null
-                        ? BigDecimal.ZERO : periodoImportado.diasOtorgados();
                 BigDecimal gozados = sumaVacaciones(periodoImportado);
-                LocalDate acreditacion = periodoImportado.fechaAcreditacion() != null
-                        ? periodoImportado.fechaAcreditacion()
-                        : pFin.plusDays(1);
                 periodo = periodoRepository.save(PeriodoAcreditado.builder()
                         .empleado(empleado)
                         .numeroAniversario(numero)
@@ -104,9 +119,14 @@ public class ImportacionService {
                         .abiertoAnticipado(false)
                         .build());
                 periodosCreados++;
-            }
-            if (periodoImportado.fechaAcreditacion() != null && periodo.getFechaAcreditacion() == null) {
-                periodo.setFechaAcreditacion(periodoImportado.fechaAcreditacion());
+            } else {
+                // Permitir editar fechas y días otorgados de un periodo ya existente
+                periodo.setFechaInicio(pIni);
+                periodo.setFechaFin(pFin);
+                periodo.setFechaAcreditacion(acreditacion);
+                if (periodoImportado.diasOtorgados() != null) {
+                    periodo.setDiasOtorgados(otorgados);
+                }
                 periodoRepository.save(periodo);
             }
 
@@ -132,16 +152,34 @@ public class ImportacionService {
                         .findByEmpleadoIdAndFechaInicioAndFechaFin(
                                 empleado.getId(), vIni, vFin);
                 if (!existentes.isEmpty()) {
+                    VacacionRegistro existente = existentes.get(0);
+                    boolean cambio = false;
+                    if (vacacion.dias() != null && existente.getDiasDescontados() != null
+                            && vacacion.dias().compareTo(existente.getDiasDescontados()) != 0) {
+                        existente.setDiasDescontados(vacacion.dias());
+                        cambio = true;
+                    }
+                    if (vacacion.notas() != null && !vacacion.notas().equals(existente.getNotas())) {
+                        existente.setNotas(vacacion.notas());
+                        cambio = true;
+                    }
+                    if (cambio) {
+                        registroRepository.save(existente);
+                    }
                     registrosOmitidos++;
                     continue;
                 }
-                vacacionService.registrar(empleado, vIni, vFin,
-                        vacacion.dias(), vacacion.notas(), true);
+                vacacionService.registrar(empleado, vIni, vFin, null,
+                        vacacion.dias(), vacacion.notas(), true,
+                        VacacionRegistro.ORIGEN_IMPORTACION);
                 registrosCreados++;
             }
             indice++;
         }
 
+        if (solicitud.periodosAEliminar() == null || solicitud.periodosAEliminar().isEmpty()) {
+            empleadoService.sincronizarPeriodosActivo(empleado.getId());
+        }
         vacacionService.sincronizarPendientes(empleado);
 
         ResultadoImportacion resultado = new ResultadoImportacion(
@@ -157,6 +195,33 @@ public class ImportacionService {
         return resultado;
     }
 
+    private void procesarEliminaciones(Long empleadoId, ImportacionRequest solicitud) {
+        if (solicitud.registrosAEliminar() != null) {
+            for (Long regId : solicitud.registrosAEliminar()) {
+                if (regId == null) continue;
+                registroRepository.findById(regId).ifPresent(reg -> {
+                    if (reg.getEmpleado() != null && empleadoId.equals(reg.getEmpleado().getId())) {
+                        anulacionRepository.findByVacacionRegistroId(regId).ifPresent(anulacionRepository::delete);
+                        comprobanteRepository.deleteAll(comprobanteRepository.findByVacacionRegistroId(regId));
+                        distribucionRepository.deleteByVacacionRegistroId(regId);
+                        registroRepository.delete(reg);
+                    }
+                });
+            }
+        }
+        if (solicitud.periodosAEliminar() != null) {
+            for (Long perId : solicitud.periodosAEliminar()) {
+                if (perId == null) continue;
+                periodoRepository.findById(perId).ifPresent(per -> {
+                    if (per.getEmpleado() != null && empleadoId.equals(per.getEmpleado().getId())) {
+                        distribucionRepository.deleteAll(distribucionRepository.findByPeriodoAcreditadoId(perId));
+                        periodoRepository.delete(per);
+                    }
+                });
+            }
+        }
+    }
+
     private static BigDecimal sumaVacaciones(PeriodoImportado periodo) {
         if (periodo.vacaciones() == null) {
             return BigDecimal.ZERO;
@@ -167,7 +232,6 @@ public class ImportacionService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    // ------------------------------------------------------------------ resolución del colaborador
 
     private Empleado resolverEmpleado(ImportacionRequest solicitud) {
         if (solicitud.empleadoId() != null) {
@@ -176,11 +240,24 @@ public class ImportacionService {
                 return porId;
             }
         }
-        String nombre = TextoUtils.normalizar(solicitud.empleadoNombre());
+        String nombreOriginal = solicitud.empleadoNombre() == null
+                ? "" : solicitud.empleadoNombre().trim();
+        String nombre = TextoUtils.normalizar(nombreOriginal);
         if (nombre.isBlank()) {
             return null;
         }
-        return empleadoRepository.findAll().stream()
+
+        Empleado exacto = empleadoRepository.findByNombreCompletoIgnoreCase(nombreOriginal)
+                .orElse(null);
+        if (exacto != null) {
+            return exacto;
+        }
+
+        // Búsqueda acotada por la primera palabra para no cargar toda la tabla.
+        String primerToken = nombreOriginal.split("\\s+")[0];
+        return empleadoRepository
+                .findByNombreCompletoContainingIgnoreCaseOrderByNombreCompletoAsc(primerToken)
+                .stream()
                 .filter(empleado -> TextoUtils.normalizar(empleado.getNombreCompleto()).equals(nombre))
                 .findFirst()
                 .orElse(null);
@@ -190,7 +267,7 @@ public class ImportacionService {
         if (solicitud.fechaIngreso() == null) {
             throw new IllegalArgumentException("La fecha de ingreso es obligatoria para crear el colaborador.");
         }
-        String nombre = solicitud.empleadoNombre();
+        String nombre = TextoUtils.capitalizarNombre(solicitud.empleadoNombre());
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre del colaborador es obligatorio.");
         }
@@ -205,14 +282,14 @@ public class ImportacionService {
             throw new IllegalArgumentException("El puesto del colaborador es obligatorio.");
         }
 
-        String nombreEmpresa = solicitud.empresa().trim();
+        String nombreEmpresa = TextoUtils.capitalizarNombre(solicitud.empresa());
         Empresa empresa = empresaRepository.findByNombreIgnoreCase(nombreEmpresa)
                 .orElseGet(() -> empresaRepository.save(Empresa.builder()
                         .nombre(nombreEmpresa)
                         .activa(true)
                         .build()));
 
-        String nombreDepartamento = solicitud.departamento().trim();
+        String nombreDepartamento = TextoUtils.capitalizarNombre(solicitud.departamento());
         Departamento departamento = departamentoRepository
                 .findByNombreIgnoreCaseAndEmpresaId(nombreDepartamento, empresa.getId())
                 .orElseGet(() -> departamentoRepository.save(Departamento.builder()
@@ -221,12 +298,12 @@ public class ImportacionService {
                         .build()));
 
         Empleado empleado = empleadoRepository.save(Empleado.builder()
-                .nombreCompleto(nombre.trim())
+                .nombreCompleto(nombre)
                 .correo(solicitud.correo())
                 .telefono(solicitud.telefono())
                 .empresa(empresa)
                 .departamento(departamento)
-                .puesto(solicitud.puesto().trim())
+                .puesto(TextoUtils.capitalizarCargo(solicitud.puesto()))
                 .fechaIngreso(solicitud.fechaIngreso())
                 .estado(EstadoEmpleado.ACTIVO)
                 .build());

@@ -1,26 +1,25 @@
-/* ==========================================================================
- * importacion/excel.js — ExcelParser (I/O): lectura de archivos .xlsx/.xls/
- * .csv/.json, extracción de celdas y pestañas de hojas.
- * ========================================================================== */
+// Lectura de archivos Excel/CSV/JSON y extracción de celdas.
 (function (Imp) {
   "use strict";
 
   const { $, $$, state, SAMPLE_GRID_CELLS } = Imp;
+  const esc = Imp.escapeHtml;
 
   function processSelectedFile(file) {
     if (!file) return;
 
     state.file = file.name;
-    // Al cargar un archivo real del usuario, empezamos con lista de periodos limpia (sin mocks)
+    // Al cargar un archivo real del usuario, empezamos con lista de periodos limpia (y precargamos los de BD si es colaborador existente)
     state.periods = [];
+    if (state.mainMode === "existing" && state.existingDbPeriods && state.existingDbPeriods.length > 0 && typeof Imp.cargarPeriodosExistentesEnEditor === "function") {
+      Imp.cargarPeriodosExistentesEnEditor();
+    }
 
-    // Actualizar nombre en la interfaz
     const chipName = $("#fileChipName");
     if (chipName) chipName.textContent = file.name;
     const sheetFile = $("#sheetFile");
     if (sheetFile) sheetFile.textContent = file.name;
 
-    // Mostrar estado de carga en las dropzones
     $$(".dz-idle").forEach(el => el.hidden = true);
     $$(".dz-loading").forEach(el => el.hidden = false);
 
@@ -47,7 +46,6 @@
       return;
     }
 
-    // Archivo Excel real (.xlsx, .xls, .csv)
     const reader = new FileReader();
     reader.onload = function (e) {
       try {
@@ -71,7 +69,6 @@
         state.sheetNames = workbook.SheetNames;
         state.activeSheetName = workbook.SheetNames[0];
 
-        // Cargar celdas de la hoja activa
         loadSheetData(state.activeSheetName);
 
         finishLoadingFile(`Se cargó correctamente "${file.name}" con ${workbook.SheetNames.length} hoja(s).`);
@@ -92,7 +89,6 @@
     const fileInput = $("#fileInput");
     if (fileInput) fileInput.value = "";
 
-    // Avanzar a Paso 2: Explorar Excel
     Imp.setStep(1);
 
     if (window.Vac && typeof window.Vac.toast === "function") {
@@ -119,6 +115,8 @@
     state.activeSheetName = sheetName;
     const worksheet = state.workbook.Sheets[sheetName];
     state.gridCells = {};
+    state.gridCellDates = {};
+    state.colDateOrder = {};
 
     if (!worksheet) {
       Imp.renderSpreadsheet();
@@ -137,23 +135,58 @@
       } catch (e) { }
     }
 
-    // Extraer todas las celdas de la hoja del usuario
+    const colVotes = {};
+
     for (let key in worksheet) {
       if (key.startsWith("!")) continue;
       const cell = worksheet[key];
       if (!cell) continue;
 
+      let exactDate = null;
+      if (cell.t === "d" && cell.v instanceof Date && !isNaN(cell.v.getTime())) {
+        // SheetJS crea cell.v en UTC (a veces con 23:59:59Z por precisión flotante).
+        // Leer componentes UTC evita que en UTC-6 (Guatemala) retroceda 1 día.
+        const safeDate = new Date(cell.v.getTime() + 60000);
+        const y = safeDate.getUTCFullYear();
+        const m = safeDate.getUTCMonth();
+        const d = safeDate.getUTCDate();
+        state.gridCellDates[key] = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        exactDate = new Date(y, m, d);
+      }
+
       let formatted = "";
       if (cell.w !== undefined) {
         formatted = cell.w;
       } else if (cell.v !== undefined) {
-        if (cell.t === "d" && cell.v instanceof Date) {
-          formatted = cell.v.toLocaleDateString();
+        if (exactDate) {
+          formatted = exactDate.toLocaleDateString();
         } else {
           formatted = String(cell.v);
         }
       }
       state.gridCells[key] = formatted;
+
+      // Votación por columna para autodetectar formato MM/DD vs DD/MM en texto
+      const colMatch = key.match(/^([A-Z]+)/);
+      if (colMatch && formatted) {
+        const col = colMatch[1];
+        if (!colVotes[col]) colVotes[col] = { dmy: 0, mdy: 0 };
+        const m = String(formatted).trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
+        if (m) {
+          const n1 = parseInt(m[1], 10);
+          const n2 = parseInt(m[2], 10);
+          if (exactDate && n1 !== n2) {
+            const realM = exactDate.getMonth() + 1;
+            const realD = exactDate.getDate();
+            if (n1 === realM && n2 === realD) colVotes[col].mdy += 2;
+            else if (n1 === realD && n2 === realM) colVotes[col].dmy += 2;
+          } else if (n1 <= 12 && n2 > 12 && n2 <= 31) {
+            colVotes[col].mdy++;
+          } else if (n1 > 12 && n1 <= 31 && n2 <= 12) {
+            colVotes[col].dmy++;
+          }
+        }
+      }
 
       try {
         const coord = XLSX.utils.decode_cell(key);
@@ -162,7 +195,14 @@
       } catch (e) { }
     }
 
-    // Generar nombres de columnas (A, B, C... Z, AA, AB...)
+    for (const col in colVotes) {
+      if (colVotes[col].mdy > colVotes[col].dmy) {
+        state.colDateOrder[col] = "MDY";
+      } else if (colVotes[col].dmy > colVotes[col].mdy) {
+        state.colDateOrder[col] = "DMY";
+      }
+    }
+
     state.colsList = [];
     const limitCol = Math.min(maxColIdx, 51);
     for (let c = 0; c <= limitCol; c++) {
@@ -184,9 +224,10 @@
     const tabsContainer = $("#sheetTabs");
     if (!tabsContainer) return;
 
+    tabsContainer.hidden = !state.file;
     tabsContainer.innerHTML = (state.sheetNames || ["Hoja 1"]).map(name => `
-      <button type="button" class="${name === state.activeSheetName ? 'active' : ''}" data-sheet="${name}">
-        ${name}
+      <button type="button" class="${name === state.activeSheetName ? 'active' : ''}" data-sheet="${esc(name)}">
+        ${esc(name)}
       </button>
     `).join("");
 

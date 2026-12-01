@@ -96,19 +96,18 @@
                     <div class="field">
                         <label for="desde">Emisión desde</label>
                         <input class="input" id="desde" name="desde" type="date"
-                               th:value="${fmt.iso(desde)}">
+                               th:value="${desde != null ? fmt.iso(desde) : ''}">
                     </div>
                     <div class="field">
                         <label for="hasta">Emisión hasta</label>
                         <input class="input" id="hasta" name="hasta" type="date"
-                               th:value="${fmt.iso(hasta)}">
+                               th:value="${hasta != null ? fmt.iso(hasta) : ''}">
                     </div>
                     <div class="filters-actions">
                         <button type="submit" class="btn btn-primary">
                             <svg fill="none"><use href="#i-filter"/></svg>Aplicar filtros
                         </button>
-                        <button type="button" class="btn btn-secondary" data-export="pdf"
-                                data-export-name="comprobantes">
+                        <button type="button" class="btn btn-secondary" id="btnExportComprobantesPdf">
                             <svg fill="none"><use href="#i-download"/></svg>Exportar PDF
                         </button>
                         <a class="btn btn-ghost" th:href="@{/comprobantes}">Limpiar</a>
@@ -122,21 +121,21 @@
                     <span class="count" th:text="${pagina.total} + ' documentos en el periodo'">25 documentos en el periodo</span>
                 </div>
                 <p class="aviso-foot" style="padding-top:0">
-                    <span th:text="${fmt.fecha(desde)} + ' – ' + ${fmt.fecha(hasta)}">01/10/2026 – 27/10/2026</span>
+                    <span th:text="${(desde != null or hasta != null) ? ((desde != null ? fmt.fecha(desde) : 'Inicio') + ' – ' + (hasta != null ? fmt.fecha(hasta) : 'Hoy')) : 'Todo el historial'}">Todo el historial</span>
                     · Orden: fecha de emisión, más reciente primero
                 </p>
 
                 <div class="table-wrap">
-                    <table class="table document-table" data-sortable>
+                    <table class="table document-table" id="compTable">
                         <thead>
                         <tr>
-                            <th data-sort="date">Emisión</th>
-                            <th data-sort="text">Colaborador</th>
-                            <th data-sort="text">Departamento</th>
+                            <th>Emisión</th>
+                            <th>Colaborador</th>
+                            <th>Departamento</th>
                             <th>Correspondientes al periodo</th>
-                            <th data-sort="number">Goce / días</th>
-                            <th data-sort="text">Estado</th>
-                            <th class="actions-cell">Documento</th>
+                            <th>Goce / días</th>
+                            <th>Estado</th>
+                            <th class="actions-cell no-print">Documento</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -149,7 +148,7 @@
                                      data-puesto=${c.puesto != null ? c.puesto : 'Colaborador'},
                                      data-emision=${fmt.fecha(c.emision)},
                                      data-rango=${fmt.fecha(c.goceInicio)} + ' al ' + ${fmt.fecha(c.goceFin)},
-                                     data-regreso=${fmt.fecha(fmt.siguiente(c.goceFin))},
+                                     data-regreso=${fmt.fecha(c.fechaRegreso)},
                                      data-dias=${fmt.dias(c.dias)},
                                      data-periodo=${c.periodoOrigen},
                                      data-estado=${c.estado.etiqueta},
@@ -178,7 +177,7 @@
                                       th:classappend="${c.estado.name() == 'ANULADO' ? 'status-error' : (c.estado.name() == 'EN_CURSO' ? 'status-warn' : (c.estado.name() == 'PROXIMO' ? 'status-wine' : 'status-green'))}"
                                       th:text="${c.estado.etiqueta}">Próximo(a) a gozar</span>
                             </td>
-                            <td class="actions-cell">
+                            <td class="actions-cell no-print">
                                 <button type="button" class="btn-preview-glass btn-view-comp" title="Vista rápida Liquid Glass">
                                     <svg fill="none" width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                     Ver recibo
@@ -228,12 +227,8 @@
 </div>
 
 
-    <!-- ============================================================
-         MODAL DETALLE RÁPIDO COMPROBANTE (LIQUID GLASS)
-         ============================================================ -->
     <div id="compGlassModal" class="comp-glass-backdrop" style="display: none;">
         <div class="comp-glass-card">
-            <!-- Botón cerrar -->
             <button type="button" class="comp-glass-close" id="compGlassCloseBtn" title="Cerrar (Esc)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -241,7 +236,6 @@
                 </svg>
             </button>
 
-            <!-- Encabezado del recibo -->
             <div class="comp-glass-header">
                 <div class="comp-badge-pill" id="mEstadoPill">Próximo a gozar</div>
                 <div class="comp-header-meta">
@@ -252,9 +246,7 @@
                 <p class="comp-glass-sub" id="mEmisionFecha">Emitido el 27/10/2026</p>
             </div>
 
-            <!-- Cuerpo del recibo -->
             <div class="comp-glass-body">
-                <!-- Colaborador info -->
                 <div class="comp-info-chip">
                     <div class="comp-avatar" id="mAvatar">AR</div>
                     <div class="comp-colab-details">
@@ -263,7 +255,6 @@
                     </div>
                 </div>
 
-                <!-- Resumen de días -->
                 <div class="comp-dates-banner">
                     <div>
                         <span class="label">Periodo de descanso</span>
@@ -276,7 +267,6 @@
                     </div>
                 </div>
 
-                <!-- Detalle técnico -->
                 <div class="comp-details-grid">
                     <div class="detail-cell">
                         <span class="tit">Periodo de origen (FIFO)</span>
@@ -288,20 +278,17 @@
                     </div>
                 </div>
 
-                <!-- Notas -->
                 <div class="comp-glass-notes" id="mNotasBox">
                     <span class="tit">Observaciones registradas:</span>
                     <p id="mNota">Goce de vacaciones registrado en el expediente del colaborador.</p>
                 </div>
 
-                <!-- Alerta de anulación si aplica -->
                 <div class="comp-anulado-alert" id="mAnuladoAlert" style="display:none;">
                     <strong>Documento Anulado</strong>
                     <p id="mMotivoAnulado">Motivo: Solicitud cancelada por el colaborador.</p>
                 </div>
             </div>
 
-            <!-- Pie del modal con acciones rápidas -->
             <div class="comp-glass-footer">
                 <button type="button" id="mVerBoletaBtn" class="btn btn-primary" style="flex:1;">
                     <svg fill="none" width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 14h12v8H6z"></path></svg>
@@ -318,6 +305,7 @@
 window.SERVER_COLABORADORES = /*[[${colaboradores}]]*/ [];
 /*]]>*/
 document.addEventListener("DOMContentLoaded", function() {
+    var esc = window.Vac.escapeHtml;
     var searchInput = document.getElementById("q");
     var resultsBox = document.getElementById("compSearchResults");
     var clearBtn = document.getElementById("clearCompSearchBtn");
@@ -332,10 +320,10 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function resaltarCoincidencias(textoOriginal, busqueda) {
-        if (!textoOriginal || !busqueda) return textoOriginal || "";
+        if (!textoOriginal || !busqueda) return esc(textoOriginal || "");
         var str = textoOriginal + "";
         var qTokens = normalizar(busqueda).trim().split(/\s+/).filter(Boolean);
-        if (qTokens.length === 0) return str;
+        if (qTokens.length === 0) return esc(str);
 
         var normStr = normalizar(str);
         var intervals = [];
@@ -350,7 +338,7 @@ document.addEventListener("DOMContentLoaded", function() {
             }
         });
 
-        if (intervals.length === 0) return str;
+        if (intervals.length === 0) return esc(str);
 
         intervals.sort(function(a, b) { return a[0] - b[0]; });
         var merged = [intervals[0]];
@@ -367,11 +355,11 @@ document.addEventListener("DOMContentLoaded", function() {
         var result = "";
         var lastIdx = 0;
         merged.forEach(function(interval) {
-            result += str.substring(lastIdx, interval[0]);
-            result += '<mark class="search-highlight">' + str.substring(interval[0], interval[1]) + '</mark>';
+            result += esc(str.substring(lastIdx, interval[0]));
+            result += '<mark class="search-highlight">' + esc(str.substring(interval[0], interval[1])) + '</mark>';
             lastIdx = interval[1];
         });
-        result += str.substring(lastIdx);
+        result += esc(str.substring(lastIdx));
         return result;
     }
 
@@ -425,8 +413,8 @@ document.addEventListener("DOMContentLoaded", function() {
                     }
                 }
 
-                return '<div class="emp-search-item" data-nombre="' + emp.nombre + '">' +
-                    '<div class="emp-search-avatar">' + initials + '</div>' +
+                return '<div class="emp-search-item" data-nombre="' + esc(emp.nombre) + '">' +
+                    '<div class="emp-search-avatar">' + esc(initials) + '</div>' +
                     '<div class="emp-search-info">' +
                         '<div class="emp-search-name">' + nombreResaltado + '</div>' +
                         '<div class="emp-search-meta">' + deptoResaltado + ' · ' + empresaResaltada + '</div>' +
@@ -589,6 +577,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
 /* ── Departamento combobox buscable ── */
 document.addEventListener("DOMContentLoaded", function() {
+    var esc = window.Vac.escapeHtml;
     var deptos = window.DEPTOS_LIST || [];
     var input   = document.getElementById("deptoInput");
     var hidden  = document.getElementById("departamento");
@@ -601,29 +590,40 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function resaltar(texto, q) {
-        if (!q) return texto;
+        var original = String(texto == null ? "" : texto);
+        if (!q) return esc(original);
         var tokens = normalizar(q).split(/\s+/).filter(Boolean);
-        var result = texto;
+        var normOriginal = normalizar(original);
+        var intervals = [];
         tokens.forEach(function(tok) {
-            var re = new RegExp("(" + tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
-            var out = "";
-            var i = 0;
-            var orig = result;
-            while (i < orig.length) {
-                var slice = normalizar(orig.slice(i));
-                var m = slice.match(re);
-                if (m) {
-                    var idx = slice.search(re);
-                    out += orig.slice(i, i + idx);
-                    out += "<mark class='search-highlight'>" + orig.slice(i + idx, i + idx + m[0].length) + "</mark>";
-                    i += idx + m[0].length;
-                } else {
-                    out += orig.slice(i);
-                    break;
-                }
+            var pos = 0;
+            while (pos < normOriginal.length) {
+                var idx = normOriginal.indexOf(tok, pos);
+                if (idx === -1) break;
+                intervals.push([idx, idx + tok.length]);
+                pos = idx + tok.length;
             }
-            result = out;
         });
+        if (intervals.length === 0) return esc(original);
+        intervals.sort(function(a, b) { return a[0] - b[0]; });
+        var merged = [intervals[0]];
+        for (var i = 1; i < intervals.length; i++) {
+            var last = merged[merged.length - 1];
+            var curr = intervals[i];
+            if (curr[0] <= last[1]) {
+                last[1] = Math.max(last[1], curr[1]);
+            } else {
+                merged.push(curr);
+            }
+        }
+        var result = "";
+        var lastIdx = 0;
+        merged.forEach(function(interval) {
+            result += esc(original.substring(lastIdx, interval[0]));
+            result += "<mark class='search-highlight'>" + esc(original.substring(interval[0], interval[1])) + "</mark>";
+            lastIdx = interval[1];
+        });
+        result += esc(original.substring(lastIdx));
         return result;
     }
 
@@ -757,6 +757,120 @@ document.addEventListener("DOMContentLoaded", function() {
                 clearBtn.style.display = "none";
             }
         }
+    });
+});
+
+// ============================================================
+// EXPORTAR TODOS LOS COMPROBANTES FILTRADOS A PDF CON BARRA DE PROGRESO
+// ============================================================
+document.addEventListener("DOMContentLoaded", function () {
+    var btnPdf = document.getElementById("btnExportComprobantesPdf");
+    var table = document.getElementById("compTable");
+    if (!btnPdf || !table) return;
+
+    // Overlay dinámico de progreso (no se imprime por clase .no-print)
+    var overlay = document.createElement("div");
+    overlay.id = "pdfLoadingOverlay";
+    overlay.className = "no-print";
+    overlay.style.cssText = "display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.55); backdrop-filter:blur(4px); align-items:center; justify-content:center;";
+    overlay.innerHTML =
+        '<div style="background:#fff; border-radius:12px; padding:24px 28px; width:min(400px,90vw); box-shadow:0 20px 50px rgba(0,0,0,0.22); text-align:center;">' +
+            '<div style="width:36px; height:36px; border:3px solid #f1f5f9; border-top-color:#7e0305; border-radius:50%; margin:0 auto 14px; animation:spin 0.8s linear infinite;"></div>' +
+            '<h3 style="margin:0 0 6px; font-size:15px; color:#0f172a;">Preparando reporte PDF</h3>' +
+            '<p id="pdfLoadingMsg" style="margin:0 0 14px; font-size:12px; color:#64748b;">Consultando todos los comprobantes filtrados...</p>' +
+            '<div style="height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden;">' +
+                '<div id="pdfProgressBar" style="height:100%; width:15%; background:linear-gradient(90deg,#7e0305,#b91c1c); transition:width 0.3s ease;"></div>' +
+            '</div>' +
+        '</div>';
+    document.body.appendChild(overlay);
+
+    function esc(s) {
+        return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function fmtFecha(iso) {
+        if (!iso) return "—";
+        var p = String(iso).split("T")[0].split("-");
+        return p.length === 3 ? (p[2] + "/" + p[1] + "/" + p[0]) : esc(iso);
+    }
+
+    function fmtDias(n) {
+        var v = Number(n) || 0;
+        return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100);
+    }
+
+    function estadoInfo(raw) {
+        switch (raw) {
+            case "ANULADO": return { cls: "status-error", txt: "Anulado" };
+            case "EN_CURSO": return { cls: "status-warn", txt: "En curso" };
+            case "PROXIMO": return { cls: "status-wine", txt: "Próximo(a) a gozar" };
+            default: return { cls: "status-green", txt: "Finalizado" };
+        }
+    }
+
+    btnPdf.addEventListener("click", function () {
+        var msg = document.getElementById("pdfLoadingMsg");
+        var bar = document.getElementById("pdfProgressBar");
+        overlay.style.display = "flex";
+        bar.style.width = "25%";
+        msg.textContent = "Consultando todos los comprobantes filtrados...";
+
+        var params = new URLSearchParams(window.location.search);
+        params.delete("page");
+
+        fetch("/api/v1/comprobantes/exportar?" + params.toString(), {
+            headers: { "Accept": "application/json" }
+        })
+        .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            bar.style.width = "65%";
+            return r.json();
+        })
+        .then(function (items) {
+            msg.textContent = "Renderizando " + items.length + " comprobantes para impresión...";
+            bar.style.width = "90%";
+
+            var tbody = table.tBodies[0];
+            var originalHtml = tbody.innerHTML;
+
+            if (items.length > 0) {
+                tbody.innerHTML = items.map(function (c) {
+                    var est = estadoInfo(c.estado);
+                    return "<tr>" +
+                        "<td>" + fmtFecha(c.emision) + "</td>" +
+                        "<td><strong>" + esc(c.empleado) + "</strong></td>" +
+                        "<td>" + esc(c.departamento || "—") + "</td>" +
+                        "<td>" + esc(c.periodoOrigen || "—") + "</td>" +
+                        "<td><span class='doc-range'>" + fmtFecha(c.goceInicio) + " – " + fmtFecha(c.goceFin) + "</span>" +
+                        "<span class='doc-days'>" + fmtDias(c.dias) + " días</span></td>" +
+                        "<td><span class='status " + est.cls + "'>" + est.txt + "</span></td>" +
+                        "<td class='actions-cell no-print'></td>" +
+                    "</tr>";
+                }).join("");
+            }
+
+            bar.style.width = "100%";
+            setTimeout(function () {
+                overlay.style.display = "none";
+                var restore = function () {
+                    tbody.innerHTML = originalHtml;
+                    window.removeEventListener("afterprint", restore);
+                };
+                window.addEventListener("afterprint", restore);
+                window.print();
+                // Respaldo por si el navegador no dispara afterprint en cancelación rápida
+                setTimeout(restore, 1000);
+            }, 180);
+        })
+        .catch(function (err) {
+            console.error("Error exportando comprobantes:", err);
+            overlay.style.display = "none";
+            if (window.Vac && Vac.toast) {
+                Vac.toast("error", "Error al exportar", "No se pudieron cargar todos los comprobantes.");
+            }
+        });
     });
 });
 

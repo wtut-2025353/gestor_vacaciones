@@ -2,6 +2,7 @@ package com.GHCorp.gestor_vacaciones.repository;
 
 import com.GHCorp.gestor_vacaciones.entity.EstadoVacacion;
 import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface VacacionRegistroRepository
@@ -21,6 +23,10 @@ public interface VacacionRegistroRepository
     /** Carga empleado (empresa/departamento) y usuario en la misma consulta. */
     @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "usuarioRegistro"})
     List<VacacionRegistro> findByEmpleadoIdOrderByFechaInicioDesc(Long empleadoId);
+
+    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "usuarioRegistro"})
+    @Override
+    Optional<VacacionRegistro> findById(Long id);
 
     List<VacacionRegistro> findByEmpleadoIdAndEstadoOrderByFechaInicioDesc(Long empleadoId, EstadoVacacion estado);
 
@@ -44,6 +50,15 @@ public interface VacacionRegistroRepository
 
     @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "usuarioRegistro"})
     List<VacacionRegistro> findTop5ByEstadoNotOrderByFechaRegistroDesc(EstadoVacacion estado);
+
+    /** Solicitudes recientes excluyendo las importaciones masivas de Excel. */
+    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "usuarioRegistro"})
+    @Query("select v from VacacionRegistro v "
+            + "where v.estado <> :anulada and (v.origen is null or v.origen <> :origenImportado) "
+            + "order by v.fechaRegistro desc")
+    List<VacacionRegistro> findRecientesExcluyendoOrigen(@Param("anulada") EstadoVacacion anulada,
+                                                         @Param("origenImportado") String origenImportado,
+                                                         Pageable pageable);
 
     @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "usuarioRegistro"})
     List<VacacionRegistro> findByEstadoNotAndFechaFinGreaterThanEqualOrderByFechaFinAsc(

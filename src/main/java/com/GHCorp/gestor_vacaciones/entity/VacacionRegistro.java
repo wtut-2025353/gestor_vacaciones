@@ -23,11 +23,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Registro (goce) de vacaciones de un colaborador. */
 @Entity
 @Table(name = "vacaciones_registros", indexes = {
         @Index(name = "idx_vacaciones_empleado", columnList = "empleado_id"),
-        @Index(name = "idx_vacaciones_fechas", columnList = "fecha_inicio,fecha_fin")
+        @Index(name = "idx_vacaciones_fechas", columnList = "fecha_inicio,fecha_fin"),
+        @Index(name = "idx_vacaciones_estado", columnList = "estado"),
+        @Index(name = "idx_vacaciones_empleado_estado", columnList = "empleado_id,estado"),
+        @Index(name = "idx_vacaciones_empleado_fechas", columnList = "empleado_id,fecha_inicio,fecha_fin")
 })
 @Getter
 @Setter
@@ -35,6 +37,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class VacacionRegistro {
+
+    public static final String ORIGEN_MANUAL = "MANUAL";
+    public static final String ORIGEN_IMPORTACION = "IMPORTACION";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,6 +68,14 @@ public class VacacionRegistro {
     @Column(name = "notas", columnDefinition = "text")
     private String notas;
 
+    /**
+     * Distingue los registros capturados manualmente de los importados en lote
+     * desde Excel. Los registros históricos sin valor se consideran manuales.
+     */
+    @Column(name = "origen", length = 20)
+    @Builder.Default
+    private String origen = ORIGEN_MANUAL;
+
     @Column(name = "deja_saldo_negativo", nullable = false)
     @Builder.Default
     private boolean dejaSaldoNegativo = false;
@@ -79,6 +92,9 @@ public class VacacionRegistro {
     void prePersist() {
         if (fechaRegistro == null) {
             fechaRegistro = LocalDateTime.now();
+        }
+        if (origen == null || origen.isBlank()) {
+            origen = ORIGEN_MANUAL;
         }
     }
 }

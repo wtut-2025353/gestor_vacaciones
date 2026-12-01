@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ocurrió un problema')}"></head>
+<body data-page="error" style="background:#f8fafc;margin:0;padding:0;">
+    <div th:replace="~{fragments/layout :: sprite}"></div>
+    
+    <div style="display:flex;min-height:100vh;width:100%;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
+        <div class="card" style="max-width:480px;width:100%;text-align:center;padding:44px 32px;border-radius:12px;background:#ffffff;box-shadow:0 12px 30px rgba(0,0,0,0.06);box-sizing:border-box;">
+            
+            <div style="width:64px;height:64px;margin:0 auto 18px;background:rgba(126,3,5,0.08);color:var(--wine);border-radius:50%;display:grid;place-items:center;">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </div>
+            
+            <h1 style="font-size:22px;font-weight:700;color:var(--ink);margin:0 0 8px;"
+                th:text="${status == 404 ? 'Página no encontrada' : (status == 403 ? 'Acceso restringido' : (status == 400 ? 'Solicitud incorrecta' : 'Algo no salió como esperábamos'))}">
+                Algo no salió como esperábamos
+            </h1>
+            
+            <p style="color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 24px;"
+               th:text="${status == 404 ? 'La dirección o el registro al que intentas acceder no existe o fue movido.' : (status == 403 ? 'No tienes autorización para acceder a este recurso.' : (status == 400 ? 'Los parámetros de la solicitud no son válidos.' : 'Se produjo un error al procesar tu solicitud. El equipo ya puede revisar el registro.'))}">
+                Se produjo un error al procesar tu solicitud. El equipo ya puede revisar el registro.
+            </p>
+
+            <div style="display:flex;gap:12px;justify-content:center;align-items:center;">
+                <button type="button" class="btn btn-secondary" onclick="window.history.back()">
+                    ← Regresar
+                </button>
+                <a th:href="@{/dashboard}" class="btn btn-primary">
+                    Ir al inicio
+                </a>
+            </div>
+
+            <p style="font-size:11px;color:var(--muted);margin:28px 0 0;">
+                Código de error: <strong th:text="${status != null ? status : 500}">500</strong> · 
+                <span th:text="${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy HH:mm')}">Fecha</span>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

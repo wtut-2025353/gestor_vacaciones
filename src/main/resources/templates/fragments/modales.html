@@ -2,9 +2,6 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- ============================================================
-     MODAL: Anular vacaciones
-     ============================================================ -->
 <div class="modal" th:fragment="anular(emp, registro, motivoError, enPagina)" role="document">
     <div class="modal-head">
         <p class="modal-kicker">Vacaciones / anular</p>
@@ -19,19 +16,19 @@
     </div>
 
     <form th:action="@{/empleados/{id}/anular(id=${emp.id})}" method="post" data-validate>
-        <input type="hidden" name="registroId" th:value="${registro != null ? registro.id : ''}">
+        <input type="hidden" name="registroId" id="modalAnularRegistroId" th:value="${registro != null ? registro.id : ''}">
         <div class="modal-body">
-            <div class="subject-block" th:if="${registro != null}">
+            <div class="subject-block">
                 <strong th:text="${emp.nombre}">-</strong>
                 <p><span th:text="${emp.empresa}">-</span></p>
                 <div class="days">
-                    <span th:text="${fmt.fecha(registro.inicio)} + ' – ' + ${fmt.fecha(registro.fin)}">12/04/2025 – 13/04/2025</span>
-                    <b th:text="${fmt.dias(registro.dias)} + ' días'">2 días</b>
+                    <span id="modalAnularRango" th:text="${registro != null ? fmt.fecha(registro.inicio) + ' – ' + fmt.fecha(registro.fin) : '–'}">12/04/2025 – 13/04/2025</span>
+                    <b id="modalAnularDias" th:text="${registro != null ? fmt.dias(registro.dias) + ' días' : '–'}">2 días</b>
                 </div>
             </div>
 
             <p class="body-text"><b>Registro a anular.</b> Los días vuelven al periodo de origen
-                (<span th:text="${registro != null ? registro.periodoOrigen : '2024–2025'}">2024–2025</span>) y el
+                (<span id="modalAnularPeriodo" th:text="${registro != null ? registro.periodoOrigen : '2024–2025'}">2024–2025</span>) y el
                 comprobante queda marcado como anulado.</p>
 
             <div class="field">
@@ -39,7 +36,7 @@
                 <textarea class="input" id="motivoAnulacion" name="motivo" rows="4" required
                           th:classappend="${motivoError} ? ' is-error'"
                           placeholder="Explica brevemente por qué se anula este registro." th:text="${motivo}"></textarea>
-                <span class="hint">El motivo es obligatorio y quedará visible en el historial de la colaboradora.</span>
+                <span class="hint">El motivo es obligatorio y quedará visible en el historial del colaborador(a).</span>
             </div>
 
             <div class="alert alert-error" th:if="${motivoError}">
@@ -62,9 +59,6 @@
     </form>
 </div>
 
-<!-- ============================================================
-     MODAL: Eliminar permanentemente · paso 1
-     ============================================================ -->
 <div class="modal" th:fragment="eliminarPaso1(emp)" role="document">
     <div class="modal-head">
         <p class="modal-kicker kicker-wine">Eliminación permanente · paso 1 de 2</p>
@@ -112,9 +106,6 @@
     </div>
 </div>
 
-<!-- ============================================================
-     MODAL: Eliminar permanentemente · paso 2
-     ============================================================ -->
 <div class="modal" th:fragment="eliminarPaso2(emp, nombre, coincide)" role="document">
     <div class="modal-head">
         <p class="modal-kicker kicker-wine">Paso 2 de 2 · confirmación</p>
@@ -165,9 +156,6 @@
     </form>
 </div>
 
-<!-- ============================================================
-     MODAL: Registrar vacaciones que generan saldo negativo
-     ============================================================ -->
 <div class="modal" th:fragment="registrarSaldo(emp, inicioTexto, finTexto, dias, proyectado)" role="document">
     <div class="modal-head">
         <p class="modal-kicker kicker-wine">Confirmación requerida</p>

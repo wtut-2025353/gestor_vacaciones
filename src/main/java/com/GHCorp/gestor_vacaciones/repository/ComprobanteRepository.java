@@ -2,6 +2,9 @@ package com.GHCorp.gestor_vacaciones.repository;
 
 import com.GHCorp.gestor_vacaciones.entity.ComprobanteDoc;
 import com.GHCorp.gestor_vacaciones.entity.TipoComprobante;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -21,22 +24,28 @@ public interface ComprobanteRepository
 
     boolean existsByCodigoVerificacion(String codigoVerificacion);
 
-    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "vacacionRegistro"})
-    List<ComprobanteDoc> findAllByOrderByFechaEmisionDesc();
+    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento",
+            "vacacionRegistro", "usuarioEmitio"})
+    Optional<ComprobanteDoc> findFirstByOrderByFechaEmisionDesc();
 
-    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "vacacionRegistro"})
+    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento",
+            "vacacionRegistro", "usuarioEmitio"})
     List<ComprobanteDoc> findByEmpleadoIdOrderByFechaEmisionDesc(Long empleadoId);
 
     @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento",
-            "vacacionRegistro", "vacacionRegistro.empleado"})
+            "vacacionRegistro", "vacacionRegistro.empleado", "usuarioEmitio"})
     List<ComprobanteDoc> findByVacacionRegistroId(Long vacacionRegistroId);
 
     List<ComprobanteDoc> findByTipoAndAnuladoFalseOrderByFechaEmisionDesc(TipoComprobante tipo);
 
     long countByAnuladoFalse();
 
-    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "vacacionRegistro"})
+    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "vacacionRegistro", "usuarioEmitio"})
     Optional<ComprobanteDoc> findById(Long id);
+
+    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "vacacionRegistro", "usuarioEmitio"})
+    @Override
+    Page<ComprobanteDoc> findAll(Specification<ComprobanteDoc> spec, Pageable pageable);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from ComprobanteDoc c where c.empleado.id = :empleadoId")

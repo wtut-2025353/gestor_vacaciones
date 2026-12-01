@@ -1,4 +1,4 @@
-/* Registro con saldo negativo: recálculo y confirmación */
+// Registro con saldo negativo: recálculo y confirmación.
 document.addEventListener("DOMContentLoaded", function () {
   var form = document.getElementById("saldoNegativoForm");
   if (!form) return;

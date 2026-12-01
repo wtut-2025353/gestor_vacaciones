@@ -2,7 +2,6 @@ package com.GHCorp.gestor_vacaciones.service;
 
 import com.GHCorp.gestor_vacaciones.dto.Dashboard;
 import com.GHCorp.gestor_vacaciones.dto.EstadoRegistro;
-import com.GHCorp.gestor_vacaciones.dto.Saldo;
 import com.GHCorp.gestor_vacaciones.entity.Empleado;
 import com.GHCorp.gestor_vacaciones.entity.EstadoVacacion;
 import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
@@ -10,15 +9,14 @@ import com.GHCorp.gestor_vacaciones.repository.ConfiguracionRepository;
 import com.GHCorp.gestor_vacaciones.repository.EmpleadoRepository;
 import com.GHCorp.gestor_vacaciones.repository.VacacionRegistroRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -40,7 +38,9 @@ public class DashboardService {
 
         List<Empleado> activos = empleadoRepository.findByEstado(
                 com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.ACTIVO);
-        Map<Long, Saldo> saldos = calculator.calcularSaldos(activos);
+        List<Long> idsActivos = activos.stream().map(Empleado::getId).toList();
+        Map<Long, VacationCalculatorService.Resultado> resultados =
+                calculator.calcularResultadosPorIds(idsActivos);
 
         int plantillaActiva = activos.size();
         int empresas = (int) empleadoRepository.countEmpresasDistintasPorEstado(
@@ -51,8 +51,8 @@ public class DashboardService {
                 semanaDesde, semanaHasta, EstadoVacacion.ANULADA);
         int personasRegresan = (int) registroRepository.contarEmpleadosQueRegresanEntre(
                 hoy, semanaHasta, EstadoVacacion.ANULADA);
-        int saldosNegativos = (int) saldos.values().stream()
-                .filter(saldo -> saldo.acumuladoTotal() < 0)
+        int saldosNegativos = (int) resultados.values().stream()
+                .filter(res -> res.saldo().acumuladoTotal() < 0)
                 .count();
 
         List<VacacionRegistro> proximos = registroRepository
@@ -80,8 +80,12 @@ public class DashboardService {
                     fechaRegreso(registro)));
         }
 
+        // Las cargas masivas de Excel son historial, no solicitudes nuevas.
+        // El dashboard prioriza los registros capturados manualmente.
         List<VacacionRegistro> recientes = registroRepository
-                .findTop5ByEstadoNotOrderByFechaRegistroDesc(EstadoVacacion.ANULADA);
+                .findRecientesExcluyendoOrigen(EstadoVacacion.ANULADA,
+                        VacacionRegistro.ORIGEN_IMPORTACION,
+                        PageRequest.of(0, 5));
         List<Dashboard.SolicitudReciente> solicitudes = recientes.stream()
                 .limit(4)
                 .map(this::mapearSolicitud)
@@ -93,18 +97,17 @@ public class DashboardService {
                         + " · " + formato(registro.getFechaRegistro() == null
                         ? null : registro.getFechaRegistro().toLocalDate())
                         + " · " + registro.getUsuarioRegistro().getNombreCompleto())
-                .orElse("Sin registros");
+                .orElse("Sin solicitudes manuales recientes");
 
-        Empleado empleadoAviso = activos.stream()
-                .filter(empleado -> saldos.getOrDefault(empleado.getId(),
-                        new Saldo(0, 0, 0, 0, 0, "—")).pendientes() > 0)
-                .min(Comparator.comparing(Empleado::getFechaIngreso))
-                .orElseGet(() -> activos.stream()
-                        .min(Comparator.comparing(Empleado::getFechaIngreso))
-                        .orElse(null));
-        String avisoNombre = empleadoAviso == null ? "—" : empleadoAviso.getNombreCompleto();
-        int avisoAnios = empleadoAviso == null ? 0 : (int) Math.max(0,
-                ChronoUnit.YEARS.between(empleadoAviso.getFechaIngreso(), hoy));
+        List<Empleado> conAlertaAntiguedad = activos.stream()
+                .filter(empleado -> {
+                    VacationCalculatorService.Resultado res = resultados.get(empleado.getId());
+                    return res != null && EmpleadoService.tieneTresAniosAcumulados(res.periodos());
+                })
+                .toList();
+        int totalAvisos = conAlertaAntiguedad.size();
+        String avisoNombre = totalAvisos > 0 ? conAlertaAntiguedad.get(0).getNombreCompleto() : "—";
+        int avisoAnios = totalAvisos;
 
         return new Dashboard(
                 plantillaActiva,

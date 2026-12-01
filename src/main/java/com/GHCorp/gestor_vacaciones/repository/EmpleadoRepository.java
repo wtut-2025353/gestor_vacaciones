@@ -2,6 +2,9 @@ package com.GHCorp.gestor_vacaciones.repository;
 
 import com.GHCorp.gestor_vacaciones.entity.Empleado;
 import com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -47,6 +50,16 @@ public interface EmpleadoRepository extends JpaRepository<Empleado, Long>, JpaSp
 
     @EntityGraph(attributePaths = {"empresa", "departamento"})
     List<Empleado> findByNombreCompletoContainingIgnoreCaseOrderByNombreCompletoAsc(String nombre);
+
+    /** Aplica filtros en SQL y evita cargar toda la tabla en memoria. */
+    @EntityGraph(attributePaths = {"empresa", "departamento"})
+    @Override
+    List<Empleado> findAll(Specification<Empleado> spec);
+
+    /** Variante paginada con empresa y departamento precargados. */
+    @EntityGraph(attributePaths = {"empresa", "departamento"})
+    @Override
+    Page<Empleado> findAll(Specification<Empleado> spec, Pageable pageable);
 
     long countByEstado(EstadoEmpleado estado);
 }

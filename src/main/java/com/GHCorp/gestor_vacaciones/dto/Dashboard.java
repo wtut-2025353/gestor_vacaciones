@@ -22,6 +22,10 @@ public record Dashboard(
         int avisoAcumuladoAnios,
         int umbralAlerta) {
 
+    public boolean tieneAvisosAntiguedad() {
+        return avisoAcumuladoAnios > 0;
+    }
+
     public record SolicitudReciente(
             String empleado,
             String codigo,

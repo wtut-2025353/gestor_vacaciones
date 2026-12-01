@@ -1,12 +1,9 @@
-/* ==========================================================================
- * importacion/combobox.js — ComboboxComponent: selectores interactivos con
- * filtrado en vivo y escritura directa (meses de derecho a vacaciones y
- * departamento nuevo).
- * ========================================================================== */
+// Selectores con filtrado en vivo para meses y departamentos.
 (function (Imp) {
   "use strict";
 
   const { $ } = Imp;
+  const esc = Imp.escapeHtml;
 
   function initMesesDerechoHandlers() {
     const MESES_OPCIONES = [
@@ -32,28 +29,42 @@
     }
 
     function resaltarStr(texto, q) {
-      if (!q) return texto;
+      const original = String(texto == null ? "" : texto);
+      if (!q) return esc(original);
       const tokens = normalizarStr(q).split(/\s+/).filter(Boolean);
-      let result = texto;
+      const normOriginal = normalizarStr(original);
+      const intervals = [];
       tokens.forEach(tok => {
-        const re = new RegExp("(" + tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
-        let out = "";
-        let i = 0;
-        while (i < result.length) {
-          const slice = normalizarStr(result.slice(i));
-          const m = slice.match(re);
-          if (m) {
-            const idx = slice.search(re);
-            out += result.slice(i, i + idx);
-            out += "<mark class='search-highlight'>" + result.slice(i + idx, i + idx + m[0].length) + "</mark>";
-            i += idx + m[0].length;
-          } else {
-            out += result.slice(i);
-            break;
-          }
+        let pos = 0;
+        while (pos < normOriginal.length) {
+          const idx = normOriginal.indexOf(tok, pos);
+          if (idx === -1) break;
+          intervals.push([idx, idx + tok.length]);
+          pos = idx + tok.length;
         }
-        result = out;
       });
+      if (intervals.length === 0) return esc(original);
+
+      intervals.sort((a, b) => a[0] - b[0]);
+      const merged = [intervals[0]];
+      for (let i = 1; i < intervals.length; i++) {
+        const last = merged[merged.length - 1];
+        const curr = intervals[i];
+        if (curr[0] <= last[1]) {
+          last[1] = Math.max(last[1], curr[1]);
+        } else {
+          merged.push(curr);
+        }
+      }
+
+      let result = "";
+      let lastIdx = 0;
+      merged.forEach(interval => {
+        result += esc(original.substring(lastIdx, interval[0]));
+        result += "<mark class='search-highlight'>" + esc(original.substring(interval[0], interval[1])) + "</mark>";
+        lastIdx = interval[1];
+      });
+      result += esc(original.substring(lastIdx));
       return result;
     }
 
@@ -77,7 +88,7 @@
           const customOpt = document.createElement("div");
           customOpt.className = "depto-combo-option";
           customOpt.style.fontWeight = "600";
-          customOpt.innerHTML = `Usar <strong>${numMatch} meses</strong> (personalizado)`;
+          customOpt.innerHTML = `Usar <strong>${esc(numMatch)} meses</strong> (personalizado)`;
           customOpt.addEventListener("mousedown", (e) => {
             e.preventDefault();
             selectVal(numMatch, `${numMatch} meses`);
@@ -179,7 +190,7 @@
           const customOpt = document.createElement("div");
           customOpt.className = "depto-combo-option";
           customOpt.style.fontWeight = "600";
-          customOpt.innerHTML = `Usar nuevo departamento: <strong>${q}</strong>`;
+          customOpt.innerHTML = `Usar nuevo departamento: <strong>${esc(q)}</strong>`;
           customOpt.addEventListener("mousedown", (e) => {
             e.preventDefault();
             input.value = q;

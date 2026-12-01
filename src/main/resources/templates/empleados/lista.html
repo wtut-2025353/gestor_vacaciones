@@ -62,29 +62,29 @@
                     </div>
                     <div id="deptoDropdown" class="depto-combo-dropdown" style="display:none;">
                         <div class="depto-combo-option depto-opt-all" data-value="">Todos los departamentos</div>
-                        <!-- Options rendered by JS -->
+                        <!-- Opciones generadas por JS -->
                     </div>
                 </div>
-                <!-- Server-side list passed to JS -->
-                        <script th:inline="javascript">
-                        /*<![CDATA[*/
-                        window.DEPTOS_LIST = /*[[${departamentos}]]*/ [];
-                        /*]]>*/
-                        </script>
+                <!-- Datos iniciales para el buscador -->
+                <script th:inline="javascript">
+                    /*<![CDATA[*/
+                    window.DEPTOS_LIST = /*[[${departamentos}]]*/ [];
+                    /*]]>*/
+                </script>
                     </div>
                 </div>
                 <div class="filters-row filters-row-emp-2">
                     <div class="field estado-field">
                         <label>Estado</label>
                         <div class="estado-radio-group">
-                            <label class="radio-card" th:classappend="${estadoFiltro == 'ACTIVO' or estadoFiltro == 'TODOS'} ? ' selected'">
+                            <label class="radio-card" th:classappend="${estadoFiltro == 'ACTIVO'} ? ' selected'">
                                 <input type="radio" name="estado" value="ACTIVO"
-                                       th:checked="${estadoFiltro == 'ACTIVO' or estadoFiltro == 'TODOS'}">
+                                       th:checked="${estadoFiltro == 'ACTIVO'}">
                                 <span><strong>Activo</strong></span>
                             </label>
-                            <label class="radio-card" th:classappend="${estadoFiltro == 'BAJA'} ? ' selected'">
+                            <label class="radio-card" th:classappend="${estadoFiltro == 'BAJA' or estadoFiltro == 'DADO_DE_BAJA'} ? ' selected'">
                                 <input type="radio" name="estado" value="BAJA"
-                                       th:checked="${estadoFiltro == 'BAJA'}">
+                                       th:checked="${estadoFiltro == 'BAJA' or estadoFiltro == 'DADO_DE_BAJA'}">
                                 <span><strong>Dado de baja</strong></span>
                             </label>
                         </div>
@@ -123,15 +123,15 @@
                 </div>
 
                 <div class="table-wrap">
-                    <table class="table" data-sortable>
+                    <table class="table">
                         <thead>
                         <tr>
-                            <th data-sort="text">Colaborador / código</th>
-                            <th data-sort="text">Empresa</th>
-                            <th data-sort="text">Departamento</th>
-                            <th data-sort="date">Ingreso</th>
-                            <th data-sort="number">Disponibles del periodo no cerrado</th>
-                            <th data-sort="number">Acumulado total en su historial laboral</th>
+                            <th>Colaborador / código</th>
+                            <th>Empresa</th>
+                            <th>Departamento</th>
+                            <th>Ingreso</th>
+                            <th>Disponibles del periodo no cerrado</th>
+                            <th>Acumulado total en su historial laboral</th>
                             <th class="actions-cell">Expediente</th>
                         </tr>
                         </thead>
@@ -141,6 +141,7 @@
                                 <div class="cell-person">
                                     <span>
                                         <strong th:text="${fila.empleado.nombre}">-</strong>
+                                        <span class="badge badge-error" th:if="${fila.empleado.isBaja()}" style="margin-left: 6px; font-size: 10px;">Dado de baja</span>
                                     </span>
                                 </div>
                             </td>
@@ -241,6 +242,7 @@ document.addEventListener("DOMContentLoaded", function() {
 window.SERVER_COLABORADORES = /*[[${colaboradores}]]*/ [];
 /*]]>*/
 document.addEventListener("DOMContentLoaded", function() {
+    var esc = window.Vac.escapeHtml;
     var searchInput = document.getElementById("q");
     var resultsBox = document.getElementById("empSearchResults");
     var clearBtn = document.getElementById("clearEmpSearchBtn");
@@ -255,10 +257,10 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function resaltarCoincidencias(textoOriginal, busqueda) {
-        if (!textoOriginal || !busqueda) return textoOriginal || "";
+        if (!textoOriginal || !busqueda) return esc(textoOriginal || "");
         var str = textoOriginal + "";
         var qTokens = normalizar(busqueda).trim().split(/\s+/).filter(Boolean);
-        if (qTokens.length === 0) return str;
+        if (qTokens.length === 0) return esc(str);
 
         var normStr = normalizar(str);
         var intervals = [];
@@ -273,7 +275,7 @@ document.addEventListener("DOMContentLoaded", function() {
             }
         });
 
-        if (intervals.length === 0) return str;
+        if (intervals.length === 0) return esc(str);
 
         intervals.sort(function(a, b) { return a[0] - b[0]; });
         var merged = [intervals[0]];
@@ -290,11 +292,11 @@ document.addEventListener("DOMContentLoaded", function() {
         var result = "";
         var lastIdx = 0;
         merged.forEach(function(interval) {
-            result += str.substring(lastIdx, interval[0]);
-            result += '<mark class="search-highlight">' + str.substring(interval[0], interval[1]) + '</mark>';
+            result += esc(str.substring(lastIdx, interval[0]));
+            result += '<mark class="search-highlight">' + esc(str.substring(interval[0], interval[1])) + '</mark>';
             lastIdx = interval[1];
         });
-        result += str.substring(lastIdx);
+        result += esc(str.substring(lastIdx));
         return result;
     }
 
@@ -319,13 +321,11 @@ document.addEventListener("DOMContentLoaded", function() {
         var tokens = qNorm.split(/\s+/).filter(Boolean);
 
         var matches = list.filter(function(e) {
-            var haystack = normalizar(
-                (e.nombre || "") + " " +
+            var haystack = (e.nombre || "") + " " +
                 (e.departamento || "") + " " +
                 (e.empresa || "") + " " +
-                (e.puesto || "")
-            );
-            return tokens.every(function(t) { return haystack.indexOf(t) !== -1; });
+                (e.puesto || "");
+            return window.Vac.coincideBusqueda(haystack, rawQ);
         }).slice(0, 10);
 
         if (matches.length === 0) {
@@ -348,8 +348,8 @@ document.addEventListener("DOMContentLoaded", function() {
                     }
                 }
 
-                return '<div class="emp-search-item" data-nombre="' + emp.nombre + '">' +
-                    '<div class="emp-search-avatar">' + initials + '</div>' +
+                return '<div class="emp-search-item" data-nombre="' + esc(emp.nombre) + '">' +
+                    '<div class="emp-search-avatar">' + esc(initials) + '</div>' +
                     '<div class="emp-search-info">' +
                         '<div class="emp-search-name">' + nombreResaltado + '</div>' +
                         '<div class="emp-search-meta">' + deptoResaltado + ' · ' + empresaResaltada + '</div>' +
@@ -429,6 +429,14 @@ document.addEventListener("DOMContentLoaded", function() {
 <script>
 /* ── Departamento combobox buscable ── */
 (function() {
+    function esc(value) {
+        return String(value === undefined || value === null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
     var deptos = window.DEPTOS_LIST || [];
     var input   = document.getElementById("deptoInput");
     var hidden  = document.getElementById("departamento");
@@ -441,31 +449,40 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function resaltar(texto, q) {
-        if (!q) return texto;
+        var original = String(texto == null ? "" : texto);
+        if (!q) return esc(original);
         var tokens = normalizar(q).split(/\s+/).filter(Boolean);
-        var result = texto;
+        var normOriginal = normalizar(original);
+        var intervals = [];
         tokens.forEach(function(tok) {
-            var re = new RegExp("(" + tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
-            var normResult = normalizar(result);
-            // Rebuild with marks — operate on original to keep accents
-            var out = "";
-            var i = 0;
-            var orig = result;
-            while (i < orig.length) {
-                var slice = normalizar(orig.slice(i));
-                var m = slice.match(re);
-                if (m) {
-                    var idx = slice.search(re);
-                    out += orig.slice(i, i + idx);
-                    out += "<mark class='search-highlight'>" + orig.slice(i + idx, i + idx + m[0].length) + "</mark>";
-                    i += idx + m[0].length;
-                } else {
-                    out += orig.slice(i);
-                    break;
-                }
+            var pos = 0;
+            while (pos < normOriginal.length) {
+                var idx = normOriginal.indexOf(tok, pos);
+                if (idx === -1) break;
+                intervals.push([idx, idx + tok.length]);
+                pos = idx + tok.length;
             }
-            result = out;
         });
+        if (intervals.length === 0) return esc(original);
+        intervals.sort(function(a, b) { return a[0] - b[0]; });
+        var merged = [intervals[0]];
+        for (var i = 1; i < intervals.length; i++) {
+            var last = merged[merged.length - 1];
+            var curr = intervals[i];
+            if (curr[0] <= last[1]) {
+                last[1] = Math.max(last[1], curr[1]);
+            } else {
+                merged.push(curr);
+            }
+        }
+        var result = "";
+        var lastIdx = 0;
+        merged.forEach(function(interval) {
+            result += esc(original.substring(lastIdx, interval[0]));
+            result += "<mark class='search-highlight'>" + esc(original.substring(interval[0], interval[1])) + "</mark>";
+            lastIdx = interval[1];
+        });
+        result += esc(original.substring(lastIdx));
         return result;
     }
 

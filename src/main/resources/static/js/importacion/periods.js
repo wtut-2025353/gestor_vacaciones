@@ -1,26 +1,46 @@
-/* ==========================================================================
- * importacion/periods.js — Renderizado de periodos: flujo manual
- * (renderManualPeriods) y flujo Excel (renderPeriods), más la vista previa
- * y pantalla de confirmación.
- * ========================================================================== */
 (function (Imp) {
   "use strict";
 
   const { $, $$, state, MIN_DATE_ISO } = Imp;
+  const esc = Imp.escapeHtml;
 
-  // -------------------------------------------------------------
-  // RENDERIZADO: FORMULARIO MANUAL Y PERIODOS
-  // -------------------------------------------------------------
   function renderManualPeriods() {
     const container = $("#manualPeriodsContainer");
     if (!container) return;
 
     container.innerHTML = "";
+
+    if (state.existingDbPeriods && state.existingDbPeriods.length > 0) {
+      const header = document.createElement("div");
+      header.style.cssText = "margin-bottom: 10px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b; border-radius: 6px;";
+      header.innerHTML = `
+        <div style="font-weight: 600; font-size: 11px; color: #92400e; margin-bottom: 8px; display:flex; align-items:center; justify-content:space-between;">
+          <span>📋 Periodos ya registrados en el sistema (${state.existingDbPeriods.length}) — solo lectura</span>
+          <span style="font-size: 10px; font-weight:normal; color:#b45309;">No serán sobreescritos</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          ${state.existingDbPeriods.map((ep, i) => `
+            <div style="background:#fff; border:1px solid #fde68a; border-radius:6px; padding:8px 12px; font-size:10.5px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+              <span class="badge badge-mini" style="background:#fffbeb; border:1px solid #fcd34d; color:#92400e; min-width:60px; text-align:center;">Aniversario ${i + 1}</span>
+              <strong style="font-size:11px; color:var(--ink);">${esc(ep.etiqueta)}</strong>
+              <span style="color:var(--muted);">${esc(ep.inicio || '—')} al ${esc(ep.fin || '—')}</span>
+              <span style="margin-left:auto; display:flex; gap:10px; font-size:10px;">
+                <span>Otorgados: <strong>${ep.otorgados}</strong></span>
+                <span>Gozados: <strong>${ep.utilizados}</strong></span>
+                <span style="color:${ep.pendientes > 0 ? 'var(--wine)' : 'var(--muted)'};">Disponibles: <strong>${ep.pendientes}</strong></span>
+              </span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      container.appendChild(header);
+    }
+
     if (!state.manualPeriods || state.manualPeriods.length === 0) {
-      container.innerHTML = `
+      container.insertAdjacentHTML("beforeend", `
         <div class="empty-state" style="padding: 20px; border: 1px dashed var(--line); border-radius: 6px; text-align: center; color: var(--muted); font-size: 11px;">
           Ingresa una fecha de ingreso válida para calcular los periodos.
-        </div>`;
+        </div>`);
       return;
     }
 
@@ -35,8 +55,8 @@
         <div class="manual-period-top">
           <div class="period-tag">
             <span class="badge badge-mini">Aniversario ${p.aniversario}</span>
-            <strong>${p.etiqueta}</strong>
-            <span class="date-range">(${p.rangeLabel} · ${p.diasDuracion} días de año laboral)</span>
+            <strong>${esc(p.etiqueta)}</strong>
+            <span class="date-range">(${esc(p.rangeLabel)} · ${esc(p.diasDuracion)} días de año laboral)</span>
           </div>
           <span class="status ${hasNeg ? 'status-error' : 'status-green'}">
             ${hasNeg ? 'Saldo negativo' : 'Disponible'}
@@ -44,7 +64,7 @@
         </div>
 
         <div class="manual-period-stats">
-          <div class="stat-pill">Acreditación: <strong>${p.acreditacion}</strong></div>
+          <div class="stat-pill">Acreditación: <strong>${esc(p.acreditacion)}</strong></div>
           <div class="stat-pill">Otorgados: <strong>${p.granted} días</strong></div>
           <div class="stat-pill">Acumulado anterior (FIFO): <strong>${p.accumulated} días</strong></div>
           <div class="stat-pill">Gozados: <strong>${p.gozados} días</strong></div>
@@ -66,10 +86,10 @@
             ${p.vacations.map((v, vIdx) => `
               <div class="vacation-entry-row" data-vidx="${vIdx}">
                 <span style="font-size: 9px; font-weight: 600; color: var(--muted); width: 14px;">#${vIdx + 1}</span>
-                <input type="date" class="input vac-start" value="${v.start || ''}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}" title="Fecha de inicio" style="width: 125px;">
+                <input type="date" class="input vac-start" value="${esc(v.start || '')}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}" title="Fecha de inicio" style="width: 125px;">
                 <span style="font-size: 10px; color: var(--muted);">a</span>
-                <input type="date" class="input vac-end" value="${v.end || ''}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}" title="Fecha de fin" style="width: 125px;">
-                <input type="number" step="0.5" min="0.5" class="input vac-days" value="${v.days}" title="Días descontados (admite 0.5)" style="width: 75px;">
+                <input type="date" class="input vac-end" value="${esc(v.end || '')}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}" title="Fecha de fin" style="width: 125px;">
+                <input type="number" step="0.5" min="0.5" class="input vac-days" value="${esc(v.days)}" title="Días descontados (admite 0.5)" style="width: 75px;">
                 <span style="font-size: 9.5px; color: var(--muted);">días</span>
                 <button type="button" class="btn-link-action btn-del-manual-vac" data-pid="${p.id}" data-vidx="${vIdx}" style="color: var(--error-text); margin-left: auto;">
                   ✕ Quitar
@@ -176,10 +196,7 @@
     Imp.recalcularFifoManual(state.manualPeriods);
     renderManualPeriods();
   }
-
-  // -------------------------------------------------------------
   // PASOS 5 Y 6: VISTA PREVIA Y CONFIRMACIÓN
-  // -------------------------------------------------------------
   function actualizarVistaPreviaYConfirmacion() {
     const isManual = (state.mainMode === "new" && state.newMode === "manual");
     const isNew = state.mainMode === "new" || state.employeeMode === "new" || ($("#formNew") && !$("#formNew").hidden);
@@ -243,7 +260,7 @@
           return `
             <tr>
               <td>
-                <strong>${p.rangeLabel || p.title}</strong>
+                <strong>${esc(p.rangeLabel || p.title)}</strong>
                 <small class="row-sub">${numVac} registro(s) de vacaciones</small>
               </td>
               <td>${p.granted} días</td>
@@ -302,10 +319,7 @@
     });
   }
 
-  // -------------------------------------------------------------
   // SPREADSHEET (PASOS 2-4: FLUJO EXCEL)
-  // -------------------------------------------------------------
-  // Render Period Accordion (Paso 4: Flujo Excel)
   function renderPeriods() {
     const list = $("#periodList");
     if (!list) return;
@@ -315,16 +329,21 @@
     list.innerHTML = "";
 
     if (!state.periods || state.periods.length === 0) {
-      list.innerHTML = `
+      list.insertAdjacentHTML("beforeend", `
         <div class="empty-state" style="padding: 24px 12px; border: 1px dashed var(--line); border-radius: 6px; text-align: center; color: var(--muted); font-size: 11px;">
           No hay periodos agregados aún.<br>Haz clic en <strong>Agregar otro periodo</strong> abajo para configurar el primer periodo.
-        </div>`;
+        </div>`);
       return;
     }
 
     const currentRangeStr = Imp.getRangeString(state.selection);
 
     state.periods.forEach((p) => {
+      const isDuplicateInDb = !p.fromDb && state.existingDbPeriods && state.existingDbPeriods.some(ep => ep.etiqueta === p.title || ep.etiqueta === p.etiqueta);
+      const dbBadge = p.fromDb
+        ? `<span class="badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:9.5px; margin-left:6px;" title="Periodo cargado desde el historial del colaborador; puedes editarlo">Ya registrado · Editable</span>`
+        : (isDuplicateInDb ? `<span class="badge" style="background:#fee2e2; color:#991b1b; border:1px solid #f87171; font-size:9.5px; margin-left:6px;" title="Este periodo ya se encuentra registrado en el sistema">⚠️ Ya existe en sistema</span>` : '');
+
       const card = document.createElement("div");
       card.className = "period-accordion-card" + (p.expanded ? " open" : "");
 
@@ -335,8 +354,8 @@
           <div class="period-badge-num">${p.id}</div>
           <div class="period-text-group">
             <div class="period-title-line">
-              <strong>${p.title}</strong>
-              <span class="range-date">${p.rangeLabel || "Sin definir"}</span>
+              <strong>${esc(p.title)}</strong>${dbBadge}
+              <span class="range-date">${esc(p.rangeLabel || "Sin definir")}</span>
               <span class="acc-chevron">${p.expanded ? "▲" : "▼"}</span>
             </div>
             <div class="period-stats-row">
@@ -372,16 +391,16 @@
                 <label>Inicio del periodo *</label>
                 <button type="button" class="btn-use-sel btn-sel-start" data-pid="${p.id}" title="Asignar la celda actualmente seleccionada en Excel">Usar selección</button>
               </div>
-              <input type="date" class="input input-period-start" data-pid="${p.id}" value="${p.startDate || ''}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}">
-              ${p.startCellRef ? `<span class="cell-ref-tag">Celda: ${p.startCellRef}</span>` : ''}
+              <input type="date" class="input input-period-start" data-pid="${p.id}" value="${esc(p.startDate || '')}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}">
+              ${p.startCellRef ? `<span class="cell-ref-tag">Celda: ${esc(p.startCellRef)}</span>` : ''}
             </div>
             <div class="field">
               <div class="field-label-with-action">
                 <label>Fin del periodo *</label>
                 <button type="button" class="btn-use-sel btn-sel-end" data-pid="${p.id}" title="Asignar la celda actualmente seleccionada en Excel">Usar selección</button>
               </div>
-              <input type="date" class="input input-period-end" data-pid="${p.id}" value="${p.endDate || ''}" min="${MIN_DATE_ISO}" max="${Imp.getMaxPeriodEndISO()}">
-              ${p.endCellRef ? `<span class="cell-ref-tag">Celda: ${p.endCellRef}</span>` : ''}
+              <input type="date" class="input input-period-end" data-pid="${p.id}" value="${esc(p.endDate || '')}" min="${MIN_DATE_ISO}" max="${Imp.getMaxPeriodEndISO()}">
+              ${p.endCellRef ? `<span class="cell-ref-tag">Celda: ${esc(p.endCellRef)}</span>` : ''}
             </div>
           </div>
 
@@ -397,7 +416,7 @@
                 <p>Fechas de cada ausencia (Del - Al) y días descontados; admite fracciones de 0.5.</p>
               </div>
               <div class="vac-actions-group">
-                <button type="button" class="btn-extract-sel" data-pid="${p.id}" title="Cargar ausencias desde el rango seleccionado en la cuadrícula">⚡ Cargar rango seleccionado (${currentRangeStr})</button>
+                <button type="button" class="btn-extract-sel" data-pid="${p.id}" title="Cargar ausencias desde el rango seleccionado en la cuadrícula">⚡ Cargar rango seleccionado (${esc(currentRangeStr)})</button>
                 <button type="button" class="btn-link-action btn-add-vac" data-pid="${p.id}">+ Agregar ausencia</button>
               </div>
             </div>
@@ -424,25 +443,25 @@
                     <td style="${v.warn ? 'color:#b91c1c;font-weight:600;' : ''}">${v.num || (vIdx + 1)}</td>
                     <td>
                       <div class="vac-date-cell">
-                        <input type="date" class="input vac-row-start" data-pid="${p.id}" data-vidx="${vIdx}" value="${v.start || ''}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}" style="${v.warn ? 'border-color:#fca5a5 !important;' : ''}">
+                        <input type="date" class="input vac-row-start" data-pid="${p.id}" data-vidx="${vIdx}" value="${esc(v.start || '')}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}" style="${v.warn ? 'border-color:#fca5a5 !important;' : ''}">
                         <button type="button" class="btn-mini-sel btn-sel-vac-start" data-pid="${p.id}" data-vidx="${vIdx}" title="Asignar celda seleccionada en Excel">Sel</button>
                       </div>
-                      ${v.startRef ? `<span class="cell-ref-tag">Celda: ${v.startRef}</span>` : ''}
+                      ${v.startRef ? `<span class="cell-ref-tag">Celda: ${esc(v.startRef)}</span>` : ''}
                     </td>
                     <td>
                       <div class="vac-date-cell">
-                        <input type="date" class="input vac-row-end" data-pid="${p.id}" data-vidx="${vIdx}" value="${v.end || ''}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}" style="${v.warn ? 'border-color:#fca5a5 !important;' : ''}">
+                        <input type="date" class="input vac-row-end" data-pid="${p.id}" data-vidx="${vIdx}" value="${esc(v.end || '')}" min="${MIN_DATE_ISO}" max="${Imp.getTodayISO()}" style="${v.warn ? 'border-color:#fca5a5 !important;' : ''}">
                         <button type="button" class="btn-mini-sel btn-sel-vac-end" data-pid="${p.id}" data-vidx="${vIdx}" title="Asignar celda seleccionada en Excel">Sel</button>
                       </div>
-                      ${v.endRef ? `<span class="cell-ref-tag">Celda: ${v.endRef}</span>` : ''}
-                      ${v.warn ? `<div style="font-size:8.5px;color:#b91c1c;margin-top:2px;display:flex;align-items:center;gap:3px;" title="${v.warn}"><span style="display:inline-block;width:4px;height:4px;border-radius:50%;background:#ef4444;flex-shrink:0;"></span>${v.warn}</div>` : ''}
+                      ${v.endRef ? `<span class="cell-ref-tag">Celda: ${esc(v.endRef)}</span>` : ''}
+                      ${v.warn ? `<div style="font-size:8.5px;color:#b91c1c;margin-top:2px;display:flex;align-items:center;gap:3px;" title="${esc(v.warn)}"><span style="display:inline-block;width:4px;height:4px;border-radius:50%;background:#ef4444;flex-shrink:0;"></span>${esc(v.warn)}</div>` : ''}
                     </td>
                     <td>
                       <div class="vac-date-cell">
-                        <input type="number" step="0.5" min="0" class="input vac-row-days" data-pid="${p.id}" data-vidx="${vIdx}" value="${v.days}" style="width:58px;text-align:center;font-weight:600;">
+                        <input type="number" step="0.5" min="0" class="input vac-row-days" data-pid="${p.id}" data-vidx="${vIdx}" value="${esc(v.days)}" style="width:58px;text-align:center;font-weight:600;">
                         <button type="button" class="btn-mini-sel btn-sel-vac-days" data-pid="${p.id}" data-vidx="${vIdx}" title="Asignar celda seleccionada en Excel para días">Sel</button>
                       </div>
-                      ${v.daysRef ? `<span class="cell-ref-tag">Celda: ${v.daysRef}</span>` : ''}
+                      ${v.daysRef ? `<span class="cell-ref-tag">Celda: ${esc(v.daysRef)}</span>` : ''}
                     </td>
                     <td style="text-align:center;">
                       <button type="button" class="btn-row-del" data-pid="${p.id}" data-vidx="${vIdx}" title="Eliminar ausencia" style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:4px;cursor:pointer;padding:4px 6px;display:inline-flex;align-items:center;justify-content:center;">
@@ -462,7 +481,7 @@
                 `}
               </tbody>
             </table>
-            ${p.linkedRanges ? `<div class="linked-ranges-note">Rangos vinculados: <strong>${p.linkedRanges}</strong></div>` : ''}
+            ${p.linkedRanges ? `<div class="linked-ranges-note">Rangos vinculados: <strong>${esc(p.linkedRanges)}</strong></div>` : ''}
           </div>
 
           <div class="period-warn-notice${p.balance < 0 ? ' negative' : ''}">
@@ -490,7 +509,7 @@
             const minR = Math.min(state.selection.startRow, state.selection.endRow);
             const cKey = Imp.colIndexToName(minC) + (minR + 1);
             const rawVal = state.gridCells[cKey];
-            const d = Imp.parseExcelDate(rawVal);
+            const d = Imp.parseCellDate(cKey);
             if (d) {
               p.startDate = Imp.toISODate(d);
               p.startCellRef = cKey;
@@ -536,7 +555,7 @@
             const minR = Math.min(state.selection.startRow, state.selection.endRow);
             const cKey = Imp.colIndexToName(minC) + (minR + 1);
             const rawVal = state.gridCells[cKey];
-            const d = Imp.parseExcelDate(rawVal);
+            const d = Imp.parseCellDate(cKey);
             if (d) {
               p.endDate = Imp.toISODate(d);
               p.endCellRef = cKey;
@@ -631,8 +650,8 @@
                 if (!isNaN(rawDays) && rawDays > 0) valDays = rawDays;
               }
 
-              const dStart = Imp.parseExcelDate(valStart);
-              const dEnd = Imp.parseExcelDate(valEnd);
+              const dStart = Imp.parseCellDate(startKey);
+              const dEnd = Imp.parseCellDate(endKey);
 
               let finalStart = "";
               let finalEnd = "";
@@ -752,6 +771,13 @@
             e.stopPropagation();
             const vIdx = parseInt(btn.dataset.vidx, 10);
             if (!isNaN(vIdx) && p.vacations) {
+              const removed = p.vacations[vIdx];
+              if (removed && removed.dbId) {
+                state.deletedRegistroIds = state.deletedRegistroIds || [];
+                if (!state.deletedRegistroIds.includes(removed.dbId)) {
+                  state.deletedRegistroIds.push(removed.dbId);
+                }
+              }
               p.vacations.splice(vIdx, 1);
               p.vacations.forEach((v, i) => v.num = i + 1);
               Imp.recalcularFifoExcel(state.periods);
@@ -772,7 +798,7 @@
             const minR = Math.min(state.selection.startRow, state.selection.endRow);
             const cKey = Imp.colIndexToName(minC) + (minR + 1);
             const rawVal = state.gridCells[cKey];
-            const d = Imp.parseExcelDate(rawVal);
+            const d = Imp.parseCellDate(cKey);
             if (d) {
               v.start = Imp.toISODate(d);
               v.startRef = cKey;
@@ -805,7 +831,7 @@
             const minR = Math.min(state.selection.startRow, state.selection.endRow);
             const cKey = Imp.colIndexToName(minC) + (minR + 1);
             const rawVal = state.gridCells[cKey];
-            const d = Imp.parseExcelDate(rawVal);
+            const d = Imp.parseCellDate(cKey);
             if (d) {
               v.end = Imp.toISODate(d);
               v.endRef = cKey;
@@ -928,7 +954,6 @@
           });
         });
 
-        // 10. Input de días de ausencia (editable libremente: admite 0.5, feriados, etc.)
         body.querySelectorAll(".vac-row-days").forEach(input => {
           input.addEventListener("input", (e) => {
             const vIdx = parseInt(e.target.dataset.vidx, 10);
@@ -969,6 +994,20 @@
         if (delBtn) {
           delBtn.addEventListener("click", (e) => {
             e.stopPropagation();
+            if (p.dbPeriodoId) {
+              state.deletedPeriodIds = state.deletedPeriodIds || [];
+              if (!state.deletedPeriodIds.includes(p.dbPeriodoId)) {
+                state.deletedPeriodIds.push(p.dbPeriodoId);
+              }
+            }
+            if (p.vacations) {
+              state.deletedRegistroIds = state.deletedRegistroIds || [];
+              p.vacations.forEach(v => {
+                if (v.dbId && !state.deletedRegistroIds.includes(v.dbId)) {
+                  state.deletedRegistroIds.push(v.dbId);
+                }
+              });
+            }
             state.periods = state.periods.filter(item => item !== p && item.id !== p.id);
             renumerarPeriodos(state.periods);
             Imp.recalcularFifoExcel(state.periods);
@@ -983,11 +1022,52 @@
     });
   }
 
+  function cargarPeriodosExistentesEnEditor() {
+    const dbPeriods = (state.existingDbPeriods || []).filter(ep => ep.id != null);
+    if (dbPeriods.length === 0) return;
+    const dbRegs = state.existingDbRegistros || [];
+
+    state.periods = dbPeriods.map((ep, idx) => {
+      const vacs = dbRegs
+        .filter(r => r.periodoOrigen === ep.etiqueta)
+        .map(r => ({
+          start: r.inicio || "",
+          end: r.fin || r.inicio || "",
+          days: Number(r.dias) || 0,
+          notes: r.nota || "",
+          fromDb: true,
+          dbId: r.id
+        }));
+      return {
+        id: idx + 1,
+        aniversario: idx + 1,
+        dbPeriodoId: ep.id,
+        title: ep.etiqueta || `Periodo ${idx + 1}`,
+        etiqueta: ep.etiqueta || `Periodo ${idx + 1}`,
+        startDate: ep.inicio || "",
+        endDate: ep.fin || "",
+        startCellRef: "",
+        endCellRef: "",
+        granted: Number(ep.otorgados) || 0,
+        accumulated: 0,
+        gozados: Number(ep.utilizados) || 0,
+        balance: Number(ep.pendientes) || 0,
+        expanded: false,
+        fromDb: true,
+        vacations: vacs
+      };
+    });
+    renumerarPeriodos(state.periods);
+    Imp.recalcularFifoExcel(state.periods);
+    renderPeriods();
+  }
+
   Object.assign(Imp, {
     renumerarPeriodos,
     renderManualPeriods,
     actualizarPeriodosManualesDesdeForm,
     renderPeriods,
+    cargarPeriodosExistentesEnEditor,
     actualizarVistaPreviaYConfirmacion
   });
 })(window.Imp = window.Imp || {});

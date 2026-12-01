@@ -3,15 +3,20 @@
 <head th:fragment="head(titulo)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : 'X-XSRF-TOKEN'}">
     <title th:text="${titulo} + ' · Control de vacaciones'">Control de vacaciones</title>
-    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <meta property="og:title" th:content="${titulo} + ' · Control de vacaciones'">
+    <meta property="og:description" content="Plataforma interna de gestión y control de vacaciones.">
+    <meta property="og:image" th:content="@{/images/favicon.svg?v=2}">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg?v=2}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/pages.css?v=4}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
 
-<!-- Iconos (sprite) -->
 <svg xmlns="http://www.w3.org/2000/svg" th:fragment="sprite" style="display:none" aria-hidden="true">
     <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="3" width="7" height="8" rx="1.2"/><rect x="14" y="3" width="7" height="5" rx="1.2"/>
@@ -72,10 +77,9 @@
     <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
 </svg>
 
-<!-- ============================ SIDEBAR ============================ -->
 <aside class="sidebar" id="sidebar" th:fragment="sidebar(seccion)">
     <a class="brand" th:href="@{/dashboard}" aria-label="Ir al inicio">
-        <img th:src="@{/images/logo-sidebar.png}" alt="Desarrollos Hoteleros International Company Limited">
+        <img th:src="@{/images/logo-sidebar.svg}" alt="Desarrollos Hoteleros International Company Limited">
     </a>
 
     <p class="menu-label">Gestión de vacaciones</p>
@@ -114,7 +118,6 @@
     </form>
 </aside>
 
-<!-- ============================ TOPBAR ============================ -->
 <header class="topbar" th:fragment="topbar">
     <div class="topbar-left">
         <button type="button" class="nav-toggle" data-sidebar-toggle aria-label="Abrir menú">
@@ -129,13 +132,11 @@
     </div>
 </header>
 
-<!-- ============================ FOOTER ============================ -->
 <footer class="foot" th:fragment="pie">
     <span>Desarrollos Hoteleros International Company Limited</span>
     <span>Información confidencial · RRHH</span>
 </footer>
 
-<!-- ============================ TOASTS ============================ -->
 <div class="toast-stack" id="toastStack" th:fragment="toasts" aria-live="polite" aria-atomic="true"></div>
 
 </body>

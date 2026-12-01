@@ -1,7 +1,4 @@
-/* ==========================================================================
- * importacion/api.js — ImportacionApi: construcción del payload y cliente
- * HTTP de guardado. Normaliza todas las fechas a ISO antes de enviar.
- * ========================================================================== */
+// Payload y cliente HTTP del importador; las fechas se envían en ISO.
 (function (Imp) {
   "use strict";
 
@@ -80,6 +77,8 @@
       topeMaximo: Number(emp.reglaTope) || 0,
       aniversarioInicioIncremento: Number(emp.reglaDesdeAniversario) || 0,
       crearColaborador: crearColaborador,
+      periodosAEliminar: crearColaborador ? [] : (state.deletedPeriodIds || []),
+      registrosAEliminar: crearColaborador ? [] : (state.deletedRegistroIds || []),
       periodos: (periods || []).map((p, index) => {
         let inicio = iso(p.startDate || p.inicio);
         let fin = iso(p.endDate || p.fin);

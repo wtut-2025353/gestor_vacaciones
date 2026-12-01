@@ -1,12 +1,17 @@
-/* ============================================================
-   Utilidades globales de la interfaz (JavaScript puro)
-   ============================================================ */
 (function () {
   "use strict";
 
   const Vac = {};
 
-  /* ------------------------------ toasts ------------------------------ */
+  Vac.escapeHtml = function (value) {
+    return String(value === undefined || value === null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  };
+
   const ICONS = {
     success: "#i-check-circle",
     warning: "#i-alert-circle",
@@ -45,12 +50,11 @@
       }, ms);
     }
 
-    // Si el usuario mantiene el puntero del mouse sobre la alerta, no se quita
+    // Pausar autocierre mientras el cursor está sobre la alerta
     el.addEventListener("mouseenter", () => {
       if (dismissTimer) clearTimeout(dismissTimer);
     });
 
-    // Al quitar el puntero, se reanuda el tiempo para cerrarla
     el.addEventListener("mouseleave", () => {
       scheduleDismiss(2500);
     });
@@ -58,7 +62,6 @@
     scheduleDismiss(duration);
   };
 
-  /* ------------------------------ overlays ------------------------------ */
   Vac.openModal = function (id) {
     const el = typeof id === "string" ? document.getElementById(id) : id;
     if (!el) return;
@@ -77,10 +80,20 @@
     if (!document.querySelector(".overlay.open")) document.body.classList.remove("no-scroll");
   };
 
-  /* ------------------------------ formularios / CSRF ------------------------------ */
   Vac.csrfToken = function () {
+    const meta = document.querySelector('meta[name="_csrf"]');
+    if (meta && meta.content) return meta.content;
+
     const input = document.querySelector('input[name="_csrf"]');
-    return input ? input.value : "";
+    if (input && input.value) return input.value;
+
+    const cookie = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return cookie ? decodeURIComponent(cookie[1]) : "";
+  };
+
+  Vac.csrfHeader = function () {
+    const meta = document.querySelector('meta[name="_csrf_header"]');
+    return meta && meta.content ? meta.content : "X-XSRF-TOKEN";
   };
 
   Vac.postForm = function (url, data) {
@@ -99,18 +112,20 @@
   };
 
   Vac.postJson = function (url, data) {
+    const headers = { "Content-Type": "application/json" };
+    const token = Vac.csrfToken();
+    if (token) {
+      headers[Vac.csrfHeader()] = token;
+      headers["X-CSRF-TOKEN"] = token;
+      headers["X-XSRF-TOKEN"] = token;
+    }
     return fetch(url, {
       method: "POST",
       credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-TOKEN": Vac.csrfToken()
-      },
+      headers: headers,
       body: JSON.stringify(data)
     });
   };
-
-  /* ------------------------------ fechas ------------------------------ */
   Vac.parseDate = function (value) {
     if (!value) return null;
     const parts = String(value).split("-");
@@ -143,13 +158,65 @@
     return dd + "/" + mm + "/" + d.getFullYear();
   };
 
-  /** Formatea días: 7 → "7", 0.5 → "0.5". */
   Vac.days = function (value) {
     const n = Number(value) || 0;
     return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
   };
 
-  /* ------------------------------ exportación ------------------------------ */
+  Vac.normalizarTexto = function (str) {
+    return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  };
+
+  Vac.fonetica = function (str) {
+    const s = Vac.normalizarTexto(str);
+    if (!s) return "";
+    return s
+      .replace(/qu/g, "k")
+      .replace(/ph/g, "f")
+      .replace(/ch/g, "\u0001")
+      .replace(/ll/g, "y")
+      .replace(/c([ei])/g, "s$1")
+      .replace(/c/g, "k")
+      .replace(/z/g, "s")
+      .replace(/v/g, "b")
+      .replace(/g([ei])/g, "j$1")
+      .replace(/h/g, "")
+      .replace(/\u0001/g, "ch")
+      .replace(/([a-z])\1+/g, "$1");
+  };
+
+  function levenshtein(a, b) {
+    const m = a.length, n = b.length;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    let curr = new Array(n + 1);
+    for (let i = 1; i <= m; i++) {
+      curr[0] = i;
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+      }
+      const tmp = prev; prev = curr; curr = tmp;
+    }
+    return prev[n];
+  }
+
+  Vac.coincideBusqueda = function (objetivo, consulta) {
+    const q = Vac.normalizarTexto(consulta);
+    if (!q) return true;
+    const normObj = Vac.normalizarTexto(objetivo);
+    const fonObj = Vac.fonetica(objetivo);
+    const palabrasFon = fonObj.split(/\s+/);
+
+    return q.split(/\s+/).filter(Boolean).every((token) => {
+      if (normObj.indexOf(token) !== -1) return true;
+      const tokenFon = Vac.fonetica(token);
+      if (tokenFon && fonObj.indexOf(tokenFon) !== -1) return true;
+      return tokenFon.length >= 4 && palabrasFon.some((p) =>
+        Math.abs(p.length - tokenFon.length) <= 1 && levenshtein(p, tokenFon) <= 1
+      );
+    });
+  };
+
   function downloadBlob(filename, content, mime) {
     const blob = new Blob(["\ufeff", content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -203,49 +270,11 @@
   };
 
   Vac.exportPdf = function (filename) {
-    // No mostramos toast para evitar que aparezca flotando en la hoja impresa
+    // Sin toast para que no salga flotando en la impresión
     window.print();
   };
 
-  /* ------------------------------ tablas ordenables ------------------------------ */
-  Vac.initSortableTables = function () {
-    document.querySelectorAll("table[data-sortable]").forEach((table) => {
-      const tbody = table.tBodies[0];
-      if (!tbody) return;
-      table.querySelectorAll("th[data-sort]").forEach((th) => {
-        th.style.cursor = "pointer";
-        th.title = "Ordenar";
-        th.addEventListener("click", () => {
-          const index = Array.from(th.parentElement.children).indexOf(th);
-          const type = th.getAttribute("data-sort");
-          const asc = th.dataset.dir !== "asc";
-          table.querySelectorAll("th").forEach((h) => h.removeAttribute("data-dir"));
-          th.dataset.dir = asc ? "asc" : "desc";
-          const rows = Array.from(tbody.querySelectorAll("tr"));
-          rows.sort((a, b) => {
-            const av = (a.children[index] ? a.children[index].textContent : "").trim();
-            const bv = (b.children[index] ? b.children[index].textContent : "").trim();
-            let result;
-            if (type === "number") {
-              result = (parseFloat(av.replace(/[^\d.-]/g, "")) || 0) - (parseFloat(bv.replace(/[^\d.-]/g, "")) || 0);
-            } else if (type === "date") {
-              const [ad, am, ay] = av.split("/");
-              const [bd, bm, by] = bv.split("/");
-              result = new Date(ay, am - 1, ad) - new Date(by, bm - 1, bd);
-            } else {
-              result = av.localeCompare(bv, "es", { sensitivity: "base" });
-            }
-            return asc ? result : -result;
-          });
-          rows.forEach((r) => tbody.appendChild(r));
-        });
-      });
-    });
-  };
-
-  /* ------------------------------ inicialización ------------------------------ */
   document.addEventListener("DOMContentLoaded", function () {
-    /* menú lateral en móvil */
     document.querySelectorAll("[data-sidebar-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const sidebar = document.getElementById("sidebar");
@@ -253,7 +282,6 @@
       });
     });
 
-    /* abrir overlays */
     document.addEventListener("click", function (event) {
       const opener = event.target.closest("[data-open-modal]");
       if (opener) {
@@ -281,7 +309,6 @@
       }
     });
 
-    /* confirmaciones genéricas */
     document.addEventListener("click", function (event) {
       const el = event.target.closest("[data-confirm]");
       if (!el) return;
@@ -291,7 +318,6 @@
       }
     });
 
-    /* exportaciones declarativas */
     document.querySelectorAll("[data-export]").forEach((btn) => {
       btn.addEventListener("click", function (event) {
         event.preventDefault();
@@ -304,7 +330,6 @@
       });
     });
 
-    /* impresión */
     document.querySelectorAll("[data-print]").forEach((btn) => {
       btn.addEventListener("click", function (event) {
         event.preventDefault();
@@ -312,7 +337,6 @@
       });
     });
 
-    /* validación mínima de formularios */
     document.querySelectorAll("form[data-validate]").forEach((form) => {
       form.addEventListener("submit", function (event) {
         let firstInvalid = null;
@@ -332,9 +356,8 @@
       });
     });
 
-    /* ── Custom Select con Liquid Glass ── */
     function initCustomSelects() {
-      document.querySelectorAll("select.select:not([data-csel-init])").forEach(function(native) {
+      document.querySelectorAll("select.select:not([data-csel-init])").forEach(function (native) {
         if (native.multiple || native.size > 1) return;
         native.setAttribute("data-csel-init", "true");
         native.style.display = "none";
@@ -367,16 +390,16 @@
 
         function buildOpts() {
           dropdown.innerHTML = "";
-          Array.from(native.options).forEach(function(opt, i) {
+          Array.from(native.options).forEach(function (opt, i) {
             var item = document.createElement("div");
             item.className = "lg-select-option" + (i === native.selectedIndex ? " selected" : "");
             item.textContent = opt.textContent;
             item.dataset.index = i;
-            item.addEventListener("click", function(e) {
+            item.addEventListener("click", function (e) {
               e.stopPropagation();
               native.selectedIndex = i;
               text.textContent = opt.textContent;
-              dropdown.querySelectorAll(".lg-select-option").forEach(function(el, j) {
+              dropdown.querySelectorAll(".lg-select-option").forEach(function (el, j) {
                 el.classList.toggle("selected", j === i);
               });
               wrapper.classList.remove("open");
@@ -388,16 +411,16 @@
 
         buildOpts();
 
-        trigger.addEventListener("click", function(e) {
+        trigger.addEventListener("click", function (e) {
           e.stopPropagation();
           var isOpen = wrapper.classList.contains("open");
-          document.querySelectorAll(".lg-select-wrapper.open").forEach(function(w) {
+          document.querySelectorAll(".lg-select-wrapper.open").forEach(function (w) {
             if (w !== wrapper) w.classList.remove("open");
           });
           wrapper.classList.toggle("open", !isOpen);
         });
 
-        trigger.addEventListener("keydown", function(e) {
+        trigger.addEventListener("keydown", function (e) {
           var isOpen = wrapper.classList.contains("open");
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger.click(); }
           else if (e.key === "Escape") { wrapper.classList.remove("open"); }
@@ -405,7 +428,7 @@
             e.preventDefault();
             if (!isOpen) { wrapper.classList.add("open"); buildOpts(); }
             var opts = Array.from(dropdown.querySelectorAll(".lg-select-option"));
-            var cur = opts.findIndex(function(o) { return o.classList.contains("selected"); });
+            var cur = opts.findIndex(function (o) { return o.classList.contains("selected"); });
             var next = e.key === "ArrowDown"
               ? Math.min(cur + 1, opts.length - 1)
               : Math.max(cur - 1, 0);
@@ -413,8 +436,7 @@
           }
         });
 
-        // Sincronizar si cambia externamente
-        native.addEventListener("change", function() {
+        native.addEventListener("change", function () {
           var sel = native.options[native.selectedIndex];
           if (sel) text.textContent = sel.textContent;
         });
@@ -422,8 +444,8 @@
         native.parentNode.insertBefore(wrapper, native.nextSibling);
       });
 
-      document.addEventListener("click", function() {
-        document.querySelectorAll(".lg-select-wrapper.open").forEach(function(w) {
+      document.addEventListener("click", function () {
+        document.querySelectorAll(".lg-select-wrapper.open").forEach(function (w) {
           w.classList.remove("open");
         });
       });
@@ -431,8 +453,6 @@
 
     initCustomSelects();
     Vac.initCustomSelects = initCustomSelects;
-
-    Vac.initSortableTables();
   });
 
   window.Vac = Vac;
