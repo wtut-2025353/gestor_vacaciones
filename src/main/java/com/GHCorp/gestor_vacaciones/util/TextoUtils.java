@@ -27,6 +27,88 @@ public final class TextoUtils {
     }
 
     /**
+     * Normalización fonética para español (carla/karla, sofia/sophia, wilzon/wilson,
+     * helena/elena, valeria/baleria, enrique/enrike).
+     */
+    public static String fonetica(String texto) {
+        String s = normalizar(texto);
+        if (s.isEmpty()) {
+            return "";
+        }
+        return s.replace("qu", "k")
+                .replace("ph", "f")
+                .replace("ch", "\u0001")
+                .replace("ll", "y")
+                .replaceAll("c([ei])", "s$1")
+                .replace("c", "k")
+                .replace("z", "s")
+                .replace("v", "b")
+                .replaceAll("g([ei])", "j$1")
+                .replace("h", "")
+                .replace("\u0001", "ch")
+                .replaceAll("([a-z])\\1+", "$1");
+    }
+
+    /** Verifica coincidencia exacta sin tildes, fonética o con 1 error de escritura en palabras de >= 4 letras. */
+    public static boolean coincideBusqueda(String textoObjetivo, String consulta) {
+        String q = normalizar(consulta);
+        if (q.isEmpty()) {
+            return true;
+        }
+        String normObjetivo = normalizar(textoObjetivo);
+        String fonObjetivo = fonetica(textoObjetivo);
+        String[] palabrasFon = fonObjetivo.split("\\s+");
+
+        for (String token : q.split("\\s+")) {
+            if (token.isEmpty()) {
+                continue;
+            }
+            if (normObjetivo.contains(token)) {
+                continue;
+            }
+            String tokenFon = fonetica(token);
+            if (!tokenFon.isEmpty() && fonObjetivo.contains(tokenFon)) {
+                continue;
+            }
+            if (tokenFon.length() >= 4 && algunaPalabraCercana(palabrasFon, tokenFon)) {
+                continue;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean algunaPalabraCercana(String[] palabras, String token) {
+        for (String palabra : palabras) {
+            if (Math.abs(palabra.length() - token.length()) <= 1 && distanciaLevenshtein(palabra, token) <= 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int distanciaLevenshtein(String a, String b) {
+        int m = a.length();
+        int n = b.length();
+        int[] prev = new int[n + 1];
+        int[] curr = new int[n + 1];
+        for (int j = 0; j <= n; j++) {
+            prev[j] = j;
+        }
+        for (int i = 1; i <= m; i++) {
+            curr[0] = i;
+            for (int j = 1; j <= n; j++) {
+                int costo = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                curr[j] = Math.min(Math.min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + costo);
+            }
+            int[] tmp = prev;
+            prev = curr;
+            curr = tmp;
+        }
+        return prev[n];
+    }
+
+    /**
      * Capitaliza nombres propios ("JUAN DE LA CRUZ" → "Juan De La Cruz").
      * Mantiene tildes y conserva los espacios internos normalizados.
      */

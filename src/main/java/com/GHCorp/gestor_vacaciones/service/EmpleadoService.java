@@ -67,21 +67,32 @@ public class EmpleadoService {
                                              String departamento, String saldoFiltro,
                                              int page, int size) {
         int tamano = Math.max(1, size);
-        Specification<com.GHCorp.gestor_vacaciones.entity.Empleado> filtro =
-                construirFiltro(estado, empresa, departamento, texto);
         String filtroSaldo = saldoFiltro == null || saldoFiltro.isBlank()
                 ? "TODOS" : saldoFiltro.toUpperCase(Locale.ROOT);
+        boolean tieneTexto = texto != null && !texto.isBlank();
 
-        if (!"TODOS".equals(filtroSaldo)) {
-            // Se calcula periodos y saldos con tres consultas en bloque para todos los filtrados.
-            List<com.GHCorp.gestor_vacaciones.entity.Empleado> filtrados =
-                    new ArrayList<>(empleadoRepository.findAll(filtro));
-            List<Long> idsFiltrados = filtrados.stream()
-                    .map(com.GHCorp.gestor_vacaciones.entity.Empleado::getId)
-                    .toList();
-            Map<Long, VacationCalculatorService.Resultado> resultados =
-                    calculator.calcularResultadosPorIds(idsFiltrados);
-            filtrados.removeIf(empleado -> !cumpleFiltroSaldo(empleado, resultados, filtroSaldo));
+        if (!"TODOS".equals(filtroSaldo) || tieneTexto) {
+            Specification<com.GHCorp.gestor_vacaciones.entity.Empleado> filtroBase =
+                    construirFiltro(estado, empresa, departamento, null);
+            List<com.GHCorp.gestor_vacaciones.entity.Empleado> filtrados = new ArrayList<>(
+                    empleadoRepository.findAll(filtroBase,
+                            Sort.by(Sort.Order.asc("nombreCompleto"), Sort.Order.asc("id"))));
+
+            if (tieneTexto) {
+                filtrados.removeIf(e -> !com.GHCorp.gestor_vacaciones.util.TextoUtils.coincideBusqueda(
+                        e.getNombreCompleto() + " " + (e.getPuesto() != null ? e.getPuesto() : "") + " "
+                                + e.getDepartamento().getNombre() + " " + e.getEmpresa().getNombre(),
+                        texto));
+            }
+
+            if (!"TODOS".equals(filtroSaldo)) {
+                List<Long> idsFiltrados = filtrados.stream()
+                        .map(com.GHCorp.gestor_vacaciones.entity.Empleado::getId)
+                        .toList();
+                Map<Long, VacationCalculatorService.Resultado> resultados =
+                        calculator.calcularResultadosPorIds(idsFiltrados);
+                filtrados.removeIf(empleado -> !cumpleFiltroSaldo(empleado, resultados, filtroSaldo));
+            }
 
             int total = filtrados.size();
             int totalPages = Math.max(1, (int) Math.ceil(total / (double) tamano));
@@ -98,6 +109,9 @@ public class EmpleadoService {
                     .toList();
             return new Pagina<>(items, pagina, tamano, total, totalPages);
         }
+
+        Specification<com.GHCorp.gestor_vacaciones.entity.Empleado> filtro =
+                construirFiltro(estado, empresa, departamento, texto);
 
         Page<com.GHCorp.gestor_vacaciones.entity.Empleado> resultado = empleadoRepository.findAll(
                 filtro, PageRequest.of(Math.max(0, page), tamano,
