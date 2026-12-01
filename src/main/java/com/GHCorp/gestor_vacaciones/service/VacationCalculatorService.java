@@ -40,7 +40,6 @@ public class VacationCalculatorService {
     private final PeriodoAcreditadoRepository periodoRepository;
     private final VacacionRegistroRepository registroRepository;
 
-    // ------------------------------------------------------------------ API pública
 
     public List<Periodo> calcularPeriodos(Long empleadoId) {
         Resultado resultado = calcular(empleadoId);
@@ -62,15 +61,6 @@ public class VacationCalculatorService {
 
     public Saldo calcularSaldo(Empleado empleado) {
         return calcular(empleado.getId()).saldo();
-    }
-
-    /** Calcula los saldos de varios colaboradores con tres consultas en total. */
-    public Map<Long, Saldo> calcularSaldos(Collection<Empleado> empleados) {
-        if (empleados == null || empleados.isEmpty()) {
-            return Map.of();
-        }
-        List<Long> ids = empleados.stream().map(Empleado::getId).filter(Objects::nonNull).distinct().toList();
-        return calcularSaldosPorIds(ids);
     }
 
     /**
@@ -120,11 +110,6 @@ public class VacationCalculatorService {
         return saldos;
     }
 
-    /** Etiqueta del periodo aplicado a cada registro (para "periodo de origen"). */
-    public Map<Long, String> periodosPorRegistro(Long empleadoId) {
-        return calcular(empleadoId).periodoPorRegistro();
-    }
-
     /**
      * Distribuye una solicitud FIFO sobre los periodos ya acreditados.
      * El excedente se refleja como saldo negativo en el último periodo acreditado.
@@ -159,7 +144,6 @@ public class VacationCalculatorService {
         return new Distribucion(aplicaciones, dejaSaldoNegativo, redondear(restante));
     }
 
-    // ------------------------------------------------------------------ cálculo central
 
     private Resultado calcular(Long empleadoId) {
         List<PeriodoAcreditado> periodos = periodoRepository
@@ -333,7 +317,6 @@ public class VacationCalculatorService {
         return Math.round(valor * 100.0) / 100.0;
     }
 
-    // ------------------------------------------------------------------ records auxiliares
 
     public record Aplicacion(Long periodoId, String etiqueta, double dias) {
     }

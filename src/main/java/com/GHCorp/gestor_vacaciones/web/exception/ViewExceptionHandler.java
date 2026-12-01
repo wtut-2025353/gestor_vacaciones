@@ -59,7 +59,6 @@ public class ViewExceptionHandler {
         return "redirect:" + destinoRedirect(request);
     }
 
-    // ------------------------------------------------------------------ utilidades
 
     private static boolean esLectura(HttpServletRequest request) {
         String metodo = request.getMethod();

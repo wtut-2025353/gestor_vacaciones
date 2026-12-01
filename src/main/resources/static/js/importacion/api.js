@@ -1,7 +1,4 @@
-/* ==========================================================================
- * importacion/api.js — ImportacionApi: construcción del payload y cliente
- * HTTP de guardado. Normaliza todas las fechas a ISO antes de enviar.
- * ========================================================================== */
+// Payload y cliente HTTP del importador; las fechas se envían en ISO.
 (function (Imp) {
   "use strict";
 

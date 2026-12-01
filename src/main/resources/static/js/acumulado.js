@@ -11,7 +11,6 @@ document.addEventListener("DOMContentLoaded", function () {
     return selected && selected.value === "rango";
   }
 
-  // Extrae años de inicio y fin de una etiqueta como "2023–2024" o "2023-2024"
   function aniosDePeriodo(etiqueta) {
     if (!etiqueta) return null;
     var anios = (etiqueta + "").match(/\d{4}/g) || [];
@@ -99,9 +98,7 @@ document.addEventListener("DOMContentLoaded", function () {
   actualizarControles();
 });
 
-  // ============================================================
   // EXPORTACIÓN A EXCEL REAL (.XLSX) CON DETALLE DE VACACIONES
-  // ============================================================
   var exportBtn = document.getElementById("btnExportAcumuladoExcel");
   if (exportBtn) {
     exportBtn.addEventListener("click", function (e) {
@@ -111,19 +108,15 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      // Nombre y código del colaborador
       var colabNombre = document.querySelector(".page-head h1") ? document.querySelector(".page-head .sub span:first-child")?.textContent || "Colaborador" : "Colaborador";
       var colabCodigo = document.querySelector(".page-head .sub span:nth-child(2)")?.textContent || "EMP";
 
       var wsData = [];
-
-      // Encabezado general
       wsData.push(["ACUMULADO HISTÓRICO DE VACACIONES"]);
       wsData.push(["Colaborador:", colabNombre, "Código:", colabCodigo]);
       wsData.push(["Fecha de descarga:", new Date().toLocaleDateString("es-GT")]);
       wsData.push([]); // fila vacía
 
-      // SECCIÓN 1: RESUMEN DE PERIODOS ACREDITADOS
       wsData.push(["RESUMEN DE PERIODOS LABORALES"]);
       wsData.push(["Periodo laboral", "Fecha de acreditación", "Otorgados", "Utilizados", "Pendientes", "Condición"]);
 
@@ -139,7 +132,6 @@ document.addEventListener("DOMContentLoaded", function () {
       wsData.push([]); // fila vacía
       wsData.push([]); // fila vacía
 
-      // SECCIÓN 2: DETALLE DE DÍAS TOMADOS (TAL CUAL LA IMAGEN)
       // Formato doble bloque:
       // "Detalle de días tomados" | "Correspondientes al periodo (D/M/A):"
       // "Del:" | "Al:" | "Total días" | "Del" | "Al" | "Notas"
@@ -174,8 +166,6 @@ document.addEventListener("DOMContentLoaded", function () {
           for (var i = 0; i < maxRows; i++) {
             var rG = rowsGozados[i];
             var rP = rowsPeriodo[i];
-
-            // Si es la fila de total
             var isTotalG = rG && rG.classList.contains("total");
             var isTotalP = rP && rP.classList.contains("total");
 
@@ -207,12 +197,9 @@ document.addEventListener("DOMContentLoaded", function () {
       } else {
         wsData.push(["Sin registros de vacaciones gozadas en el historial."]);
       }
-
-      // Crear Workbook y Worksheet
       var wb = XLSX.utils.book_new();
       var ws = XLSX.utils.aoa_to_sheet(wsData);
 
-      // Anchos de columna automáticos
       ws["!cols"] = [
         { wch: 18 }, // Del:
         { wch: 18 }, // Al:
@@ -223,8 +210,6 @@ document.addEventListener("DOMContentLoaded", function () {
       ];
 
       XLSX.utils.book_append_sheet(wb, ws, "Acumulado Vacaciones");
-
-      // Descargar archivo XLSX genuino (sin errores de formato)
       var cleanCode = colabCodigo.replace(/[^a-zA-Z0-9_-]/g, "");
       var filename = "Acumulado_Vacaciones_" + cleanCode + ".xlsx";
       XLSX.writeFile(wb, filename);
@@ -233,9 +218,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  // ============================================================
   // EXPORTACIÓN A WORD (.DOC) COMPLETO (PERIODOS + GOCES + RESUMEN)
-  // ============================================================
   var exportWordBtn = document.getElementById("btnExportAcumuladoWord");
   if (exportWordBtn) {
     exportWordBtn.addEventListener("click", function (e) {
@@ -264,8 +247,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
       var bodyHtml = "<h1>Acumulado histórico de vacaciones</h1>" +
                      "<p class='sub'>" + subPeriodo + " · Fecha de descarga: " + fechaHoy + "</p>";
-
-      // 1. Periodos laborales acreditados
       bodyHtml += "<h2>1. Detalle por periodo laboral</h2>";
       var periodTable = document.getElementById("periodTable");
       if (periodTable) {
@@ -273,8 +254,6 @@ document.addEventListener("DOMContentLoaded", function () {
         cloneP.querySelectorAll(".no-print-row, button, tr.hidden").forEach(function(n) { n.remove(); });
         bodyHtml += cloneP.outerHTML;
       }
-
-      // 2. Detalle de vacaciones gozadas
       bodyHtml += "<h2>2. Detalle de las vacaciones gozadas</h2>";
       var detailBlocks = Array.from(document.querySelectorAll(".vacation-detail")).filter(function (block) {
         return !block.classList.contains("hidden") &&
@@ -299,8 +278,6 @@ document.addEventListener("DOMContentLoaded", function () {
       } else {
         bodyHtml += "<p>Sin registros de vacaciones gozadas en el historial.</p>";
       }
-
-      // 3. Resumen final
       var summarySec = document.querySelector(".summary-final");
       if (summarySec) {
         var figures = summarySec.querySelectorAll(".figures > div");

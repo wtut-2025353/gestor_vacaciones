@@ -17,7 +17,6 @@ import com.GHCorp.gestor_vacaciones.repository.UsuarioRrhhRepository;
 import com.GHCorp.gestor_vacaciones.repository.VacacionRegistroRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -31,7 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Operaciones transaccionales sobre registros de vacaciones. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -52,7 +50,6 @@ public class VacacionService {
      * @param permitirNegativo si es {@code false} la operación falla cuando el goce excede el saldo.
      */
     @Transactional
-    @CacheEvict(value = "totalDocumentos", allEntries = true)
     public VacacionRegistro registrar(Empleado empleado,
                                       LocalDate inicio,
                                       LocalDate fin,
@@ -68,7 +65,6 @@ public class VacacionService {
      * registro (manual o importación masiva).
      */
     @Transactional
-    @CacheEvict(value = "totalDocumentos", allEntries = true)
     public VacacionRegistro registrar(Empleado empleado,
                                       LocalDate inicio,
                                       LocalDate fin,
@@ -151,7 +147,6 @@ public class VacacionService {
     }
 
     @Transactional
-    @CacheEvict(value = "totalDocumentos", allEntries = true)
     public VacacionRegistro anular(Long registroId, String motivo) {
         VacacionRegistro registro = registroRepository.findById(registroId)
                 .orElseThrow(() -> new IllegalArgumentException("No existe el registro " + registroId));

@@ -26,13 +26,8 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
 import java.io.IOException;
 
 /**
- * Seguridad del sistema.
- *
- * Los usuarios se cargan desde la tabla {@code usuarios_rrhh}. Las
- * contraseñas se almacenan con BCrypt y se comparan mediante
- *
- * El token CSRF se guarda en una cookie legible por JavaScript
- * dhic2026
+ * Seguridad de la aplicación: autenticación contra {@code usuarios_rrhh}, CSRF
+ * en cookie legible por JavaScript y respuestas 401 JSON para la API.
  */
 @Configuration
 @EnableWebSecurity

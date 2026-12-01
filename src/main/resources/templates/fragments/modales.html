@@ -2,9 +2,6 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- ============================================================
-     MODAL: Anular vacaciones
-     ============================================================ -->
 <div class="modal" th:fragment="anular(emp, registro, motivoError, enPagina)" role="document">
     <div class="modal-head">
         <p class="modal-kicker">Vacaciones / anular</p>
@@ -62,9 +59,6 @@
     </form>
 </div>
 
-<!-- ============================================================
-     MODAL: Eliminar permanentemente · paso 1
-     ============================================================ -->
 <div class="modal" th:fragment="eliminarPaso1(emp)" role="document">
     <div class="modal-head">
         <p class="modal-kicker kicker-wine">Eliminación permanente · paso 1 de 2</p>
@@ -112,9 +106,6 @@
     </div>
 </div>
 
-<!-- ============================================================
-     MODAL: Eliminar permanentemente · paso 2
-     ============================================================ -->
 <div class="modal" th:fragment="eliminarPaso2(emp, nombre, coincide)" role="document">
     <div class="modal-head">
         <p class="modal-kicker kicker-wine">Paso 2 de 2 · confirmación</p>
@@ -165,9 +156,6 @@
     </form>
 </div>
 
-<!-- ============================================================
-     MODAL: Registrar vacaciones que generan saldo negativo
-     ============================================================ -->
 <div class="modal" th:fragment="registrarSaldo(emp, inicioTexto, finTexto, dias, proyectado)" role="document">
     <div class="modal-head">
         <p class="modal-kicker kicker-wine">Confirmación requerida</p>

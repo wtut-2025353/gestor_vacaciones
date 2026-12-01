@@ -24,7 +24,6 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Colaborador de la plantilla. */
 @Entity
 @Table(name = "empleados", indexes = {
         @Index(name = "idx_empleados_estado", columnList = "estado"),

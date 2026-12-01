@@ -45,7 +45,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Servicio de consulta y mantenimiento de colaboradores. */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -63,7 +62,6 @@ public class EmpleadoService {
     private final PeriodoAcreditadoRepository periodoRepository;
     private final VacationCalculatorService calculator;
 
-    // ------------------------------------------------------------------ búsqueda / directorio
 
     public Pagina<Empleado> buscarEmpleados(String texto, String estado, String empresa,
                                              String departamento, String saldoFiltro,
@@ -232,12 +230,6 @@ public class EmpleadoService {
                 com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.ACTIVO);
     }
 
-    public long totalEmpleados() {
-        return empleadoRepository.count();
-    }
-
-    // ------------------------------------------------------------------ periodos / registros / saldo
-
     @Transactional
     public void sincronizarPeriodosActivo(Long empleadoId) {
         if (empleadoId == null) return;
@@ -360,12 +352,6 @@ public class EmpleadoService {
                 .toList();
     }
 
-    public List<RegistroVacacion> obtenerAnulaciones(Long empleadoId) {
-        return obtenerRegistros(empleadoId).stream()
-                .filter(RegistroVacacion::isAnulado)
-                .toList();
-    }
-
     /**
      * Agrupa los registros activos de vacaciones según el FIFO real calculado al día de hoy,
      * evitando que registros anulados abran periodos o que una anulación previa deje
@@ -442,7 +428,6 @@ public class EmpleadoService {
         return periodosConSaldo >= 3 || tienePeriodoAntiguo;
     }
 
-    // ------------------------------------------------------------------ acciones
 
     @Transactional
     @CacheEvict(value = {"colaboradores", "totalActivos"}, allEntries = true)
@@ -463,7 +448,7 @@ public class EmpleadoService {
     }
 
     @Transactional
-    @CacheEvict(value = {"colaboradores", "totalActivos", "empresas", "departamentos", "totalDocumentos"}, allEntries = true)
+    @CacheEvict(value = {"colaboradores", "totalActivos", "empresas", "departamentos"}, allEntries = true)
     public void eliminar(Long empleadoId) {
         obtenerEntidad(empleadoId);
 
@@ -522,7 +507,6 @@ public class EmpleadoService {
         log.info("Regla individual actualizada: empleadoId={}", empleadoId);
     }
 
-    // ------------------------------------------------------------------ mapeo a la vista
 
     private Map<Long, ReglaIndividual> reglasPorEmpleado(Collection<Long> empleadoIds) {
         if (empleadoIds == null || empleadoIds.isEmpty()) {

@@ -43,7 +43,6 @@
                     </button>
                 </div>
 
-                <!-- ============================ PASO 1: METODOLOGÍA Y ARCHIVO ============================ -->
                 <section class="step-panel" data-panel="0">
                     <div class="card upload-intro">
                         <div class="file-badge"><svg fill="none">
@@ -56,7 +55,6 @@
                         </div>
                     </div>
 
-                    <!-- 1. Pregunta inicial: Existente vs Nuevo -->
                     <div class="mode-selector-grid">
                         <div class="mode-option-card selected" id="optExisting" data-target="existing">
                             <div class="mode-icon"><svg fill="none">
@@ -80,7 +78,6 @@
                         </div>
                     </div>
 
-                    <!-- BLOQUE A: Colaborador existente -->
                     <div id="flowExistingContainer" class="flow-container">
                         <div class="card" style="padding: 20px; margin-bottom: 16px;">
                             <div class="field" style="position: relative;">
@@ -122,7 +119,6 @@
                                 </small>
                             </div>
 
-                            <!-- Ficha resumen del colaborador seleccionado -->
                             <div id="existingEmpPreview" class="existing-preview-box" style="margin-top: 14px; display: none;"></div>
                         </div>
 
@@ -137,7 +133,6 @@
                             </div>
                         </div>
 
-                        <!-- Dropzone para existente -->
                         <div class="dropzone" id="dropzoneExisting">
                             <div class="dz-idle">
                                 <div class="upload-icon"><svg fill="none">
@@ -166,9 +161,7 @@
                         </div>
                     </div>
 
-                    <!-- BLOQUE B: Nuevo colaborador -->
                     <div id="flowNewContainer" class="flow-container" hidden>
-                        <!-- Pregunta si tiene Excel o Manual -->
                         <div class="card" style="padding: 20px; margin-bottom: 16px;">
                             <h3 style="font-size: 13px; font-weight: 600; margin-bottom: 12px;">¿Cuentas con un archivo
                                 Excel con periodos de este colaborador?</h3>
@@ -196,7 +189,6 @@
                             </div>
                         </div>
 
-                        <!-- Sub-caso B1: Nuevo CON Excel -->
                         <div id="newWithExcelSubflow">
                             <div class="dropzone" id="dropzoneNew">
                                 <div class="dz-idle">
@@ -226,7 +218,6 @@
                             </div>
                         </div>
 
-                        <!-- Sub-caso B2: Nuevo MANUAL (Sin Excel) -->
                         <div id="newManualSubflow" hidden>
                             <div class="card" style="padding: 22px;">
                                 <div class="section-card-head"
@@ -296,7 +287,6 @@
                                     </div>
                                 </div>
 
-                                <!-- Configuración de Regla individual -->
                                 <div class="calc-rule-box" style="margin-top: 20px;">
                                     <div class="calc-rule-header">
                                         <strong>Regla individual de vacaciones</strong>
@@ -340,7 +330,6 @@
                                     </div>
                                 </div>
 
-                                <!-- Generador de periodos interactivo en tiempo real -->
                                 <div style="margin-top: 24px;">
                                     <div
                                         style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
@@ -359,11 +348,9 @@
                                     </div>
 
                                     <div id="manualPeriodsContainer" class="period-list">
-                                        <!-- Renderizado interactivo por JS -->
                                     </div>
                                 </div>
 
-                                <!-- Botón de acción para el flujo manual -->
                                 <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 10px;">
                                     <button type="button" class="btn btn-primary" id="btnManualToPreview">
                                         Continuar a Vista previa <svg fill="none">
@@ -396,7 +383,6 @@
                     </div>
                 </section>
 
-                <!-- ==================== PASOS 2-4: WORKSPACE (EXCEL + PANELES) ==================== -->
                 <section class="step-panel" data-panel="workspace" hidden>
                     <div class="workspace" id="workspace">
                         <div class="grid-area">
@@ -446,7 +432,6 @@
                             </div>
                         </div>
 
-                        <!-- PANEL PASO 3: ASIGNAR INFORMACIÓN -->
                         <aside class="config-panel" id="mappingPanel" hidden>
                             <div class="panel-head">
                                 <small>PASO 3</small>
@@ -459,7 +444,6 @@
                                 <strong id="mappingRange">Ninguno</strong>
                             </div>
 
-                            <!-- Form Empleado Existente -->
                             <div id="formExisting" class="panel-form-section">
                                 <div class="field">
                                     <label for="existingSearch">Buscar en el directorio *</label>
@@ -537,7 +521,6 @@
                                 </div>
                             </div>
 
-                            <!-- Form Registrar Nuevo -->
                             <div id="formNew" class="panel-form-section" hidden>
                                 <div class="field">
                                     <label for="newName">Nombre completo *</label>
@@ -637,7 +620,6 @@
 
                         </aside>
 
-                        <!-- PANEL PASO 4: CONFIGURAR PERIODOS -->
                         <aside class="config-panel periods-panel" id="periodPanel" hidden>
                             <div class="panel-head">
                                 <small>PASO 4</small>
@@ -662,7 +644,6 @@
                     </div>
                 </section>
 
-                <!-- ============================ PASO 5: VISTA PREVIA ============================ -->
                 <section class="step-panel" data-panel="4" hidden>
                     <div class="preview-summary" id="previewSummary">
                         <div>
@@ -732,9 +713,7 @@
                     </div>
                 </section>
 
-                <!-- ============================ PASO 6: CONFIRMACIÓN ============================ -->
                 <section class="step-panel" data-panel="5" hidden>
-                    <!-- Pantalla 6A: Confirmación obligatoria -->
                     <div class="confirm-box" id="confirmScreen">
                         <div class="confirm-box-header">
                             <h2>Todo listo para guardar</h2>
@@ -812,7 +791,6 @@
                         </div>
                     </div>
 
-                    <!-- Pantalla 6B: Éxito final (PDF --8.pdf) -->
                     <div class="confirm-box success-view" id="successScreen" hidden>
                         <div class="success-icon-badge">
                             <svg fill="none">
@@ -846,7 +824,6 @@
                     </div>
                 </section>
 
-                <!-- Barra inferior de acciones -->
                 <div class="step-actions" id="stepActions" hidden>
                     <div class="left" id="stepHint">Puedes regresar para corregir cualquier dato.</div>
                     <div style="display:flex;gap:8px">

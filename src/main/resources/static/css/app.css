@@ -14,9 +14,7 @@
   font-display: swap;
 }
 
-/* ============================================================
-   TOKENS — tomados de las plantillas de Figma
-   ============================================================ */
+/* TOKENS — tomados de las plantillas de Figma */
 [hidden] {
   display: none !important;
 }
@@ -107,9 +105,7 @@ svg {
   font-weight: 400;
 }
 
-/* ============================================================
-   SHELL: sidebar + topbar + contenido
-   ============================================================ */
+/* SHELL: sidebar + topbar + contenido */
 .app {
   display: flex;
   min-height: 100vh;
@@ -395,9 +391,7 @@ footer.foot {
   font-size: 8.5px;
 }
 
-/* ============================================================
-   BOTONES Y ENLACES
-   ============================================================ */
+/* BOTONES Y ENLACES */
 .btn {
   display: inline-flex;
   min-height: 38px;
@@ -521,9 +515,7 @@ footer.foot {
   color: var(--wine);
 }
 
-/* ============================================================
-   TARJETAS Y SECCIONES
-   ============================================================ */
+/* TARJETAS Y SECCIONES */
 .card {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -609,9 +601,7 @@ footer.foot {
   background: var(--line);
 }
 
-/* ============================================================
-   FORMULARIOS
-   ============================================================ */
+/* FORMULARIOS */
 .field {
   display: flex;
   flex-direction: column;
@@ -784,9 +774,7 @@ textarea.input {
   accent-color: var(--wine);
 }
 
-/* ============================================================
-   TABLAS
-   ============================================================ */
+/* TABLAS */
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -901,9 +889,7 @@ table.table {
   pointer-events: none;
 }
 
-/* ============================================================
-   BADGES / ESTADOS
-   ============================================================ */
+/* BADGES / ESTADOS */
 .status {
   display: inline-flex;
   align-items: center;
@@ -954,9 +940,7 @@ table.table {
   background: currentColor;
 }
 
-/* ============================================================
-   ALERTAS
-   ============================================================ */
+/* ALERTAS */
 .alert {
   display: flex;
   gap: 11px;
@@ -1019,9 +1003,7 @@ table.table {
   font-weight: 600;
 }
 
-/* ============================================================
-   MODALES
-   ============================================================ */
+/* MODALES */
 .modal-backdrop {
   min-height: 100vh;
   padding: 48px 20px;
@@ -1176,9 +1158,7 @@ body.no-scroll {
   overflow: hidden;
 }
 
-/* ============================================================
-   TOASTS
-   ============================================================ */
+/* TOASTS */
 .toast-stack {
   position: fixed;
   right: 22px;
@@ -1290,9 +1270,7 @@ body.no-scroll {
   }
 }
 
-/* ============================================================
-   UTILIDADES
-   ============================================================ */
+/* UTILIDADES */
 .row {
   display: flex;
   align-items: center;
@@ -1380,9 +1358,7 @@ body.no-scroll {
 .right { text-align: right; }
 .center { text-align: center; }
 
-/* ============================================================
-   RESPONSIVE
-   ============================================================ */
+/* RESPONSIVE */
 .nav-toggle {
   display: none;
 }
@@ -1526,9 +1502,7 @@ body.no-scroll {
   }
 }
 
-/* ============================================================
-   GENUINE LIQUID GLASS CUSTOM DROPDOWNS (.glass-select)
-   ============================================================ */
+/* GENUINE LIQUID GLASS CUSTOM DROPDOWNS (.glass-select) */
 .glass-select-wrapper {
   position: relative;
   width: 100%;
@@ -1610,8 +1584,6 @@ body.no-scroll {
               transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), 
               visibility 0.18s;
 }
-
-/* Scrollbar ultra fino y limpio */
 .glass-select-dropdown::-webkit-scrollbar {
   width: 5px;
 }
@@ -1631,8 +1603,6 @@ body.no-scroll {
   visibility: visible;
   transform: translateY(0) scale(1);
 }
-
-/* Opciones individuales dentro del Liquid Glass */
 .glass-select-option {
   padding: 8px 12px;
   border-radius: 6px;

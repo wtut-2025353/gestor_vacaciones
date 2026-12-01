@@ -1,16 +1,10 @@
-/* ==========================================================================
- * importacion/employee.js — Ficha resumen del colaborador existente y
- * buscador inteligente (optimizado para 1,200+ registros).
- * ========================================================================== */
+// Ficha y buscador del colaborador existente.
 (function (Imp) {
   "use strict";
 
   const { $, state } = Imp;
   const esc = Imp.escapeHtml;
 
-  // -------------------------------------------------------------
-  // FICHA RESUMEN DE COLABORADOR EXISTENTE
-  // -------------------------------------------------------------
   function limpiarFichaExistente() {
     state.employee = {
       id: null,
@@ -97,7 +91,6 @@
       </div>
     `;
 
-    // Cargar periodos existentes del colaborador vía API
     fetch('/api/v1/empleados/' + empId + '/periodos')
       .then(res => res.json())
       .then(data => {
@@ -199,9 +192,6 @@
     if (hint) hint.textContent = "✓ Vinculado a " + emp.nombre;
   }
 
-  // -------------------------------------------------------------
-  // BUSCADOR INTELIGENTE DE COLABORADORES (optimizado para 1,200+ registros)
-  // -------------------------------------------------------------
   function initSearchableEmployee() {
     const searchInput = $("#existingEmpSearchInput");
     const resultsBox = $("#empSearchResults");

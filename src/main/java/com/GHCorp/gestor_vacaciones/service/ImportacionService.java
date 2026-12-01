@@ -31,7 +31,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Guarda en MySQL los periodos y vacaciones preparados por el importador Excel. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -50,7 +49,7 @@ public class ImportacionService {
     private final EmpleadoService empleadoService;
 
     @Transactional
-    @CacheEvict(value = {"colaboradores", "empresas", "departamentos", "totalActivos", "totalDocumentos"}, allEntries = true)
+    @CacheEvict(value = {"colaboradores", "empresas", "departamentos", "totalActivos"}, allEntries = true)
     public ResultadoImportacion importar(ImportacionRequest solicitud) {
         boolean tieneEliminaciones = (solicitud != null) && (
                 (solicitud.periodosAEliminar() != null && !solicitud.periodosAEliminar().isEmpty())
@@ -233,7 +232,6 @@ public class ImportacionService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    // ------------------------------------------------------------------ resolución del colaborador
 
     private Empleado resolverEmpleado(ImportacionRequest solicitud) {
         if (solicitud.empleadoId() != null) {

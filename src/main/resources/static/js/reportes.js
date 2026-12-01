@@ -1,4 +1,4 @@
-/* Reportes / estadísticas — selección de alcance, autocompletado y validaciones */
+// Reportes: alcance, autocompletado y validaciones.
 (function () {
   "use strict";
 
@@ -120,9 +120,6 @@
       });
     }
 
-    // ============================================================
-    // BÚSQUEDA Y AUTOCOMPLETADO DE COLABORADORES
-    // ============================================================
     function normalizar(str) {
       return (str || "")
         .normalize("NFD")
@@ -256,7 +253,6 @@
         renderMatches(personaInput.value);
       });
 
-      // Navegación con teclado
       personaInput.addEventListener("keydown", function (e) {
         if (!resultsBox || resultsBox.style.display === "none") return;
         var items = resultsBox.querySelectorAll(".emp-search-item");
@@ -299,7 +295,6 @@
       }
     });
 
-    // Validaciones de formulario
     form.addEventListener("submit", function (event) {
       var tipo = form.querySelector('input[name="tipo"]:checked')?.value || "GENERAL";
       if (tipo === "PERSONA" && !personaInput.value.trim()) {

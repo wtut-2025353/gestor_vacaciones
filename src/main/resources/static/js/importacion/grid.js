@@ -1,7 +1,4 @@
-/* ==========================================================================
- * importacion/grid.js — GridSelector: visor de celdas de Excel y selección
- * visual de rangos. El render usa DocumentFragment y delegación de eventos.
- * ========================================================================== */
+// Cuadrícula de Excel con selección visual de rangos.
 (function (Imp) {
   "use strict";
 
@@ -57,10 +54,7 @@
     ensureGridListeners(tbody);
   }
 
-  /* ------------------------------------------------------------------
-   * Delegación de eventos: un solo par de listeners sobre <tbody>
-   * (los <td> se recrean en cada renderizado).
-   * ------------------------------------------------------------------ */
+  // Un solo par de listeners sobre el tbody; las celdas se recrean en cada renderizado.
   function ensureGridListeners(tbody) {
     if (tbody.dataset.gridBound === "1") return;
     tbody.dataset.gridBound = "1";
@@ -133,7 +127,6 @@
     const periodRange = $("#periodRange");
     if (periodRange) periodRange.textContent = rangeStr;
 
-    // Actualizar texto en los botones de carga de rango de vacaciones
     $$(".btn-extract-sel").forEach(btn => {
       btn.innerHTML = `⚡ Cargar rango seleccionado (${rangeStr})`;
     });

@@ -46,7 +46,6 @@
             </div>
 
             <div class="ficha-grid">
-                <!-- ================= columna izquierda ================= -->
                 <div class="ficha-col">
                     <section class="card info-card">
                         <h2>Datos del colaborador(a)</h2>
@@ -115,7 +114,6 @@
                     </section>
                 </div>
 
-                <!-- ================= columna derecha ================= -->
                 <div class="ficha-col">
                     <div class="summary-cards">
                         <article class="summary-card is-wine">
@@ -138,7 +136,6 @@
                         </article>
                     </div>
 
-                    <!-- ---------- registrar vacaciones (activo) ---------- -->
                     <section class="card" th:if="${!esBaja}">
                         <div class="section-card-head no-print">
                             <h2>Registrar vacaciones</h2>
@@ -256,7 +253,6 @@
                         </div>
                     </section>
 
-                    <!-- ---------- consulta en baja ---------- -->
                     <section class="card" th:if="${esBaja}">
                         <div class="section-card-head no-print">
                             <h2>Consulta de vacaciones</h2>
@@ -300,7 +296,6 @@
                         </div>
                     </section>
 
-                    <!-- ---------- aviso 3+ años ---------- -->
                     <section class="card no-print" th:if="${avisoTresAnios}">
                         <div class="section-card-head">
                             <h2>Aviso individual por antigüedad del saldo</h2>
@@ -319,18 +314,17 @@
                         </div>
                     </section>
 
-                    <!-- ---------- últimas vacaciones ---------- -->
                     <section class="card">
                         <div class="section-card-head">
                             <h2>Últimas 3 vacaciones registradas</h2>
                             <span class="meta" th:text="${#lists.size(anulaciones) > 0 ? fmt.dias(saldo.utilizados) + ' días utilizados' : ''}">13 días utilizados</span>
                         </div>
                         <div class="table-wrap mt-12">
-                            <table class="table record-table" data-sortable>
+                            <table class="table record-table">
                                 <thead>
                                 <tr>
-                                    <th data-sort="date">Inicio / fin</th>
-                                    <th data-sort="number">Días</th>
+                                    <th>Inicio / fin</th>
+                                    <th>Días</th>
                                     <th>Periodo de origen</th>
                                     <th class="no-print">Documento</th>
                                 </tr>
@@ -376,7 +370,6 @@
                 </div>
             </div>
 
-            <!-- ---------- acumulado ---------- -->
             <section class="card collapsible mt-16">
                 <svg class="chev no-print" width="14" height="14" fill="none" style="width:14px;height:14px"><use href="#i-chevron-right"/></svg>
                 <div class="grow">
@@ -398,7 +391,6 @@
                 </div>
             </section>
 
-            <!-- ---------- historial de cambios ---------- -->
             <section class="card mt-16 no-print">
                 <div class="section-card-head">
                     <h2>Historial de cambios de regla</h2>
@@ -436,7 +428,6 @@
                 </div>
             </section>
 
-            <!-- ---------- dar de baja ---------- -->
             <section class="card mt-16 no-print" th:unless="${esBaja}">
                 <div class="section-card-head">
                     <h2>Dar de baja</h2>
@@ -486,7 +477,6 @@
                 </div>
             </section>
 
-            <!-- ---------- reactivar / eliminar (baja) ---------- -->
             <section class="card mt-16 no-print" th:if="${esBaja}">
                 <div class="section-card-head">
                     <h2>Reactivar colaborador</h2>
@@ -536,12 +526,10 @@
     </main>
 </div>
 
-<!-- ================= modal: anular ================= -->
 <div class="overlay" id="modalAnular" aria-hidden="true" role="dialog" aria-modal="true">
     <div class="modal" th:replace="~{fragments/modales :: anular(${emp}, ${#lists.isEmpty(anulaciones) ? null : anulaciones[0]}, false, true)}"></div>
 </div>
 
-<!-- ================= modal: dar de baja ================= -->
 <div class="overlay" id="modalBaja" aria-hidden="true" role="dialog" aria-modal="true">
     <div class="modal">
         <div class="modal-head">
@@ -585,7 +573,6 @@
     </div>
 </div>
 
-<!-- ================= modal: saldo negativo ================= -->
 <div class="overlay" id="modalSaldo" aria-hidden="true" role="dialog" aria-modal="true">
     <div class="modal">
         <div class="modal-head">

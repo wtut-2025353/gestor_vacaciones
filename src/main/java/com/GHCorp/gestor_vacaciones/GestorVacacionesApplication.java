@@ -22,7 +22,6 @@ public class GestorVacacionesApplication {
 				"empresas",
 				"departamentos",
 				"totalActivos",
-				"totalDocumentos",
 				"usuarioSesion"
 		);
 	}

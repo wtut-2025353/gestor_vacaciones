@@ -1,8 +1,4 @@
-/* ==========================================================================
- * importacion/dates.js — ExcelParser: parsing resiliente de fechas heterogéneas
- * provenientes de Excel (Date, serial numérico, "22-Dec-23", "22/112/2023",
- * "YYYY-MM-DD", etc.) y normalización a ISO para el backend.
- * ========================================================================== */
+// Normaliza fechas de Excel (Date, serial, texto) al formato ISO del backend.
 (function (Imp) {
   "use strict";
 
@@ -136,18 +132,6 @@
     hoy.setHours(23, 59, 59, 999);
     const minDate = new Date(MIN_YEAR, 0, 1, 0, 0, 0, 0);
     return d >= minDate && d <= hoy;
-  }
-
-  function esFechaValidaPeriodo(d, isEnd = false) {
-    if (!d || isNaN(d.getTime())) return false;
-    const minDate = new Date(MIN_YEAR, 0, 1, 0, 0, 0, 0);
-    const maxDate = new Date();
-    if (isEnd) {
-      maxDate.setFullYear(maxDate.getFullYear() + 1, 11, 31);
-    } else {
-      maxDate.setHours(23, 59, 59, 999);
-    }
-    return d >= minDate && d <= maxDate;
   }
 
   function parseExcelDate(val, maxYear, preferredOrder) {
@@ -326,7 +310,6 @@
     sanitizarMes,
     sanitizarDia,
     esFechaValidaVacacion,
-    esFechaValidaPeriodo,
     parseExcelDate,
     parseCellDate,
     normalizarFechaISO

@@ -22,11 +22,6 @@ public class Formato {
                 : String.format("%02d/%02d/%04d", fecha.getDayOfMonth(), fecha.getMonthValue(), fecha.getYear());
     }
 
-    public String fechaCorta(LocalDate fecha) {
-        return fecha == null ? "—"
-                : String.format("%02d/%02d/%04d", fecha.getDayOfMonth(), fecha.getMonthValue(), fecha.getYear());
-    }
-
     /** Formato ISO para inputs type="date". */
     public String iso(LocalDate fecha) {
         return fecha == null ? "" : fecha.toString();
@@ -57,10 +52,6 @@ public class Formato {
         }
         String nombre = mes.getDisplayName(TextStyle.FULL, ES);
         return nombre.substring(0, 1).toUpperCase() + nombre.substring(1);
-    }
-
-    public String mayusculas(String texto) {
-        return texto == null ? "" : texto.toUpperCase(ES);
     }
 
     /** Día siguiente (para reincorporaciones). */

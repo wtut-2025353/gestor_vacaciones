@@ -1,4 +1,3 @@
-/* Página general */
 document.addEventListener("DOMContentLoaded", function () {
   var form = document.getElementById("umbralForm");
   if (!form) return;

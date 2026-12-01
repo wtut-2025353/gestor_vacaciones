@@ -1,7 +1,4 @@
-/* ==========================================================================
- * importacion/excel.js — ExcelParser (I/O): lectura de archivos .xlsx/.xls/
- * .csv/.json, extracción de celdas y pestañas de hojas.
- * ========================================================================== */
+// Lectura de archivos Excel/CSV/JSON y extracción de celdas.
 (function (Imp) {
   "use strict";
 
@@ -18,13 +15,11 @@
       Imp.cargarPeriodosExistentesEnEditor();
     }
 
-    // Actualizar nombre en la interfaz
     const chipName = $("#fileChipName");
     if (chipName) chipName.textContent = file.name;
     const sheetFile = $("#sheetFile");
     if (sheetFile) sheetFile.textContent = file.name;
 
-    // Mostrar estado de carga en las dropzones
     $$(".dz-idle").forEach(el => el.hidden = true);
     $$(".dz-loading").forEach(el => el.hidden = false);
 
@@ -51,7 +46,6 @@
       return;
     }
 
-    // Archivo Excel real (.xlsx, .xls, .csv)
     const reader = new FileReader();
     reader.onload = function (e) {
       try {
@@ -75,7 +69,6 @@
         state.sheetNames = workbook.SheetNames;
         state.activeSheetName = workbook.SheetNames[0];
 
-        // Cargar celdas de la hoja activa
         loadSheetData(state.activeSheetName);
 
         finishLoadingFile(`Se cargó correctamente "${file.name}" con ${workbook.SheetNames.length} hoja(s).`);
@@ -96,7 +89,6 @@
     const fileInput = $("#fileInput");
     if (fileInput) fileInput.value = "";
 
-    // Avanzar a Paso 2: Explorar Excel
     Imp.setStep(1);
 
     if (window.Vac && typeof window.Vac.toast === "function") {
@@ -145,7 +137,6 @@
 
     const colVotes = {};
 
-    // Extraer todas las celdas de la hoja del usuario
     for (let key in worksheet) {
       if (key.startsWith("!")) continue;
       const cell = worksheet[key];
@@ -212,7 +203,6 @@
       }
     }
 
-    // Generar nombres de columnas (A, B, C... Z, AA, AB...)
     state.colsList = [];
     const limitCol = Math.min(maxColIdx, 51);
     for (let c = 0; c <= limitCol; c++) {

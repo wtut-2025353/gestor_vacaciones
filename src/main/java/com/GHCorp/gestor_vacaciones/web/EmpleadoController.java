@@ -31,7 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Vistas y acciones del directorio de colaboradores. */
 @Controller
 public class EmpleadoController {
 
@@ -43,7 +42,6 @@ public class EmpleadoController {
         this.vacacionService = vacacionService;
     }
 
-    // ------------------------------------------------------------------ listado
 
     @GetMapping("/empleados")
     public String empleados(@RequestParam(required = false) String q,
@@ -82,7 +80,6 @@ public class EmpleadoController {
         return "empleados/lista";
     }
 
-    // ------------------------------------------------------------------ ficha
 
     @GetMapping("/empleados/{id}")
     public String ficha(@PathVariable long id, Model model) {
@@ -165,8 +162,7 @@ public class EmpleadoController {
                 .toList();
         model.addAttribute("registros", ultimosPorCreacion);
         model.addAttribute("anulaciones", anulaciones);
-        model.addAttribute("desdeAnio", 2024);
-        model.addAttribute("hastaAnio", 2026);
+
 
         Map<String, List<RegistroVacacion>> porPeriodo =
                 empleadoService.obtenerRegistrosPorPeriodo(id, periodos, registros);
@@ -196,15 +192,11 @@ public class EmpleadoController {
         model.addAttribute("inicio", "2026-12-01");
         model.addAttribute("fin", "2026-12-24");
         model.addAttribute("dias", 24);
-        model.addAttribute("regreso", "2026-12-25");
         model.addAttribute("disponible", saldo.acumuladoTotal());
         model.addAttribute("proyectado", saldo.acumuladoTotal() - 24);
         model.addAttribute("excedente", 24 - saldo.acumuladoTotal());
         return "empleados/saldo-negativo";
     }
-
-    // ------------------------------------------------------------------ modales /
-    // acciones
 
     @GetMapping("/empleados/{id}/anular")
     public String anular(@PathVariable long id,
@@ -239,9 +231,6 @@ public class EmpleadoController {
         model.addAttribute("proyectado", saldo.acumuladoTotal() - 24);
         return "modales/registrar-saldo";
     }
-
-    // ------------------------------------------------------------------ POST
-    // acciones
     // Los errores de negocio (IllegalArgumentException / validación) se
     // resuelven de forma centralizada en ViewExceptionHandler.
 
@@ -294,7 +283,6 @@ public class EmpleadoController {
         return "redirect:/empleados/" + id;
     }
 
-    // ------------------------------------------------------------------
     // eliminación
 
     @GetMapping("/empleados/{id}/eliminar")

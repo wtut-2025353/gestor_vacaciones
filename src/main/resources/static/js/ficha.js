@@ -1,4 +1,4 @@
-/* Ficha de empleado: cálculo de días, distribución FIFO y acciones */
+// Ficha de empleado: cálculo de días, distribución FIFO y acciones.
 document.addEventListener("DOMContentLoaded", function () {
   var inicio = document.getElementById("inicio");
   var fin = document.getElementById("fin");
@@ -264,7 +264,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  /* --- Bajas y validación estricta de fecha --- */
   function validarFechaBaja(input) {
     if (!input || !input.value) {
       if (input) input.classList.add("is-error");
@@ -394,7 +393,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  /* --- Botones Anular en tabla de registros --- */
   document.querySelectorAll(".btn-anular-vacacion").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var regId = this.getAttribute("data-registro-id");
@@ -422,7 +420,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-  /* Anular: validación local y envío con registroId dinámico */
   var formAnular = document.querySelector("#modalAnular form");
   if (formAnular) {
     formAnular.addEventListener("submit", function (event) {

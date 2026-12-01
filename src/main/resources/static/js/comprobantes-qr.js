@@ -1,4 +1,4 @@
-/* Genera los códigos QR de verificación de las constancias. */
+// Códigos QR de verificación de constancias.
 (function () {
   "use strict";
 

@@ -1,12 +1,9 @@
-/* 
-   Utilidades globales de la interfaz (JavaScript puro)
-   */
+// Utilidades globales de la interfaz.
 (function () {
   "use strict";
 
   const Vac = {};
 
-  /* ------------------------------ seguridad ------------------------------ */
   /** Escapa texto no confiable antes de interpolarlo en innerHTML. */
   Vac.escapeHtml = function (value) {
     return String(value === undefined || value === null ? "" : value)
@@ -17,7 +14,6 @@
       .replace(/'/g, "&#39;");
   };
 
-  /* ------------------------------ toasts ------------------------------ */
   const ICONS = {
     success: "#i-check-circle",
     warning: "#i-alert-circle",
@@ -56,12 +52,11 @@
       }, ms);
     }
 
-    // Si el usuario mantiene el puntero del mouse sobre la alerta, no se quita
+    // Pausa el cierre automático mientras el usuario lee o interactúa con el aviso.
     el.addEventListener("mouseenter", () => {
       if (dismissTimer) clearTimeout(dismissTimer);
     });
 
-    // Al quitar el puntero, se reanuda el tiempo para cerrarla
     el.addEventListener("mouseleave", () => {
       scheduleDismiss(2500);
     });
@@ -69,7 +64,6 @@
     scheduleDismiss(duration);
   };
 
-  /* ------------------------------ overlays ------------------------------ */
   Vac.openModal = function (id) {
     const el = typeof id === "string" ? document.getElementById(id) : id;
     if (!el) return;
@@ -88,7 +82,6 @@
     if (!document.querySelector(".overlay.open")) document.body.classList.remove("no-scroll");
   };
 
-  /* ------------------------------ formularios / CSRF ------------------------------ */
   Vac.csrfToken = function () {
     const meta = document.querySelector('meta[name="_csrf"]');
     if (meta && meta.content) return meta.content;
@@ -136,7 +129,6 @@
     });
   };
 
-  /* ------------------------------ fechas ------------------------------ */
   Vac.parseDate = function (value) {
     if (!value) return null;
     const parts = String(value).split("-");
@@ -175,7 +167,6 @@
     return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
   };
 
-  /* ------------------------------ exportación ------------------------------ */
   function downloadBlob(filename, content, mime) {
     const blob = new Blob(["\ufeff", content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -228,19 +219,12 @@
     }
   };
 
-  Vac.exportPdf = function (filename) {
-    // No mostramos toast para evitar que aparezca flotando en la hoja impresa
+  Vac.exportPdf = function () {
+    // La impresión no debe incluir un toast flotante.
     window.print();
   };
 
-  /* ------------------------------ tablas ordenables ------------------------------ */
-  Vac.initSortableTables = function () {
-    // Deshabilitado: mantener el orden fijo entregado por el servidor
-  };
-
-  /* ------------------------------ inicialización ------------------------------ */
   document.addEventListener("DOMContentLoaded", function () {
-    /* menú lateral en móvil */
     document.querySelectorAll("[data-sidebar-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const sidebar = document.getElementById("sidebar");
@@ -248,7 +232,6 @@
       });
     });
 
-    /* abrir overlays */
     document.addEventListener("click", function (event) {
       const opener = event.target.closest("[data-open-modal]");
       if (opener) {
@@ -276,7 +259,6 @@
       }
     });
 
-    /* confirmaciones genéricas */
     document.addEventListener("click", function (event) {
       const el = event.target.closest("[data-confirm]");
       if (!el) return;
@@ -286,7 +268,6 @@
       }
     });
 
-    /* exportaciones declarativas */
     document.querySelectorAll("[data-export]").forEach((btn) => {
       btn.addEventListener("click", function (event) {
         event.preventDefault();
@@ -294,12 +275,11 @@
         const selector = btn.getAttribute("data-export-target");
         const table = selector ? document.querySelector(selector) : document.querySelector("table");
         const filename = btn.getAttribute("data-export-name") || "exportacion";
-        if (kind === "pdf") Vac.exportPdf(filename);
+        if (kind === "pdf") Vac.exportPdf();
         else Vac.exportTable(kind, table, filename);
       });
     });
 
-    /* impresión */
     document.querySelectorAll("[data-print]").forEach((btn) => {
       btn.addEventListener("click", function (event) {
         event.preventDefault();
@@ -307,7 +287,6 @@
       });
     });
 
-    /* validación mínima de formularios */
     document.querySelectorAll("form[data-validate]").forEach((form) => {
       form.addEventListener("submit", function (event) {
         let firstInvalid = null;
@@ -327,7 +306,6 @@
       });
     });
 
-    /* ── Custom Select con Liquid Glass ── */
     function initCustomSelects() {
       document.querySelectorAll("select.select:not([data-csel-init])").forEach(function (native) {
         if (native.multiple || native.size > 1) return;
@@ -408,7 +386,6 @@
           }
         });
 
-        // Sincronizar si cambia externamente
         native.addEventListener("change", function () {
           var sel = native.options[native.selectedIndex];
           if (sel) text.textContent = sel.textContent;
@@ -425,9 +402,6 @@
     }
 
     initCustomSelects();
-    Vac.initCustomSelects = initCustomSelects;
-
-    Vac.initSortableTables();
   });
 
   window.Vac = Vac;

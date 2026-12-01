@@ -20,7 +20,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Listado y constancias de comprobantes de vacaciones. */
 @Controller
 public class ComprobanteController {
 
@@ -56,7 +55,6 @@ public class ComprobanteController {
         model.addAttribute("hasta", hasta);
         model.addAttribute("estadoFiltro", estado == null ? "TODOS" : estado);
         model.addAttribute("estados", EstadoRegistro.values());
-        model.addAttribute("totalDocumentos", comprobanteService.totalDocumentos());
         model.addAttribute("colaboradores", empleadoService.listarColaboradores());
         model.addAttribute("filtro", filtro == null ? "" : filtro);
         return "comprobantes/lista";
@@ -99,7 +97,6 @@ public class ComprobanteController {
         model.addAttribute("anulaciones", registros.stream()
                 .filter(RegistroVacacion::isAnulado).toList());
         model.addAttribute("saldo", empleadoService.obtenerSaldo(comprobante.empleadoId()));
-        model.addAttribute("copiar", true);
         return "comprobantes/constancia-historica";
     }
 

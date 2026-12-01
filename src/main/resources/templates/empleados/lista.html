@@ -62,15 +62,15 @@
                     </div>
                     <div id="deptoDropdown" class="depto-combo-dropdown" style="display:none;">
                         <div class="depto-combo-option depto-opt-all" data-value="">Todos los departamentos</div>
-                        <!-- Options rendered by JS -->
+                        <!-- Opciones generadas por JS -->
                     </div>
                 </div>
-                <!-- Server-side list passed to JS -->
-                        <script th:inline="javascript">
-                        /*<![CDATA[*/
-                        window.DEPTOS_LIST = /*[[${departamentos}]]*/ [];
-                        /*]]>*/
-                        </script>
+                <!-- Datos iniciales para el buscador -->
+                <script th:inline="javascript">
+                    /*<![CDATA[*/
+                    window.DEPTOS_LIST = /*[[${departamentos}]]*/ [];
+                    /*]]>*/
+                </script>
                     </div>
                 </div>
                 <div class="filters-row filters-row-emp-2">
@@ -123,15 +123,15 @@
                 </div>
 
                 <div class="table-wrap">
-                    <table class="table" data-sortable>
+                    <table class="table">
                         <thead>
                         <tr>
-                            <th data-sort="text">Colaborador / código</th>
-                            <th data-sort="text">Empresa</th>
-                            <th data-sort="text">Departamento</th>
-                            <th data-sort="date">Ingreso</th>
-                            <th data-sort="number">Disponibles del periodo no cerrado</th>
-                            <th data-sort="number">Acumulado total en su historial laboral</th>
+                            <th>Colaborador / código</th>
+                            <th>Empresa</th>
+                            <th>Departamento</th>
+                            <th>Ingreso</th>
+                            <th>Disponibles del periodo no cerrado</th>
+                            <th>Acumulado total en su historial laboral</th>
                             <th class="actions-cell">Expediente</th>
                         </tr>
                         </thead>

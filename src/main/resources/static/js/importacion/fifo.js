@@ -1,7 +1,4 @@
-/* ==========================================================================
- * importacion/fifo.js — FifoEngine: reglas de negocio de periodos,
- * aniversarios laborales y cálculo de saldos FIFO en el cliente.
- * ========================================================================== */
+// Periodos, aniversarios y saldos FIFO calculados en el cliente.
 (function (Imp) {
   "use strict";
 

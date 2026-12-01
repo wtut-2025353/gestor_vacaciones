@@ -1,8 +1,4 @@
-/* ==========================================================================
- * importacion/combobox.js — ComboboxComponent: selectores interactivos con
- * filtrado en vivo y escritura directa (meses de derecho a vacaciones y
- * departamento nuevo).
- * ========================================================================== */
+// Selectores con filtrado en vivo para meses y departamentos.
 (function (Imp) {
   "use strict";
 

@@ -3,7 +3,6 @@ package com.GHCorp.gestor_vacaciones.dto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Comprobante / constancia emitida. */
 public record Comprobante(
         Long id,
         String folio,

@@ -16,7 +16,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Departamento operativo dentro de una empresa. */
 @Entity
 @Table(name = "departamentos", indexes = {
         @Index(name = "idx_departamentos_empresa", columnList = "empresa_id")

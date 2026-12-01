@@ -126,15 +126,15 @@
                 </p>
 
                 <div class="table-wrap">
-                    <table class="table document-table" id="compTable" data-sortable>
+                    <table class="table document-table" id="compTable">
                         <thead>
                         <tr>
-                            <th data-sort="date">Emisión</th>
-                            <th data-sort="text">Colaborador</th>
-                            <th data-sort="text">Departamento</th>
+                            <th>Emisión</th>
+                            <th>Colaborador</th>
+                            <th>Departamento</th>
                             <th>Correspondientes al periodo</th>
-                            <th data-sort="number">Goce / días</th>
-                            <th data-sort="text">Estado</th>
+                            <th>Goce / días</th>
+                            <th>Estado</th>
                             <th class="actions-cell no-print">Documento</th>
                         </tr>
                         </thead>
@@ -227,12 +227,8 @@
 </div>
 
 
-    <!-- ============================================================
-         MODAL DETALLE RÁPIDO COMPROBANTE (LIQUID GLASS)
-         ============================================================ -->
     <div id="compGlassModal" class="comp-glass-backdrop" style="display: none;">
         <div class="comp-glass-card">
-            <!-- Botón cerrar -->
             <button type="button" class="comp-glass-close" id="compGlassCloseBtn" title="Cerrar (Esc)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -240,7 +236,6 @@
                 </svg>
             </button>
 
-            <!-- Encabezado del recibo -->
             <div class="comp-glass-header">
                 <div class="comp-badge-pill" id="mEstadoPill">Próximo a gozar</div>
                 <div class="comp-header-meta">
@@ -251,9 +246,7 @@
                 <p class="comp-glass-sub" id="mEmisionFecha">Emitido el 27/10/2026</p>
             </div>
 
-            <!-- Cuerpo del recibo -->
             <div class="comp-glass-body">
-                <!-- Colaborador info -->
                 <div class="comp-info-chip">
                     <div class="comp-avatar" id="mAvatar">AR</div>
                     <div class="comp-colab-details">
@@ -262,7 +255,6 @@
                     </div>
                 </div>
 
-                <!-- Resumen de días -->
                 <div class="comp-dates-banner">
                     <div>
                         <span class="label">Periodo de descanso</span>
@@ -275,7 +267,6 @@
                     </div>
                 </div>
 
-                <!-- Detalle técnico -->
                 <div class="comp-details-grid">
                     <div class="detail-cell">
                         <span class="tit">Periodo de origen (FIFO)</span>
@@ -287,20 +278,17 @@
                     </div>
                 </div>
 
-                <!-- Notas -->
                 <div class="comp-glass-notes" id="mNotasBox">
                     <span class="tit">Observaciones registradas:</span>
                     <p id="mNota">Goce de vacaciones registrado en el expediente del colaborador.</p>
                 </div>
 
-                <!-- Alerta de anulación si aplica -->
                 <div class="comp-anulado-alert" id="mAnuladoAlert" style="display:none;">
                     <strong>Documento Anulado</strong>
                     <p id="mMotivoAnulado">Motivo: Solicitud cancelada por el colaborador.</p>
                 </div>
             </div>
 
-            <!-- Pie del modal con acciones rápidas -->
             <div class="comp-glass-footer">
                 <button type="button" id="mVerBoletaBtn" class="btn btn-primary" style="flex:1;">
                     <svg fill="none" width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 14h12v8H6z"></path></svg>

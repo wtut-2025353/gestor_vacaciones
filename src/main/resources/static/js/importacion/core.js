@@ -1,7 +1,4 @@
-/* ==========================================================================
- * importacion/core.js — Estado compartido y helpers DOM del importador.
- * Expone todo en window.Imp para los módulos siguientes.
- * ========================================================================== */
+// Estado compartido del importador. Los demás módulos lo consumen desde window.Imp.
 (function (Imp) {
   "use strict";
 
@@ -18,7 +15,6 @@
     "I7": "Departamento:",
     "J7": "Ventas",
 
-    // Periodo 1
     "A11": "Detalle dos",
     "B11": "de días tom a",
     "D13": "Detalle de días tomados",
@@ -41,7 +37,6 @@
     "D22": "7-Feb-22", "E22": "2/9/22", "F22": "3", "G22": "5/16/20", "I22": "5/15/21",
     "E23": "Total por período", "F23": "15", "G23": "5/16/20", "I23": "5/15/21",
 
-    // Periodo 2
     "D25": "Detalle de días tomados",
     "G25": "Correspondientes al",
     "H25": "periodo (D/M/A):",
@@ -65,47 +60,8 @@
     "E37": "Total por período", "F37": "15", "G37": "5/16/21", "I37": "5/15/22"
   };
 
-  // Helper DOM
   const $ = (s, root) => (root || document).querySelector(s);
   const $$ = (s, root) => Array.from((root || document).querySelectorAll(s));
-
-  // -------------------------------------------------------------
-  // NORMALIZACIÓN DE TEXTO DETECTADO EN EXCEL
-  // -------------------------------------------------------------
-  const CONECTORES_CARGO = new Set([
-    "a", "al", "de", "del", "e", "el", "en", "la", "las", "los",
-    "para", "por", "y"
-  ]);
-
-  function normalizarEspacios(texto) {
-    return String(texto || "").trim().replace(/\s+/g, " ");
-  }
-
-  function capitalizarPalabra(palabra, segmentos) {
-    const minuscula = palabra.toLocaleLowerCase("es");
-    if (!segmentos) {
-      return minuscula.replace(/(^|[^a-záéíóúüñ0-9])([a-záéíóúüñ])/g,
-        (match, separador, letra) => separador + letra.toLocaleUpperCase("es"));
-    }
-    return minuscula.replace(/(^|[-'’])([a-záéíóúüñ])/g,
-      (match, separador, letra) => separador + letra.toLocaleUpperCase("es"));
-  }
-
-  function capitalizarNombre(texto) {
-    const limpio = normalizarEspacios(texto);
-    if (!limpio) return "";
-    return limpio.split(" ").map(p => capitalizarPalabra(p, true)).join(" ");
-  }
-
-  function capitalizarCargo(texto) {
-    const limpio = normalizarEspacios(texto);
-    if (!limpio) return "";
-    return limpio.split(" ").map((p, i) => {
-      const minuscula = p.toLocaleLowerCase("es");
-      if (i > 0 && CONECTORES_CARGO.has(minuscula)) return minuscula;
-      return capitalizarPalabra(p, false);
-    }).join(" ");
-  }
 
   const state = {
     step: 0,

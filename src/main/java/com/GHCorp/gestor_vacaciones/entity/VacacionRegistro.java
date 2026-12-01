@@ -23,7 +23,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Registro (goce) de vacaciones de un colaborador. */
 @Entity
 @Table(name = "vacaciones_registros", indexes = {
         @Index(name = "idx_vacaciones_empleado", columnList = "empleado_id"),
