@@ -135,7 +135,7 @@
                     <div class="mt-12 vacation-period-block" th:each="entry : ${registrosPorPeriodo}" th:data-periodo="${entry.key}">
                         <div class="vacation-detail" th:if="${!#lists.isEmpty(entry.value)}" th:data-periodo="${entry.key}">
                             <h3 th:text="${entry.key}">2024–2025</h3>
-                            <div class="detail-pair">
+                            <div class="detail-pair single">
                                 <table>
                                     <caption>Detalle de días tomados</caption>
                                     <thead>
@@ -154,30 +154,6 @@
                                         <tr class="total">
                                             <td colspan="2">Total por período</td>
                                             <td th:text="${fmt.dias(totalesPorPeriodo[entry.key])}">8</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                                <table>
-                                    <caption>Correspondientes al periodo</caption>
-                                    <thead>
-                                        <tr>
-                                            <th>Del</th>
-                                            <th>Al</th>
-                                            <th>Notas</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody th:with="p=${periodosMap[entry.key]}">
-                                        <tr th:each="r : ${entry.value}">
-                                            <td th:text="${p != null && p.inicio != null ? fmt.fecha(p.inicio) : '—'}">03/05/2025</td>
-                                            <td th:text="${p != null && p.fin != null ? fmt.fecha(p.fin) : '—'}">21/05/2025</td>
-                                            <td
-                                                th:text="${r.anulado ? 'ANULADO · ' + (r.motivoAnulacion == null ? '' : r.motivoAnulacion) : (r.nota == null ? '' : r.nota)}">
-                                                —</td>
-                                        </tr>
-                                        <tr class="total">
-                                            <td th:text="${p != null && p.inicio != null ? fmt.fecha(p.inicio) : '—'}">03/05/2025</td>
-                                            <td th:text="${p != null && p.fin != null ? fmt.fecha(p.fin) : '—'}">21/05/2025</td>
-                                            <td></td>
                                         </tr>
                                     </tbody>
                                 </table>
