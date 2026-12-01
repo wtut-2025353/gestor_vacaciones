@@ -37,7 +37,7 @@
       if (nextBtn) {
         if (newStep === 5) {
           // Paso 6 confirmación: convertir "Continuar" en "Confirmar y guardar"
-          nextBtn.innerHTML = 'Confirmar y guardar en MySQL';
+          nextBtn.innerHTML = 'Confirmar y guardar';
           nextBtn.disabled = checkBox ? !checkBox.checked : false;
         } else if (newStep === 4) {
           nextBtn.innerHTML = 'Continuar a confirmación <svg fill="none"><use href="#i-arrow-right" /></svg>';
@@ -384,7 +384,7 @@
 
       if (nBtn) {
         nBtn.disabled = true;
-        nBtn.innerHTML = `<span class="spinner" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:6px;"></span> Guardando en MySQL...`;
+        nBtn.innerHTML = `<span class="spinner" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:6px;"></span> Guardando...`;
       }
       if (sBut) sBut.disabled = true;
 
@@ -406,13 +406,13 @@
           if (succComp) succComp.textContent = data.comprobantesCreados || 0;
 
           Vac.toast("success", "Importación guardada",
-            `${data.registrosCreados || 0} registro(s) y ${data.comprobantesCreados || 0} comprobante(s) guardados en MySQL.`);
+            `${data.registrosCreados || 0} registro(s) y ${data.comprobantesCreados || 0} comprobante(s) guardados en el sistema.`);
         })
         .catch((error) => {
           console.error("[IMPORTACION] Error en servidor:", error);
           if (nBtn) {
             nBtn.disabled = false;
-            nBtn.textContent = "Confirmar y guardar en MySQL";
+            nBtn.textContent = "Confirmar y guardar";
           }
           if (sBut) sBut.disabled = false;
           Vac.toast("error", "No se pudo guardar", error.message || "Revisa los datos e inténtalo de nuevo.");

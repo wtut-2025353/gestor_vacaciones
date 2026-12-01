@@ -98,21 +98,49 @@ public class ComprobanteService {
             int page, int size) {
         int tamano = Math.max(1, size);
         boolean soloHoy = "hoy".equalsIgnoreCase(filtro);
-        Specification<ComprobanteDoc> filtroSql = construirFiltro(empresa, texto, departamento,
-                desde, hasta, estado, soloHoy);
+        boolean tieneTexto = texto != null && !texto.isBlank();
         Sort orden = Sort.by(Sort.Order.desc("fechaEmision"), Sort.Order.desc("id"));
 
-        Page<ComprobanteDoc> resultado = comprobanteRepository.findAll(
-                filtroSql, PageRequest.of(Math.max(0, page), tamano, orden));
+        List<ComprobanteDoc> paginaDocs;
+        int pagina;
+        int total;
+        int totalPages;
 
-        int totalPages = Math.max(1, resultado.getTotalPages());
-        int pagina = Math.min(Math.max(0, page), totalPages - 1);
-        if (resultado.getTotalPages() > 0 && pagina != resultado.getNumber()) {
-            resultado = comprobanteRepository.findAll(
-                    filtroSql, PageRequest.of(pagina, tamano, orden));
+        if (tieneTexto) {
+            Specification<ComprobanteDoc> filtroSql = construirFiltro(empresa, null, departamento,
+                    desde, hasta, estado, soloHoy);
+            List<ComprobanteDoc> filtrados = comprobanteRepository.findAll(filtroSql, orden).stream()
+                    .filter(doc -> {
+                        Empleado emp = doc.getEmpleado();
+                        String objetivo = emp.getNombreCompleto() + " "
+                                + (emp.getPuesto() != null ? emp.getPuesto() : "") + " "
+                                + emp.getDepartamento().getNombre() + " "
+                                + emp.getEmpresa().getNombre();
+                        return com.GHCorp.gestor_vacaciones.util.TextoUtils.coincideBusqueda(objetivo, texto);
+                    })
+                    .toList();
+            total = filtrados.size();
+            totalPages = Math.max(1, (int) Math.ceil(total / (double) tamano));
+            pagina = Math.min(Math.max(0, page), totalPages - 1);
+            int desdeIdx = Math.min(pagina * tamano, total);
+            int hastaIdx = Math.min((pagina + 1) * tamano, total);
+            paginaDocs = filtrados.subList(desdeIdx, hastaIdx);
+        } else {
+            Specification<ComprobanteDoc> filtroSql = construirFiltro(empresa, null, departamento,
+                    desde, hasta, estado, soloHoy);
+            Page<ComprobanteDoc> resultado = comprobanteRepository.findAll(
+                    filtroSql, PageRequest.of(Math.max(0, page), tamano, orden));
+
+            totalPages = Math.max(1, resultado.getTotalPages());
+            pagina = Math.min(Math.max(0, page), totalPages - 1);
+            if (resultado.getTotalPages() > 0 && pagina != resultado.getNumber()) {
+                resultado = comprobanteRepository.findAll(
+                        filtroSql, PageRequest.of(pagina, tamano, orden));
+            }
+            paginaDocs = resultado.getContent();
+            total = (int) resultado.getTotalElements();
         }
 
-        List<ComprobanteDoc> paginaDocs = resultado.getContent();
         Cache cache = new Cache();
         cache.cargarAnulaciones(paginaDocs);
         cache.cargarResultados(paginaDocs);
@@ -120,7 +148,7 @@ public class ComprobanteService {
                 .map(doc -> mapear(doc, cache))
                 .toList();
 
-        return new Pagina<>(items, pagina, tamano, (int) resultado.getTotalElements(), totalPages);
+        return new Pagina<>(items, pagina, tamano, total, totalPages);
     }
 
     /**

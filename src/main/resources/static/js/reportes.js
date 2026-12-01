@@ -184,13 +184,11 @@
       var tokens = qNorm.split(/\s+/).filter(Boolean);
 
       var matches = list.filter(function (e) {
-        var haystack = normalizar(
-          (e.nombre || "") + " " +
+        var haystack = (e.nombre || "") + " " +
           (e.departamento || "") + " " +
           (e.empresa || "") + " " +
-          (e.puesto || "")
-        );
-        return tokens.every(function (t) { return haystack.indexOf(t) !== -1; });
+          (e.puesto || "");
+        return window.Vac.coincideBusqueda(haystack, rawQ);
       }).slice(0, 10);
 
       if (matches.length === 0) {
