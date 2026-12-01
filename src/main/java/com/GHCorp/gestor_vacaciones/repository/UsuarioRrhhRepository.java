@@ -21,6 +21,8 @@ public interface UsuarioRrhhRepository extends JpaRepository<UsuarioRrhh, Long>,
 
     List<UsuarioRrhh> findByActivoTrueOrderByNombreCompletoAsc();
 
+    List<UsuarioRrhh> findAllByOrderByNombreCompletoAsc();
+
     Optional<UsuarioRrhh> findFirstByActivoTrueOrderByNombreCompletoAsc();
 
     Optional<UsuarioRrhh> findFirstByOrderByIdAsc();

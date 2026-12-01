@@ -68,6 +68,11 @@ public class DataInitializer implements ApplicationRunner {
     private void obtenerOCrearUsuarioInicial() {
         Optional<UsuarioRrhh> existente = usuarioRrhhRepository.findByCorreo(correoInicial);
         if (existente.isPresent()) {
+            UsuarioRrhh usuario = existente.get();
+            if (usuario.getRol() == null || usuario.getRol().isBlank()) {
+                usuario.setRol("ADMIN");
+                usuarioRrhhRepository.save(usuario);
+            }
             return;
         }
 
@@ -88,6 +93,7 @@ public class DataInitializer implements ApplicationRunner {
                 .nombreCompleto(nombreInicial)
                 .correo(correoInicial)
                 .passwordHash(passwordEncoder.encode(passwordInicial))
+                .rol("ADMIN")
                 .activo(true)
                 .build();
         usuarioRrhhRepository.save(usuario);

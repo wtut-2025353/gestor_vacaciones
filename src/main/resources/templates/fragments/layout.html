@@ -99,6 +99,9 @@
         <a class="nav-item" th:classappend="${seccion == 'reportes'} ? ' active'" th:href="@{/reportes}">
             <svg fill="none"><use href="#i-chart"/></svg><span>Estadísticas</span>
         </a>
+        <a class="nav-item" th:if="${esAdmin}" th:classappend="${seccion == 'usuarios'} ? ' active'" th:href="@{/usuarios}">
+            <svg fill="none"><use href="#i-key"/></svg><span>Administración</span>
+        </a>
     </nav>
 
     <div class="privacy">
@@ -106,13 +109,13 @@
         <p>Administración interna. Los empleados no tienen acceso.</p>
     </div>
 
-    <div class="session">
+    <a class="session" th:href="@{/cuenta}" title="Mi cuenta · Cambiar contraseña">
         <span class="avatar" th:text="${usuarioIniciales}">LM</span>
         <div class="session-meta">
             <strong th:text="${usuario}">-</strong>
-            <small>Recursos Humanos</small>
+            <small>Mi cuenta · RRHH</small>
         </div>
-    </div>
+    </a>
     <form class="logout-form" th:action="@{/logout}" method="post">
         <button type="submit" class="logout">Cerrar sesión <svg width="10" height="10" fill="none" style="width:10px;height:10px"><use href="#i-arrow-up-right"/></svg></button>
     </form>

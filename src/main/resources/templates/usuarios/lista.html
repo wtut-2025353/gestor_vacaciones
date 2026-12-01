@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Administración')}"></head>
+<body data-page="usuarios">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('usuarios')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb"><a th:href="@{/dashboard}">Inicio</a> / Administración</p>
+
+            <div class="page-head">
+                <div>
+                    <h1>Administración</h1>
+                    <p class="sub">Gestiona los usuarios de Recursos Humanos y el catálogo de empresas del sistema.</p>
+                </div>
+            </div>
+
+            <div class="alert alert-success mb-16" th:if="${mensajeExito}" role="status">
+                <svg fill="none"><use href="#i-check-circle"/></svg>
+                <div><strong th:text="${mensajeExito}">Listo</strong></div>
+            </div>
+
+            <div class="alert alert-error mb-16" th:if="${mensajeError}" role="alert">
+                <svg fill="none"><use href="#i-alert-triangle"/></svg>
+                <div><strong th:text="${mensajeError}">Error</strong></div>
+            </div>
+
+            <div class="ficha-grid">
+                <div class="ficha-col">
+                    <section class="card">
+                        <div class="section-card-head">
+                            <h2>Nuevo usuario RRHH</h2>
+                        </div>
+                        <div class="section-card-body">
+                            <form th:action="@{/usuarios}" method="post" data-validate>
+                                <div class="field">
+                                    <label for="nombreCompleto">Nombre completo *</label>
+                                    <input class="input" id="nombreCompleto" name="nombreCompleto" type="text" required placeholder="Ej. Ana López">
+                                </div>
+                                <div class="field mt-12">
+                                    <label for="correo">Correo corporativo *</label>
+                                    <input class="input" id="correo" name="correo" type="email" required placeholder="ana.lopez@empresa.com">
+                                </div>
+                                <div class="field mt-12">
+                                    <label for="password">Contraseña inicial *</label>
+                                    <input class="input" id="password" name="password" type="password" minlength="6" required placeholder="Mínimo 6 caracteres">
+                                </div>
+                                <div class="field mt-12">
+                                    <label for="rol">Rol</label>
+                                    <select class="select" id="rol" name="rol">
+                                        <option value="RRHH">RRHH (uso general)</option>
+                                        <option value="ADMIN">ADMIN (administración)</option>
+                                    </select>
+                                </div>
+                                <div class="form-actions mt-16">
+                                    <button type="submit" class="btn btn-primary" style="width:100%;">Crear usuario</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="ficha-col">
+                    <section class="card">
+                        <div class="section-card-head">
+                            <h2>Cuentas registradas</h2>
+                            <span class="meta" th:text="${#lists.size(usuarios)} + ' cuentas'">0 cuentas</span>
+                        </div>
+                        <div class="table-wrap mt-12">
+                            <table class="table">
+                                <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Correo</th>
+                                    <th>Rol</th>
+                                    <th>Estado</th>
+                                    <th class="actions-cell">Acciones</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="u : ${usuarios}">
+                                    <td><strong th:text="${u.nombreCompleto}">-</strong></td>
+                                    <td th:text="${u.correo}">-</td>
+                                    <td>
+                                        <span class="badge" th:classappend="${u.admin} ? ' badge-warn' : ''"
+                                              th:text="${u.admin ? 'ADMIN' : 'RRHH'}">RRHH</span>
+                                    </td>
+                                    <td>
+                                        <span class="status" th:classappend="${u.activo} ? ' status-green' : ' status-error'"
+                                              th:text="${u.activo ? 'Activo' : 'Inactivo'}">Activo</span>
+                                    </td>
+                                    <td class="actions-cell">
+                                        <div style="display:flex; gap:8px; justify-content:flex-end; align-items:center;">
+                                            <button type="button" class="btn btn-secondary btn-sm btn-reset-pwd"
+                                                    th:data-user-id="${u.id}"
+                                                    th:data-user-name="${u.nombreCompleto}">Clave</button>
+
+                                            <form th:if="${!#strings.equalsIgnoreCase(u.correo, correoSesion)}"
+                                                  th:action="@{/usuarios/{id}/estado(id=${u.id})}" method="post" style="margin:0;">
+                                                <input type="hidden" name="activo" th:value="${!u.activo}">
+                                                <button type="submit" class="btn btn-sm"
+                                                        th:classappend="${u.activo} ? ' btn-secondary' : ' btn-primary'"
+                                                        th:text="${u.activo ? 'Desactivar' : 'Activar'}">Desactivar</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="ficha-grid mt-24">
+                <div class="ficha-col">
+                    <section class="card">
+                        <div class="section-card-head">
+                            <h2>Nueva empresa</h2>
+                        </div>
+                        <div class="section-card-body">
+                            <form th:action="@{/usuarios/empresas}" method="post" data-validate>
+                                <div class="field">
+                                    <label for="nombreEmpresa">Nombre de la empresa *</label>
+                                    <input class="input" id="nombreEmpresa" name="nombre" type="text" required placeholder="Ej. Clarion">
+                                </div>
+                                <div class="form-actions mt-16">
+                                    <button type="submit" class="btn btn-primary" style="width:100%;">Agregar empresa</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="ficha-col">
+                    <section class="card">
+                        <div class="section-card-head">
+                            <h2>Empresas registradas</h2>
+                            <span class="meta" th:text="${#lists.size(empresas)} + ' empresas'">0 empresas</span>
+                        </div>
+                        <div class="table-wrap mt-12">
+                            <table class="table">
+                                <thead>
+                                <tr>
+                                    <th>Empresa</th>
+                                    <th>Estado</th>
+                                    <th class="actions-cell">Acciones</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="e : ${empresas}">
+                                    <td><strong th:text="${e.nombre}">-</strong></td>
+                                    <td>
+                                        <span class="status" th:classappend="${e.activa} ? ' status-green' : ' status-error'"
+                                              th:text="${e.activa ? 'Activa' : 'Inactiva'}">Activa</span>
+                                    </td>
+                                    <td class="actions-cell">
+                                        <div style="display:flex; gap:8px; justify-content:flex-end; align-items:center;">
+                                            <button type="button" class="btn btn-secondary btn-sm btn-rename-empresa"
+                                                    th:data-empresa-id="${e.id}"
+                                                    th:data-empresa-nombre="${e.nombre}">Renombrar</button>
+
+                                            <form th:action="@{/usuarios/empresas/{id}/estado(id=${e.id})}" method="post" style="margin:0;">
+                                                <input type="hidden" name="activa" th:value="${!e.activa}">
+                                                <button type="submit" class="btn btn-sm"
+                                                        th:classappend="${e.activa} ? ' btn-secondary' : ' btn-primary'"
+                                                        th:text="${e.activa ? 'Desactivar' : 'Activar'}">Desactivar</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(empresas)}">
+                                    <td colspan="3" class="empty-state">No hay empresas registradas todavía.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<div class="overlay" id="modalResetPwd" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal">
+        <div class="modal-head">
+            <p class="modal-kicker">Seguridad</p>
+            <h2>Restablecer contraseña</h2>
+            <p id="resetPwdUserLabel">Usuario</p>
+        </div>
+        <form id="resetPwdForm" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}">
+            <div class="field">
+                <label for="nuevaPasswordModal">Nueva contraseña *</label>
+                <input class="input" id="nuevaPasswordModal" name="nuevaPassword" type="password" minlength="6" required placeholder="Mínimo 6 caracteres">
+            </div>
+            <div class="modal-actions mt-16">
+                <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar contraseña</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="overlay" id="modalRenameEmpresa" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal">
+        <div class="modal-head">
+            <p class="modal-kicker">Empresas</p>
+            <h2>Renombrar empresa</h2>
+            <p id="renameEmpresaLabel">Empresa</p>
+        </div>
+        <form id="renameEmpresaForm" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}">
+            <div class="field">
+                <label for="nuevoNombreEmpresa">Nuevo nombre *</label>
+                <input class="input" id="nuevoNombreEmpresa" name="nombre" type="text" required>
+            </div>
+            <div class="modal-actions mt-16">
+                <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar nombre</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var form = document.getElementById("resetPwdForm");
+    var label = document.getElementById("resetPwdUserLabel");
+    document.querySelectorAll(".btn-reset-pwd").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-user-id");
+            var name = btn.getAttribute("data-user-name");
+            form.setAttribute("action", "/usuarios/" + id + "/password");
+            label.textContent = "Nueva contraseña para " + name;
+            window.Vac.openModal("modalResetPwd");
+        });
+    });
+
+    var empresaForm = document.getElementById("renameEmpresaForm");
+    var empresaLabel = document.getElementById("renameEmpresaLabel");
+    var empresaInput = document.getElementById("nuevoNombreEmpresa");
+    document.querySelectorAll(".btn-rename-empresa").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-empresa-id");
+            var nombre = btn.getAttribute("data-empresa-nombre");
+            empresaForm.setAttribute("action", "/usuarios/empresas/" + id + "/nombre");
+            empresaLabel.textContent = "Nombre actual: " + nombre;
+            empresaInput.value = nombre;
+            window.Vac.openModal("modalRenameEmpresa");
+        });
+    });
+});
+</script>
+</body>
+</html>
