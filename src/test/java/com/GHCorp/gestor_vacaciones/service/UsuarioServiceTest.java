@@ -105,4 +105,20 @@ class UsuarioServiceTest {
         when(empresaRepository.existsByNombreIgnoreCase("Clarion")).thenReturn(true);
         assertThrows(IllegalArgumentException.class, () -> usuarioService.crearEmpresa("Clarion"));
     }
+
+    @Test
+    void cambiarRolPromueveYProtegeCuentaPropia() {
+        UsuarioRrhh otro = UsuarioRrhh.builder()
+                .id(3L)
+                .correo("otro@empresa.com")
+                .rol("RRHH")
+                .build();
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.of(otro));
+
+        usuarioService.cambiarRol(3L, "ADMIN", "admin@empresa.com");
+        assertEquals("ADMIN", otro.getRol());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> usuarioService.cambiarRol(3L, "RRHH", "otro@empresa.com"));
+    }
 }
