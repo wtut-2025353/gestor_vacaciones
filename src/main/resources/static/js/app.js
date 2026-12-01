@@ -158,10 +158,63 @@
     return dd + "/" + mm + "/" + d.getFullYear();
   };
 
-  // Formatea días: 7 → "7", 0.5 → "0.5". 
   Vac.days = function (value) {
     const n = Number(value) || 0;
     return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+  };
+
+  Vac.normalizarTexto = function (str) {
+    return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  };
+
+  Vac.fonetica = function (str) {
+    const s = Vac.normalizarTexto(str);
+    if (!s) return "";
+    return s
+      .replace(/qu/g, "k")
+      .replace(/ph/g, "f")
+      .replace(/ch/g, "\u0001")
+      .replace(/ll/g, "y")
+      .replace(/c([ei])/g, "s$1")
+      .replace(/c/g, "k")
+      .replace(/z/g, "s")
+      .replace(/v/g, "b")
+      .replace(/g([ei])/g, "j$1")
+      .replace(/h/g, "")
+      .replace(/\u0001/g, "ch")
+      .replace(/([a-z])\1+/g, "$1");
+  };
+
+  function levenshtein(a, b) {
+    const m = a.length, n = b.length;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    let curr = new Array(n + 1);
+    for (let i = 1; i <= m; i++) {
+      curr[0] = i;
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+      }
+      const tmp = prev; prev = curr; curr = tmp;
+    }
+    return prev[n];
+  }
+
+  Vac.coincideBusqueda = function (objetivo, consulta) {
+    const q = Vac.normalizarTexto(consulta);
+    if (!q) return true;
+    const normObj = Vac.normalizarTexto(objetivo);
+    const fonObj = Vac.fonetica(objetivo);
+    const palabrasFon = fonObj.split(/\s+/);
+
+    return q.split(/\s+/).filter(Boolean).every((token) => {
+      if (normObj.indexOf(token) !== -1) return true;
+      const tokenFon = Vac.fonetica(token);
+      if (tokenFon && fonObj.indexOf(tokenFon) !== -1) return true;
+      return tokenFon.length >= 4 && palabrasFon.some((p) =>
+        Math.abs(p.length - tokenFon.length) <= 1 && levenshtein(p, tokenFon) <= 1
+      );
+    });
   };
 
   function downloadBlob(filename, content, mime) {
