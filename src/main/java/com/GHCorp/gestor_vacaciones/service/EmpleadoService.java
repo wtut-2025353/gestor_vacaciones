@@ -26,6 +26,15 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -224,6 +233,66 @@ public class EmpleadoService {
         }
         List<Long> ids = empleados.stream().map(Empleado::id).filter(java.util.Objects::nonNull).toList();
         return calculator.calcularSaldosPorIds(ids);
+    }
+
+    public byte[] exportarSaldosExcel(String texto, String estado, String empresa,
+                                      String departamento, String saldoFiltro) {
+        Pagina<Empleado> pagina = buscarEmpleados(texto, estado, empresa, departamento, saldoFiltro, 0, 10000);
+        List<Empleado> empleados = pagina.items();
+        Map<Long, Saldo> saldos = obtenerSaldos(empleados);
+        java.time.format.DateTimeFormatter fmtFecha = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+        try (XSSFWorkbook wb = new XSSFWorkbook();
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("Saldos de Vacaciones");
+
+            Font headerFont = wb.createFont();
+            headerFont.setBold(true);
+            CellStyle headerStyle = wb.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+
+            String[] columnas = {
+                "Colaborador", "Empresa", "Departamento", "Puesto",
+                "Fecha de ingreso", "Estado", "Periodo no cerrado",
+                "Disponibles periodo no cerrado", "Días otorgados",
+                "Días utilizados", "Acumulado total"
+            };
+            Row headerRow = sheet.createRow(0);
+            for (int c = 0; c < columnas.length; c++) {
+                Cell cell = headerRow.createCell(c);
+                cell.setCellValue(columnas[c]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            int rowIdx = 1;
+            for (Empleado emp : empleados) {
+                Saldo s = saldos.getOrDefault(emp.id(), new Saldo(0, 0, 0, 0, 0, "—"));
+                Row row = sheet.createRow(rowIdx++);
+                row.createCell(0).setCellValue(emp.nombre() != null ? emp.nombre() : "");
+                row.createCell(1).setCellValue(emp.empresa() != null ? emp.empresa() : "");
+                row.createCell(2).setCellValue(emp.departamento() != null ? emp.departamento() : "");
+                row.createCell(3).setCellValue(emp.puesto() != null ? emp.puesto() : "");
+                row.createCell(4).setCellValue(emp.ingreso() != null ? emp.ingreso().format(fmtFecha) : "—");
+                row.createCell(5).setCellValue(emp.estado() != null ? emp.estado().getEtiqueta() : "");
+                row.createCell(6).setCellValue(s.periodoNoCerrado() != null ? s.periodoNoCerrado() : "—");
+                row.createCell(7).setCellValue(s.disponiblePeriodoNoCerrado());
+                row.createCell(8).setCellValue(s.otorgados());
+                row.createCell(9).setCellValue(s.utilizados());
+                row.createCell(10).setCellValue(s.acumuladoTotal());
+            }
+
+            for (int c = 0; c < columnas.length; c++) {
+                sheet.autoSizeColumn(c);
+            }
+
+            wb.write(out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("No se pudo generar el archivo Excel de saldos.", e);
+        }
     }
 
     @Cacheable("empresas")

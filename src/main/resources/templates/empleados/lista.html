@@ -17,6 +17,12 @@
                     <h1>El saldo de cada persona</h1>
                     <p class="sub">Consulta el banco de vacaciones y accede al expediente de cada colaborador.</p>
                 </div>
+                <div class="page-actions">
+                    <a class="btn btn-secondary"
+                       th:href="@{/empleados/exportar(q=${q}, estado=${estadoFiltro}, empresa=${empresaFiltro}, departamento=${departamentoFiltro}, saldo=${saldoFiltro})}">
+                        <svg fill="none"><use href="#i-download"/></svg>Exportar saldos (Excel)
+                    </a>
+                </div>
             </div>
 
             <form class="card filters" th:action="@{/empleados}" method="get">
