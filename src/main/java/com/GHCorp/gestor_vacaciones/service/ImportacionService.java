@@ -69,6 +69,7 @@ public class ImportacionService {
         }
 
         if (!crearColaborador) {
+            actualizarDatosExistente(empleado, solicitud);
             procesarEliminaciones(empleado.getId(), solicitud);
         }
 
@@ -282,20 +283,8 @@ public class ImportacionService {
             throw new IllegalArgumentException("El puesto del colaborador es obligatorio.");
         }
 
-        String nombreEmpresa = TextoUtils.capitalizarNombre(solicitud.empresa());
-        Empresa empresa = empresaRepository.findByNombreIgnoreCase(nombreEmpresa)
-                .orElseGet(() -> empresaRepository.save(Empresa.builder()
-                        .nombre(nombreEmpresa)
-                        .activa(true)
-                        .build()));
-
-        String nombreDepartamento = TextoUtils.capitalizarNombre(solicitud.departamento());
-        Departamento departamento = departamentoRepository
-                .findByNombreIgnoreCaseAndEmpresaId(nombreDepartamento, empresa.getId())
-                .orElseGet(() -> departamentoRepository.save(Departamento.builder()
-                        .nombre(nombreDepartamento)
-                        .empresa(empresa)
-                        .build()));
+        Empresa empresa = resolverEmpresa(solicitud.empresa());
+        Departamento departamento = resolverDepartamento(solicitud.departamento(), empresa);
 
         Empleado empleado = empleadoRepository.save(Empleado.builder()
                 .nombreCompleto(nombre)
@@ -317,5 +306,63 @@ public class ImportacionService {
                 .build());
 
         return empleado;
+    }
+
+    private void actualizarDatosExistente(Empleado empleado, ImportacionRequest solicitud) {
+        if (solicitud.correo() != null) {
+            empleado.setCorreo(solicitud.correo().isBlank() ? null : solicitud.correo().trim());
+        }
+        if (solicitud.telefono() != null) {
+            empleado.setTelefono(solicitud.telefono().isBlank() ? null : solicitud.telefono().trim());
+        }
+        Empresa empresa = (solicitud.empresa() != null && !solicitud.empresa().isBlank())
+                ? resolverEmpresa(solicitud.empresa())
+                : empleado.getEmpresa();
+        empleado.setEmpresa(empresa);
+        if (solicitud.departamento() != null && !solicitud.departamento().isBlank()) {
+            empleado.setDepartamento(resolverDepartamento(solicitud.departamento(), empresa));
+        }
+        if (solicitud.puesto() != null && !solicitud.puesto().isBlank()) {
+            empleado.setPuesto(TextoUtils.capitalizarCargo(solicitud.puesto()));
+        }
+        if (solicitud.fechaIngreso() != null) {
+            empleado.setFechaIngreso(solicitud.fechaIngreso());
+        }
+        empleadoRepository.save(empleado);
+
+        ReglaIndividual regla = reglaRepository.findByEmpleadoId(empleado.getId())
+                .orElseGet(() -> ReglaIndividual.builder().empleado(empleado).build());
+        if (solicitud.diasBase() != null) {
+            regla.setDiasBase(solicitud.diasBase());
+        }
+        if (solicitud.incrementoAnual() != null) {
+            regla.setIncrementoAnual(solicitud.incrementoAnual());
+        }
+        if (solicitud.topeMaximo() != null) {
+            regla.setTopeMaximo(solicitud.topeMaximo());
+        }
+        if (solicitud.aniversarioInicioIncremento() != null) {
+            regla.setAniversarioInicioIncremento(solicitud.aniversarioInicioIncremento());
+        }
+        reglaRepository.save(regla);
+    }
+
+    private Empresa resolverEmpresa(String nombreRaw) {
+        String nombreEmpresa = TextoUtils.capitalizarNombre(nombreRaw);
+        return empresaRepository.findByNombreIgnoreCase(nombreEmpresa)
+                .orElseGet(() -> empresaRepository.save(Empresa.builder()
+                        .nombre(nombreEmpresa)
+                        .activa(true)
+                        .build()));
+    }
+
+    private Departamento resolverDepartamento(String nombreRaw, Empresa empresa) {
+        String nombreDepartamento = TextoUtils.capitalizarNombre(nombreRaw);
+        return departamentoRepository
+                .findByNombreIgnoreCaseAndEmpresaId(nombreDepartamento, empresa.getId())
+                .orElseGet(() -> departamentoRepository.save(Departamento.builder()
+                        .nombre(nombreDepartamento)
+                        .empresa(empresa)
+                        .build()));
     }
 }

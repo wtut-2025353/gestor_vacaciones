@@ -468,30 +468,32 @@
 
                                 <div class="field-row">
                                     <div class="field">
-                                        <label>Correo electrónico</label>
-                                        <input type="text" id="existingEmail" class="input" value="" readonly>
+                                        <label for="existingEmail">Correo electrónico</label>
+                                        <input type="email" id="existingEmail" class="input" value="" placeholder="correo@empresa.com">
                                     </div>
                                     <div class="field">
-                                        <label>Teléfono</label>
-                                        <input type="text" id="existingPhone" class="input" value="" readonly>
+                                        <label for="existingPhone">Teléfono</label>
+                                        <input type="text" id="existingPhone" class="input" value="" placeholder="Opcional">
                                     </div>
                                 </div>
 
                                 <div class="field">
-                                    <label>Empresa *</label>
-                                    <input type="text" id="existingEmpresa" class="input" value="" readonly>
+                                    <label for="existingEmpresa">Empresa *</label>
+                                    <select class="select" id="existingEmpresa">
+                                        <option th:each="emp : ${empresas}" th:value="${emp.nombre}"
+                                            th:text="${emp.nombre}">-</option>
+                                    </select>
                                 </div>
 
                                 <div class="field">
-                                    <label>Departamento *</label>
-                                    <input type="text" id="existingDepartamento" class="input" value="" readonly>
+                                    <label for="existingDepartamento">Departamento *</label>
+                                    <input type="text" id="existingDepartamento" class="input" value="" placeholder="Ej. Ventas, Recepción..." required>
                                 </div>
 
                                 <div class="field">
-                                    <label>Fecha de ingreso registrada en el expediente</label>
-                                    <input type="text" class="input" id="existingIngresoVal" value="" readonly>
-                                    <small class="hint-muted">Tomada automáticamente del directorio del
-                                        colaborador.</small>
+                                    <label for="existingIngresoVal">Fecha de ingreso registrada en el expediente</label>
+                                    <input type="date" class="input" id="existingIngresoVal" value="">
+                                    <small class="hint-muted">Puedes ajustarla si necesitas corregir la fecha de ingreso del colaborador.</small>
                                 </div>
 
                                 <div class="panel-section-title">
@@ -501,22 +503,22 @@
 
                                 <div class="field-row">
                                     <div class="field">
-                                        <label>Días base *</label>
-                                        <input type="number" id="existingRuleBase" class="input" value="" readonly>
+                                        <label for="existingRuleBase">Días base *</label>
+                                        <input type="number" min="0" id="existingRuleBase" class="input" value="">
                                     </div>
                                     <div class="field">
-                                        <label>Incremento anual *</label>
-                                        <input type="number" id="existingRuleIncremento" class="input" value="" readonly>
+                                        <label for="existingRuleIncremento">Incremento anual *</label>
+                                        <input type="number" min="0" id="existingRuleIncremento" class="input" value="">
                                     </div>
                                 </div>
                                 <div class="field-row">
                                     <div class="field">
-                                        <label>Tope máximo *</label>
-                                        <input type="number" id="existingRuleTope" class="input" value="" readonly>
+                                        <label for="existingRuleTope">Tope máximo *</label>
+                                        <input type="number" min="0" id="existingRuleTope" class="input" value="">
                                     </div>
                                     <div class="field">
-                                        <label>Incrementar desde aniversario N *</label>
-                                        <input type="number" id="existingRuleDesde" class="input" value="" readonly>
+                                        <label for="existingRuleDesde">Incrementar desde aniversario N *</label>
+                                        <input type="number" min="0" id="existingRuleDesde" class="input" value="">
                                     </div>
                                 </div>
                             </div>

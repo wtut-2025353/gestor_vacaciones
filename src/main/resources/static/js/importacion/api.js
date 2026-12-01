@@ -58,9 +58,25 @@
       if (!emp.id || !emp.nombre) {
         throw new Error("Selecciona un colaborador del directorio antes de continuar.");
       }
-      if (!emp.empresa || !emp.departamento || !emp.puesto) {
-        throw new Error("El colaborador seleccionado no tiene empresa, departamento o puesto completos.");
+      const empresaEdit = ($("#existingEmpresa")?.value || "").trim() || (emp.empresa || "").trim();
+      const deptoEdit = ($("#existingDepartamento")?.value || "").trim() || (emp.departamento || "").trim();
+      const ingresoEdit = ($("#existingIngresoVal")?.value || "").trim() || emp.ingreso || "";
+      if (!empresaEdit || !deptoEdit || !emp.puesto) {
+        throw new Error("El colaborador seleccionado debe tener empresa, departamento y puesto completos.");
       }
+      emp = {
+        ...emp,
+        correo: ($("#existingEmail")?.value ?? emp.correo ?? "").trim(),
+        telefono: ($("#existingPhone")?.value ?? emp.telefono ?? "").trim(),
+        empresa: empresaEdit,
+        departamento: deptoEdit,
+        ingreso: ingresoEdit,
+        reglaBase: $("#existingRuleBase")?.value !== "" ? Number($("#existingRuleBase").value) : (Number(emp.reglaBase) || 15),
+        reglaIncremento: $("#existingRuleIncremento")?.value !== "" ? Number($("#existingRuleIncremento").value) : (Number(emp.reglaIncremento) || 0),
+        reglaTope: $("#existingRuleTope")?.value !== "" ? Number($("#existingRuleTope").value) : (Number(emp.reglaTope) || 0),
+        reglaDesdeAniversario: $("#existingRuleDesde")?.value !== "" ? Number($("#existingRuleDesde").value) : (Number(emp.reglaDesdeAniversario) || 0)
+      };
+      state.employee = emp;
     }
 
     return {

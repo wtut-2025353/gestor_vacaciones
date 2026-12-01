@@ -176,7 +176,18 @@
 
     const setValue = (selector, value) => {
       const input = $(selector);
-      if (input) input.value = value ?? "";
+      if (!input) return;
+      input.value = value ?? "";
+      if (input.tagName === "SELECT") {
+        if (value && !Array.from(input.options).some(o => o.value === value)) {
+          const opt = document.createElement("option");
+          opt.value = value;
+          opt.textContent = value;
+          input.appendChild(opt);
+        }
+        input.value = value ?? "";
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
     };
     setValue("#existingEmail", emp.correo);
     setValue("#existingPhone", emp.telefono);
@@ -268,7 +279,12 @@
             (e.departamento || "") + " " +
             (e.puesto || "") + " " +
             (e.empresa || "");
-          return window.Vac.coincideBusqueda(haystack, rawQ);
+          if (window.Vac && typeof window.Vac.coincideBusqueda === "function") {
+            return window.Vac.coincideBusqueda(haystack, rawQ);
+          }
+          const tokens = qNorm.split(/\s+/).filter(Boolean);
+          const norm = normalizar(haystack);
+          return tokens.every(t => norm.indexOf(t) !== -1);
         }).slice(0, 15);
       }
 
