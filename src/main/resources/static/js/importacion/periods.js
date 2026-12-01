@@ -305,7 +305,7 @@
     if (saveButton) {
       const isChecked = checkConfirmIdentity ? checkConfirmIdentity.checked : true;
       saveButton.disabled = !isChecked;
-      saveButton.textContent = isChecked ? "Confirmar y guardar en MySQL" : "Marca la casilla para confirmar identidad";
+      saveButton.textContent = isChecked ? "Confirmar y guardar" : "Marca la casilla para confirmar identidad";
     }
   }
 
