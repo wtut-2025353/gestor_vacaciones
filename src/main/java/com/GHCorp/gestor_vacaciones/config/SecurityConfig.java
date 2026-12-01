@@ -26,8 +26,8 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
 import java.io.IOException;
 
 /**
- * Seguridad de la aplicación: autenticación contra {@code usuarios_rrhh}, CSRF
- * en cookie legible por JavaScript y respuestas 401 JSON para la API.
+ * Seguridad del sistema.
+ * Los usuarios se cargan desde la tabla {@code usuarios_rrhh}.
  */
 @Configuration
 @EnableWebSecurity
@@ -121,15 +121,14 @@ public class SecurityConfig {
                         "Usuario de RRHH no encontrado o inactivo: " + correo));
     }
 
-    /** Necesario para que Spring Security elimine las sesiones expiradas del registro. */
+    //Necesario para que Spring Security elimine las sesiones expiradas del registro. 
     @Bean
     HttpSessionEventPublisher httpSessionEventPublisher() {
         return new HttpSessionEventPublisher();
     }
 
-    /**
-     * Las llamadas a la API reciben un 401 JSON; las páginas redirigen al login.
-     */
+    
+        // Las llamadas a la API reciben un 401 JSON; las páginas redirigen al login.
     private static AuthenticationEntryPoint apiAwareAuthenticationEntryPoint() {
         return (request, response, authException) -> {
             if (esApi(request)) {

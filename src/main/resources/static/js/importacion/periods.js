@@ -1,4 +1,3 @@
-// Renderizado de periodos, vista previa y confirmación.
 (function (Imp) {
   "use strict";
 
@@ -197,7 +196,7 @@
     Imp.recalcularFifoManual(state.manualPeriods);
     renderManualPeriods();
   }
-
+  // PASOS 5 Y 6: VISTA PREVIA Y CONFIRMACIÓN
   function actualizarVistaPreviaYConfirmacion() {
     const isManual = (state.mainMode === "new" && state.newMode === "manual");
     const isNew = state.mainMode === "new" || state.employeeMode === "new" || ($("#formNew") && !$("#formNew").hidden);
@@ -300,6 +299,7 @@
     const succCountPeriods = $("#succCountPeriods");
     if (succCountPeriods) succCountPeriods.textContent = totalPeriods;
 
+    // Sincronizar estado del botón de guardar en la pantalla final
     const checkConfirmIdentity = $("#checkConfirmIdentity");
     const saveButton = $("#saveButton");
     if (saveButton) {
@@ -319,6 +319,7 @@
     });
   }
 
+  // SPREADSHEET (PASOS 2-4: FLUJO EXCEL)
   function renderPeriods() {
     const list = $("#periodList");
     if (!list) return;
@@ -499,6 +500,7 @@
           </button>
         `;
 
+        // 1. Selector de inicio de periodo desde Excel
         const btnStart = body.querySelector(".btn-sel-start");
         if (btnStart) {
           btnStart.addEventListener("click", (e) => {
@@ -544,6 +546,7 @@
           });
         }
 
+        // 2. Selector de fin de periodo desde Excel
         const btnEnd = body.querySelector(".btn-sel-end");
         if (btnEnd) {
           btnEnd.addEventListener("click", (e) => {
@@ -589,6 +592,7 @@
           });
         }
 
+        // 3. Días otorgados (se mantiene como está, input numérico editable sin selector excel)
         const inputGranted = body.querySelector(".input-period-granted");
         if (inputGranted) {
           inputGranted.addEventListener("input", (e) => {
@@ -611,6 +615,7 @@
           });
         }
 
+        // 4. Cargar ausencias del rango seleccionado en Excel
         const btnExtract = body.querySelector(".btn-extract-sel");
         if (btnExtract) {
           btnExtract.addEventListener("click", (e) => {
@@ -741,6 +746,7 @@
           });
         }
 
+        // 5. Agregar fila de ausencia manual
         const addVacBtn = body.querySelector(".btn-add-vac");
         if (addVacBtn) {
           addVacBtn.addEventListener("click", (e) => {
@@ -759,6 +765,7 @@
           });
         }
 
+        // 6. Eliminar fila de ausencia
         body.querySelectorAll(".btn-row-del").forEach(btn => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -779,6 +786,7 @@
           });
         });
 
+        // 7. Usar selección para inicio de ausencia individual
         body.querySelectorAll(".btn-sel-vac-start").forEach(btn => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -811,6 +819,7 @@
           });
         });
 
+        // 8. Usar selección para fin de ausencia individual
         body.querySelectorAll(".btn-sel-vac-end").forEach(btn => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -843,6 +852,7 @@
           });
         });
 
+        // 8b. Usar selección para Total días de ausencia individual
         body.querySelectorAll(".btn-sel-vac-days").forEach(btn => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -866,6 +876,7 @@
           });
         });
 
+        // 9. Input de fechas de ausencia (con protección para no interrumpir tecleo de año)
         body.querySelectorAll(".vac-row-start, .vac-row-end").forEach(input => {
           input.addEventListener("change", (e) => {
             const vIdx = parseInt(e.target.dataset.vidx, 10);
@@ -978,6 +989,7 @@
           });
         });
 
+        // 11. Eliminar periodo
         const delBtn = body.querySelector(".btn-del-period");
         if (delBtn) {
           delBtn.addEventListener("click", (e) => {

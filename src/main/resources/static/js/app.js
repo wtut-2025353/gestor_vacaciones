@@ -1,10 +1,8 @@
-// Utilidades globales de la interfaz.
 (function () {
   "use strict";
 
   const Vac = {};
 
-  /** Escapa texto no confiable antes de interpolarlo en innerHTML. */
   Vac.escapeHtml = function (value) {
     return String(value === undefined || value === null ? "" : value)
       .replace(/&/g, "&amp;")
@@ -52,7 +50,7 @@
       }, ms);
     }
 
-    // Pausa el cierre automático mientras el usuario lee o interactúa con el aviso.
+    // Pausar autocierre mientras el cursor está sobre la alerta
     el.addEventListener("mouseenter", () => {
       if (dismissTimer) clearTimeout(dismissTimer);
     });
@@ -128,7 +126,6 @@
       body: JSON.stringify(data)
     });
   };
-
   Vac.parseDate = function (value) {
     if (!value) return null;
     const parts = String(value).split("-");
@@ -161,7 +158,7 @@
     return dd + "/" + mm + "/" + d.getFullYear();
   };
 
-  /** Formatea días: 7 → "7", 0.5 → "0.5". */
+  // Formatea días: 7 → "7", 0.5 → "0.5". 
   Vac.days = function (value) {
     const n = Number(value) || 0;
     return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
@@ -219,8 +216,8 @@
     }
   };
 
-  Vac.exportPdf = function () {
-    // La impresión no debe incluir un toast flotante.
+  Vac.exportPdf = function (filename) {
+    // Sin toast para que no salga flotando en la impresión
     window.print();
   };
 
@@ -275,7 +272,7 @@
         const selector = btn.getAttribute("data-export-target");
         const table = selector ? document.querySelector(selector) : document.querySelector("table");
         const filename = btn.getAttribute("data-export-name") || "exportacion";
-        if (kind === "pdf") Vac.exportPdf();
+        if (kind === "pdf") Vac.exportPdf(filename);
         else Vac.exportTable(kind, table, filename);
       });
     });
@@ -402,6 +399,7 @@
     }
 
     initCustomSelects();
+    Vac.initCustomSelects = initCustomSelects;
   });
 
   window.Vac = Vac;
