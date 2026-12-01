@@ -52,6 +52,7 @@ public class SecurityConfig {
                                 "/favicon.ico", "/error")
                         .permitAll()
                         .requestMatchers("/login").permitAll()
+                        .requestMatchers("/usuarios/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").hasRole("RRHH")
                         .anyRequest().hasRole("RRHH"))
                 .formLogin(form -> form
@@ -113,10 +114,13 @@ public class SecurityConfig {
     @Bean
     UserDetailsService userDetailsService(UsuarioRrhhRepository usuarioRrhhRepository) {
         return correo -> usuarioRrhhRepository.findByCorreoAndActivoTrue(correo)
-                .map(usuario -> User.withUsername(usuario.getCorreo())
-                        .password(usuario.getPasswordHash())
-                        .roles("RRHH")
-                        .build())
+                .map(usuario -> {
+                    String[] roles = usuario.isAdmin() ? new String[]{"RRHH", "ADMIN"} : new String[]{"RRHH"};
+                    return User.withUsername(usuario.getCorreo())
+                            .password(usuario.getPasswordHash())
+                            .roles(roles)
+                            .build();
+                })
                 .orElseThrow(() -> new UsernameNotFoundException(
                         "Usuario de RRHH no encontrado o inactivo: " + correo));
     }

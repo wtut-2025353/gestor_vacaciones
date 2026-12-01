@@ -24,7 +24,8 @@ import java.util.Optional;
         EmpleadoController.class,
         ComprobanteController.class,
         ReporteController.class,
-        ImportacionController.class
+        ImportacionController.class,
+        UsuarioController.class
 })
 public class GlobalModelAdvice {
 
@@ -61,6 +62,13 @@ public class GlobalModelAdvice {
         return usuarioActual()
                 .map(usuario -> iniciales(usuario.getNombreCompleto()))
                 .orElse("RH");
+    }
+
+    @ModelAttribute("esAdmin")
+    public boolean esAdmin() {
+        return usuarioActual()
+                .map(UsuarioRrhh::isAdmin)
+                .orElse(false);
     }
 
     /** Una sola consulta por request: el resultado se guarda como atributo. */

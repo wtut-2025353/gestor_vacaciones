@@ -42,13 +42,24 @@ public class UsuarioRrhh {
     @Builder.Default
     private boolean activo = true;
 
+    @Column(name = "rol", length = 20)
+    @Builder.Default
+    private String rol = "RRHH";
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     private LocalDateTime creadoEn;
+
+    public boolean isAdmin() {
+        return "ADMIN".equalsIgnoreCase(rol);
+    }
 
     @PrePersist
     void prePersist() {
         if (creadoEn == null) {
             creadoEn = LocalDateTime.now();
+        }
+        if (rol == null || rol.isBlank()) {
+            rol = "RRHH";
         }
     }
 }

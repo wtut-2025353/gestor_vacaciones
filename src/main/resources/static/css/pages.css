@@ -973,6 +973,10 @@
   gap: 16px;
 }
 
+.detail-pair.single {
+  grid-template-columns: 1fr;
+}
+
 .detail-pair table {
   width: 100%;
   border-collapse: collapse;

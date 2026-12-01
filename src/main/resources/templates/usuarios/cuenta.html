@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mi cuenta')}"></head>
+<body data-page="cuenta">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('cuenta')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb"><a th:href="@{/dashboard}">Inicio</a> / Mi cuenta</p>
+
+            <div class="page-head">
+                <div>
+                    <h1>Mi cuenta</h1>
+                    <p class="sub">
+                        Usuario: <strong th:text="${usuario}">-</strong> ·
+                        Correo: <span th:text="${correoSesion}">-</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="alert alert-success mb-16" th:if="${mensajeExito}" role="status">
+                <svg fill="none"><use href="#i-check-circle"/></svg>
+                <div><strong th:text="${mensajeExito}">Listo</strong></div>
+            </div>
+
+            <div class="alert alert-error mb-16" th:if="${mensajeError}" role="alert">
+                <svg fill="none"><use href="#i-alert-triangle"/></svg>
+                <div><strong th:text="${mensajeError}">Error</strong></div>
+            </div>
+
+            <section class="card" style="max-width: 520px;">
+                <div class="section-card-head">
+                    <h2>Cambiar mi contraseña</h2>
+                    <span class="meta">Mínimo 6 caracteres</span>
+                </div>
+                <div class="section-card-body">
+                    <form th:action="@{/cuenta/password}" method="post" data-validate>
+                        <div class="field">
+                            <label for="passwordActual">Contraseña actual *</label>
+                            <input class="input" id="passwordActual" name="passwordActual" type="password" required autocomplete="current-password">
+                        </div>
+                        <div class="field mt-12">
+                            <label for="nuevaPassword">Nueva contraseña *</label>
+                            <input class="input" id="nuevaPassword" name="nuevaPassword" type="password" minlength="6" required autocomplete="new-password">
+                        </div>
+                        <div class="field mt-12">
+                            <label for="confirmacion">Confirmar nueva contraseña *</label>
+                            <input class="input" id="confirmacion" name="confirmacion" type="password" minlength="6" required autocomplete="new-password">
+                        </div>
+                        <div class="form-actions mt-16">
+                            <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

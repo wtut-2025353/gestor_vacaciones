@@ -132,10 +132,7 @@ document.addEventListener("DOMContentLoaded", function () {
       wsData.push([]); // fila vacía
       wsData.push([]); // fila vacía
 
-      // Formato doble bloque:
-      // "Detalle de días tomados" | "Correspondientes al periodo (D/M/A):"
-      // "Del:" | "Al:" | "Total días" | "Del" | "Al" | "Notas"
-      wsData.push(["DETALLE DE DÍAS TOMADOS Y CORRESPONDIENTES AL PERIODO"]);
+      wsData.push(["DETALLE DE DÍAS TOMADOS"]);
       wsData.push([]);
 
       var detailBlocks = Array.from(document.querySelectorAll(".vacation-detail")).filter(function (block) {
@@ -147,50 +144,23 @@ document.addEventListener("DOMContentLoaded", function () {
           var periodoTitulo = block.querySelector("h3") ? block.querySelector("h3").textContent.trim() : "Periodo";
           var tables = block.querySelectorAll("table");
           var tGozados = tables[0];
-          var tPeriodo = tables[1];
 
           wsData.push(["PERIODO:", periodoTitulo]);
-          wsData.push([
-            "Detalle de días tomados", "", "", 
-            "Correspondientes al periodo (D/M/A):", "", ""
-          ]);
-          wsData.push([
-            "Del:", "Al:", "Total días",
-            "Del", "Al", "Notas"
-          ]);
+          wsData.push(["Del:", "Al:", "Total días"]);
 
           var rowsGozados = tGozados ? Array.from(tGozados.tBodies[0].rows) : [];
-          var rowsPeriodo = tPeriodo ? Array.from(tPeriodo.tBodies[0].rows) : [];
-          var maxRows = Math.max(rowsGozados.length, rowsPeriodo.length);
-
-          for (var i = 0; i < maxRows; i++) {
-            var rG = rowsGozados[i];
-            var rP = rowsPeriodo[i];
-            var isTotalG = rG && rG.classList.contains("total");
-            var isTotalP = rP && rP.classList.contains("total");
-
-            var delG = "", alG = "", diasG = "";
-            if (rG) {
-              if (isTotalG) {
-                delG = "Total por período";
-                alG = "";
-                diasG = rG.cells[1] ? rG.cells[1].textContent.trim() : "";
-              } else {
-                delG = rG.cells[0] ? rG.cells[0].textContent.trim() : "";
-                alG = rG.cells[1] ? rG.cells[1].textContent.trim() : "";
-                diasG = rG.cells[2] ? rG.cells[2].textContent.trim() : "";
-              }
+          rowsGozados.forEach(function (rG) {
+            var isTotalG = rG.classList.contains("total");
+            if (isTotalG) {
+              wsData.push(["Total por período", "", rG.cells[1] ? rG.cells[1].textContent.trim() : ""]);
+            } else {
+              wsData.push([
+                rG.cells[0] ? rG.cells[0].textContent.trim() : "",
+                rG.cells[1] ? rG.cells[1].textContent.trim() : "",
+                rG.cells[2] ? rG.cells[2].textContent.trim() : ""
+              ]);
             }
-
-            var delP = "", alP = "", notasP = "";
-            if (rP) {
-              delP = rP.cells[0] ? rP.cells[0].textContent.trim() : "";
-              alP = rP.cells[1] ? rP.cells[1].textContent.trim() : "";
-              notasP = rP.cells[2] ? rP.cells[2].textContent.trim() : "";
-            }
-
-            wsData.push([delG, alG, diasG, delP, alP, notasP]);
-          }
+          });
 
           wsData.push([]); // Espacio entre periodos
         });

@@ -4,6 +4,7 @@ import com.GHCorp.gestor_vacaciones.entity.ComprobanteDoc;
 import com.GHCorp.gestor_vacaciones.entity.TipoComprobante;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -46,6 +47,10 @@ public interface ComprobanteRepository
     @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "vacacionRegistro", "usuarioEmitio"})
     @Override
     Page<ComprobanteDoc> findAll(Specification<ComprobanteDoc> spec, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"empleado.empresa", "empleado.departamento", "vacacionRegistro", "usuarioEmitio"})
+    @Override
+    List<ComprobanteDoc> findAll(Specification<ComprobanteDoc> spec, Sort sort);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from ComprobanteDoc c where c.empleado.id = :empleadoId")

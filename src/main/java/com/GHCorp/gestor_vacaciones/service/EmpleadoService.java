@@ -228,7 +228,7 @@ public class EmpleadoService {
 
     @Cacheable("empresas")
     public List<Empresa> listarEmpresas() {
-        return empresaRepository.findAllByOrderByNombreAsc().stream()
+        return empresaRepository.findByActivaTrueOrderByNombreAsc().stream()
                 .map(empresa -> new Empresa(empresa.getId(), empresa.getNombre()))
                 .toList();
     }

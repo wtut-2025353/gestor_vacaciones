@@ -263,15 +263,12 @@
       if (!qNorm) {
         matches = list.slice(0, 8);
       } else {
-        const tokens = qNorm.split(/\s+/).filter(Boolean);
         matches = list.filter(e => {
-          const haystack = normalizar(
-            (e.nombre || "") + " " +
+          const haystack = (e.nombre || "") + " " +
             (e.departamento || "") + " " +
             (e.puesto || "") + " " +
-            (e.empresa || "")
-          );
-          return tokens.every(t => haystack.indexOf(t) !== -1);
+            (e.empresa || "");
+          return window.Vac.coincideBusqueda(haystack, rawQ);
         }).slice(0, 15);
       }
 
