@@ -98,93 +98,21 @@ document.addEventListener("DOMContentLoaded", function () {
   actualizarControles();
 });
 
-  // EXPORTACIÓN A EXCEL REAL (.XLSX) CON DETALLE DE VACACIONES
   var exportBtn = document.getElementById("btnExportAcumuladoExcel");
   if (exportBtn) {
     exportBtn.addEventListener("click", function (e) {
       e.preventDefault();
-      if (typeof XLSX === "undefined") {
-        window.Vac.toast("error", "Error", "No se encontró la librería XLSX para exportar.");
-        return;
+      var baseUrl = exportBtn.getAttribute("data-export-url");
+      if (!baseUrl) return;
+      var form = document.getElementById("alcanceForm");
+      var alcance = form ? form.querySelector('input[name="alcance"]:checked')?.value : "todos";
+      var url = baseUrl;
+      if (alcance === "rango") {
+        var desde = document.getElementById("desdeAnio")?.value || "";
+        var hasta = document.getElementById("hastaAnio")?.value || "";
+        url += "?desde=" + encodeURIComponent(desde) + "&hasta=" + encodeURIComponent(hasta);
       }
-
-      var colabNombre = document.querySelector(".page-head h1") ? document.querySelector(".page-head .sub span:first-child")?.textContent || "Colaborador" : "Colaborador";
-      var colabCodigo = document.querySelector(".page-head .sub span:nth-child(2)")?.textContent || "EMP";
-
-      var wsData = [];
-      wsData.push(["ACUMULADO HISTÓRICO DE VACACIONES"]);
-      wsData.push(["Colaborador:", colabNombre, "Código:", colabCodigo]);
-      wsData.push(["Fecha de descarga:", new Date().toLocaleDateString("es-GT")]);
-      wsData.push([]); // fila vacía
-
-      wsData.push(["RESUMEN DE PERIODOS LABORALES"]);
-      wsData.push(["Periodo laboral", "Fecha de acreditación", "Otorgados", "Utilizados", "Pendientes", "Condición"]);
-
-      var periodTable = document.getElementById("periodTable");
-      if (periodTable && periodTable.tBodies[0]) {
-        Array.from(periodTable.tBodies[0].rows).forEach(function (row) {
-          if (row.classList.contains("hidden")) return;
-          var cells = Array.from(row.cells).map(function (c) { return c.textContent.trim(); });
-          wsData.push(cells);
-        });
-      }
-
-      wsData.push([]); // fila vacía
-      wsData.push([]); // fila vacía
-
-      wsData.push(["DETALLE DE DÍAS TOMADOS"]);
-      wsData.push([]);
-
-      var detailBlocks = Array.from(document.querySelectorAll(".vacation-detail")).filter(function (block) {
-        return !block.classList.contains("hidden") &&
-               (!block.parentElement || !block.parentElement.classList.contains("hidden"));
-      });
-      if (detailBlocks.length > 0) {
-        detailBlocks.forEach(function (block) {
-          var periodoTitulo = block.querySelector("h3") ? block.querySelector("h3").textContent.trim() : "Periodo";
-          var tables = block.querySelectorAll("table");
-          var tGozados = tables[0];
-
-          wsData.push(["PERIODO:", periodoTitulo]);
-          wsData.push(["Del:", "Al:", "Total días"]);
-
-          var rowsGozados = tGozados ? Array.from(tGozados.tBodies[0].rows) : [];
-          rowsGozados.forEach(function (rG) {
-            var isTotalG = rG.classList.contains("total");
-            if (isTotalG) {
-              wsData.push(["Total por período", "", rG.cells[1] ? rG.cells[1].textContent.trim() : ""]);
-            } else {
-              wsData.push([
-                rG.cells[0] ? rG.cells[0].textContent.trim() : "",
-                rG.cells[1] ? rG.cells[1].textContent.trim() : "",
-                rG.cells[2] ? rG.cells[2].textContent.trim() : ""
-              ]);
-            }
-          });
-
-          wsData.push([]); // Espacio entre periodos
-        });
-      } else {
-        wsData.push(["Sin registros de vacaciones gozadas en el historial."]);
-      }
-      var wb = XLSX.utils.book_new();
-      var ws = XLSX.utils.aoa_to_sheet(wsData);
-
-      ws["!cols"] = [
-        { wch: 18 }, // Del:
-        { wch: 18 }, // Al:
-        { wch: 14 }, // Total días
-        { wch: 18 }, // Del
-        { wch: 18 }, // Al
-        { wch: 30 }  // Notas
-      ];
-
-      XLSX.utils.book_append_sheet(wb, ws, "Acumulado Vacaciones");
-      var cleanCode = colabCodigo.replace(/[^a-zA-Z0-9_-]/g, "");
-      var filename = "Acumulado_Vacaciones_" + cleanCode + ".xlsx";
-      XLSX.writeFile(wb, filename);
-
-      window.Vac.toast("success", "Excel exportado exitosamente", "Se descargó " + filename + " en formato .xlsx nativo.");
+      window.location.href = url;
     });
   }
 
@@ -235,13 +163,7 @@ document.addEventListener("DOMContentLoaded", function () {
           bodyHtml += "<h3>Periodo: " + periodoTitulo + "</h3>";
 
           var tables = block.querySelectorAll("table");
-          if (tables.length >= 2) {
-            bodyHtml += "<table style='margin-bottom:6px;'><tr><td style='vertical-align:top;width:50%;padding:0;border:none;'>" +
-                        tables[0].outerHTML +
-                        "</td><td style='vertical-align:top;width:50%;padding:0 0 0 10px;border:none;'>" +
-                        tables[1].outerHTML +
-                        "</td></tr></table>";
-          } else if (tables.length === 1) {
+          if (tables.length >= 1) {
             bodyHtml += tables[0].outerHTML;
           }
         });

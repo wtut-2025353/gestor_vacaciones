@@ -203,6 +203,22 @@ public class EmpleadoController {
         return "empleados/acumulado";
     }
 
+    @GetMapping("/empleados/{id}/acumulado/exportar")
+    public ResponseEntity<byte[]> exportarAcumulado(@PathVariable long id,
+                                                    @RequestParam(required = false) String desde,
+                                                    @RequestParam(required = false) String hasta) {
+        Empleado empleado = empleadoService.obtenerPorId(id);
+        byte[] xlsx = empleadoService.exportarAcumuladoExcel(id, desde, hasta);
+        String limpio = (empleado.nombre() != null ? empleado.nombre() : "Colaborador")
+                .replaceAll("[^a-zA-Z0-9_-]", "_");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"Acumulado_Vacaciones_" + limpio + ".xlsx\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(xlsx);
+    }
+
     @GetMapping("/empleados/{id}/saldo-negativo")
     public String saldoNegativo(@PathVariable long id, Model model) {
         Empleado empleado = empleadoService.obtenerPorId(id);
