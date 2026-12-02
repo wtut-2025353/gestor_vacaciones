@@ -7,6 +7,19 @@ import com.GHCorp.gestor_vacaciones.entity.EstadoVacacion;
 import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
 import com.GHCorp.gestor_vacaciones.repository.VacacionRegistroRepository;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.XSSFCellStyle;
+import org.apache.poi.xssf.usermodel.XSSFColor;
+import org.apache.poi.xssf.usermodel.XSSFFont;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -283,5 +296,195 @@ public class ReporteService {
     private static String formato(LocalDate fecha) {
         return fecha == null ? "—" : String.format("%02d/%02d/%04d",
                 fecha.getDayOfMonth(), fecha.getMonthValue(), fecha.getYear());
+    }
+
+    public byte[] exportarExcel(ReporteVacaciones reporte) {
+        try (XSSFWorkbook wb = new XSSFWorkbook();
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            XSSFSheet sheet = wb.createSheet("Estadísticas");
+            sheet.setDisplayGridlines(false);
+
+            XSSFColor vino = new XSSFColor(new byte[]{(byte) 126, (byte) 3, (byte) 5}, null);
+            XSSFColor vinoSuave = new XSSFColor(new byte[]{(byte) 249, (byte) 236, (byte) 236}, null);
+            XSSFColor grisHeader = new XSSFColor(new byte[]{(byte) 238, (byte) 242, (byte) 246}, null);
+            XSSFColor zebra = new XSSFColor(new byte[]{(byte) 250, (byte) 251, (byte) 253}, null);
+            XSSFColor borde = new XSSFColor(new byte[]{(byte) 203, (byte) 213, (byte) 225}, null);
+
+            XSSFFont fTitulo = wb.createFont();
+            fTitulo.setBold(true);
+            fTitulo.setFontHeightInPoints((short) 13);
+            fTitulo.setColor(IndexedColors.WHITE.getIndex());
+
+            XSSFFont fSeccion = wb.createFont();
+            fSeccion.setBold(true);
+            fSeccion.setFontHeightInPoints((short) 11);
+            fSeccion.setColor(IndexedColors.WHITE.getIndex());
+
+            XSSFFont fBold = wb.createFont();
+            fBold.setBold(true);
+
+            XSSFCellStyle stTitulo = wb.createCellStyle();
+            stTitulo.setFont(fTitulo);
+            stTitulo.setFillForegroundColor(vino);
+            stTitulo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            stTitulo.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            XSSFCellStyle stSeccion = wb.createCellStyle();
+            stSeccion.setFont(fSeccion);
+            stSeccion.setFillForegroundColor(vino);
+            stSeccion.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+            XSSFCellStyle stLabel = wb.createCellStyle();
+            stLabel.setFont(fBold);
+            stLabel.setFillForegroundColor(vinoSuave);
+            stLabel.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            aplicarBordes(stLabel, borde);
+
+            XSSFCellStyle stTh = wb.createCellStyle();
+            stTh.setFont(fBold);
+            stTh.setFillForegroundColor(grisHeader);
+            stTh.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            aplicarBordes(stTh, borde);
+
+            XSSFCellStyle stCell = wb.createCellStyle();
+            aplicarBordes(stCell, borde);
+
+            XSSFCellStyle stAlt = wb.createCellStyle();
+            stAlt.setFillForegroundColor(zebra);
+            stAlt.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            aplicarBordes(stAlt, borde);
+
+            XSSFCellStyle stTotal = wb.createCellStyle();
+            stTotal.setFont(fBold);
+            stTotal.setFillForegroundColor(grisHeader);
+            stTotal.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            aplicarBordes(stTotal, borde);
+
+            int r = 0;
+            Row rTit = sheet.createRow(r++);
+            rTit.setHeightInPoints(26);
+            for (int c = 0; c < 6; c++) {
+                Cell cell = rTit.createCell(c);
+                cell.setCellStyle(stTitulo);
+                if (c == 0) cell.setCellValue("REPORTE ESTADÍSTICO DE VACACIONES");
+            }
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 5));
+
+            r++;
+            Row info1 = sheet.createRow(r++);
+            celda(info1, 0, "Periodo", stLabel);
+            celda(info1, 1, reporte.periodoTexto(), stCell);
+            celda(info1, 2, "Alcance", stLabel);
+            celda(info1, 3, reporte.alcance(), stCell);
+            celda(info1, 4, "Generado", stLabel);
+            celda(info1, 5, formato(LocalDate.now()), stCell);
+
+            Row info2 = sheet.createRow(r++);
+            celda(info2, 0, "Total días gozados", stLabel);
+            celdaNum(info2, 1, reporte.totalGozado(), stCell);
+            celda(info2, 2, "Colaboradores", stLabel);
+            celdaNum(info2, 3, reporte.personas(), stCell);
+            celda(info2, 4, "Empresas", stLabel);
+            celdaNum(info2, 5, reporte.empresas(), stCell);
+
+            if (!reporte.porEmpresa().isEmpty()) {
+                r++;
+                int sec1 = r;
+                Row rSec1 = sheet.createRow(r++);
+                for (int c = 0; c < 6; c++) {
+                    Cell cell = rSec1.createCell(c);
+                    cell.setCellStyle(stSeccion);
+                    if (c == 0) cell.setCellValue("DESGLOSE POR EMPRESA");
+                }
+                sheet.addMergedRegion(new CellRangeAddress(sec1, sec1, 0, 5));
+
+                Row th1 = sheet.createRow(r++);
+                celda(th1, 0, "Empresa", stTh);
+                celda(th1, 1, "Días gozados", stTh);
+                int idxE = 0;
+                for (ReporteVacaciones.FilaReporte f : reporte.porEmpresa()) {
+                    XSSFCellStyle st = (idxE++ % 2 == 1) ? stAlt : stCell;
+                    Row rowE = sheet.createRow(r++);
+                    celda(rowE, 0, f.empresa(), st);
+                    celdaNum(rowE, 1, f.dias(), st);
+                }
+            }
+
+            r++;
+            int sec2 = r;
+            Row rSec2 = sheet.createRow(r++);
+            for (int c = 0; c < 6; c++) {
+                Cell cell = rSec2.createCell(c);
+                cell.setCellStyle(stSeccion);
+                if (c == 0) cell.setCellValue("DETALLE DE VACACIONES");
+            }
+            sheet.addMergedRegion(new CellRangeAddress(sec2, sec2, 0, 5));
+
+            Row th2 = sheet.createRow(r++);
+            String[] cols = {"Colaborador", "Empresa", "Departamento", "Fechas", "Estado", "Días"};
+            for (int c = 0; c < cols.length; c++) {
+                celda(th2, c, cols[c], stTh);
+            }
+
+            if (reporte.detalle().isEmpty()) {
+                Row rowVacio = sheet.createRow(r++);
+                for (int c = 0; c < 6; c++) {
+                    celda(rowVacio, c, c == 0 ? "Sin registros de vacaciones en el periodo seleccionado." : "", stCell);
+                }
+                sheet.addMergedRegion(new CellRangeAddress(r - 1, r - 1, 0, 5));
+            } else {
+                int idxD = 0;
+                for (ReporteVacaciones.FilaReporte f : reporte.detalle()) {
+                    XSSFCellStyle st = (idxD++ % 2 == 1) ? stAlt : stCell;
+                    Row rowD = sheet.createRow(r++);
+                    celda(rowD, 0, f.nombre(), st);
+                    celda(rowD, 1, f.empresa(), st);
+                    celda(rowD, 2, f.departamento(), st);
+                    celda(rowD, 3, f.fechas(), st);
+                    celda(rowD, 4, f.estado(), st);
+                    celdaNum(rowD, 5, f.dias(), st);
+                }
+            }
+
+            Row rowTot = sheet.createRow(r);
+            celda(rowTot, 0, "Total de días gozados", stTotal);
+            for (int c = 1; c < 5; c++) {
+                celda(rowTot, c, "", stTotal);
+            }
+            celdaNum(rowTot, 5, reporte.totalGozado(), stTotal);
+
+            int[] anchos = {7800, 4800, 5800, 6200, 4000, 3400};
+            for (int c = 0; c < anchos.length; c++) {
+                sheet.setColumnWidth(c, anchos[c]);
+            }
+
+            wb.write(out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("No se pudo generar el Excel de estadísticas.", e);
+        }
+    }
+
+    private static void aplicarBordes(XSSFCellStyle style, XSSFColor color) {
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        style.setTopBorderColor(color);
+        style.setBottomBorderColor(color);
+        style.setLeftBorderColor(color);
+        style.setRightBorderColor(color);
+    }
+
+    private static void celda(Row row, int col, String val, CellStyle style) {
+        Cell c = row.createCell(col);
+        c.setCellValue(val != null ? val : "");
+        c.setCellStyle(style);
+    }
+
+    private static void celdaNum(Row row, int col, double val, CellStyle style) {
+        Cell c = row.createCell(col);
+        c.setCellValue(val);
+        c.setCellStyle(style);
     }
 }

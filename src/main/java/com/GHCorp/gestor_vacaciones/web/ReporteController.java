@@ -3,6 +3,9 @@ package com.GHCorp.gestor_vacaciones.web;
 import com.GHCorp.gestor_vacaciones.dto.ReporteVacaciones;
 import com.GHCorp.gestor_vacaciones.service.EmpleadoService;
 import com.GHCorp.gestor_vacaciones.service.ReporteService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -84,6 +87,31 @@ public class ReporteController {
         model.addAttribute("techo", techo);
         model.addAttribute("ticks", ticks);
         return "reportes";
+    }
+
+    @GetMapping("/reportes/exportar")
+    public ResponseEntity<byte[]> exportarExcel(@RequestParam(defaultValue = "GENERAL") String tipo,
+                                                @RequestParam(defaultValue = "MES") String periodo,
+                                                @RequestParam(required = false) String persona,
+                                                @RequestParam(required = false) String empresa,
+                                                @RequestParam(defaultValue = "2026") int anio,
+                                                @RequestParam(defaultValue = "10") int mes) {
+        String tipoNormalizado = normalizarTipo(tipo);
+        String periodoNormalizado = "ANIO".equalsIgnoreCase(periodo == null ? "" : periodo.trim())
+                ? "ANIO" : "MES";
+        int anioSeguro = anio > 0 ? anio : 2026;
+        Month month = Month.of(Math.max(1, Math.min(12, mes)));
+
+        ReporteVacaciones reporte = reporteService.generarReporte(
+                tipoNormalizado, periodoNormalizado, persona, empresa, anioSeguro, month);
+        byte[] xlsx = reporteService.exportarExcel(reporte);
+        String filename = "Reporte_Vacaciones_" + anioSeguro + (periodoNormalizado.equals("MES") ? "_" + month.getValue() : "") + ".xlsx";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(xlsx);
     }
 
     private static String normalizarTipo(String tipo) {
