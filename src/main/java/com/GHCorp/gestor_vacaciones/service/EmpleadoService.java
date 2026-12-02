@@ -11,6 +11,8 @@ import com.GHCorp.gestor_vacaciones.dto.Periodo;
 import com.GHCorp.gestor_vacaciones.dto.RegistroVacacion;
 import com.GHCorp.gestor_vacaciones.dto.Saldo;
 import com.GHCorp.gestor_vacaciones.entity.Anulacion;
+import com.GHCorp.gestor_vacaciones.entity.ComprobanteDoc;
+import com.GHCorp.gestor_vacaciones.entity.DistribucionFifo;
 import com.GHCorp.gestor_vacaciones.entity.EstadoVacacion;
 import com.GHCorp.gestor_vacaciones.entity.PeriodoAcreditado;
 import com.GHCorp.gestor_vacaciones.entity.ReglaIndividual;
@@ -51,6 +53,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -691,13 +694,32 @@ public class EmpleadoService {
             anulaciones.put(anulacion.getVacacionRegistro().getId(), anulacion);
         }
 
+        Map<Long, String> periodosComprobante = new HashMap<>();
+        for (ComprobanteDoc comprobante
+                : comprobanteRepository.findByEmpleadoIdOrderByFechaEmisionDesc(empleadoId)) {
+            VacacionRegistro registroComprobante = comprobante.getVacacionRegistro();
+            String periodo = comprobante.getPeriodoOrigen();
+            if (registroComprobante != null && registroComprobante.getId() != null
+                    && periodo != null && !periodo.isBlank() && !"—".equals(periodo)) {
+                periodosComprobante.putIfAbsent(registroComprobante.getId(), periodo);
+            }
+        }
+
         VacationCalculatorService.Resultado resultado = calculator.calcularResultado(empleadoId);
 
         return registros.stream()
                 .map(registro -> {
                     Anulacion anulacion = anulaciones.get(registro.getId());
                     String periodoOrigen = resultado.periodoPorRegistro().get(registro.getId());
-                    if (periodoOrigen == null) {
+                    if (registro.getEstado() == EstadoVacacion.ANULADA) {
+                        // El cálculo FIFO omite los registros anulados; el comprobante
+                        // conserva el periodo real al que se devolvieron los días.
+                        String periodoComprobante = periodosComprobante.get(registro.getId());
+                        periodoOrigen = periodoComprobante != null
+                                ? periodoComprobante
+                                : periodoDesdeDistribucion(registro.getId());
+                    }
+                    if (periodoOrigen == null || periodoOrigen.isBlank() || "—".equals(periodoOrigen)) {
                         periodoOrigen = periodoPorFecha(resultado, registro);
                     }
                     return new RegistroVacacion(
@@ -902,6 +924,14 @@ public class EmpleadoService {
                 regla == null ? 0 : regla.getAniversarioInicioIncremento(),
                 empleado.getMotivoBaja(),
                 empleado.getFechaBaja());
+    }
+
+    private String periodoDesdeDistribucion(Long registroId) {
+        List<DistribucionFifo> distribuciones = distribucionRepository.findByVacacionRegistroId(registroId);
+        return distribuciones.stream()
+                .min(Comparator.comparingInt(d -> d.getPeriodoAcreditado().getNumeroAniversario()))
+                .map(d -> VacationCalculatorService.etiquetaPeriodo(d.getPeriodoAcreditado()))
+                .orElse(null);
     }
 
     private static String periodoPorFecha(VacationCalculatorService.Resultado resultado,

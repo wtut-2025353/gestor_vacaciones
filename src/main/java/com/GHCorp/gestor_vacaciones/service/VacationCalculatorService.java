@@ -174,7 +174,7 @@ public class VacationCalculatorService {
             LocalDate acreditacion = periodo.getFechaAcreditacion();
             futuro[i] = acreditacion == null || acreditacion.isAfter(HOY);
             otorgados[i] = numero(periodo.getDiasOtorgados());
-            etiquetas[i] = etiqueta(periodo);
+            etiquetas[i] = etiquetaPeriodo(periodo);
             if (!futuro[i]) {
                 ultimoAcreditado = i;
                 totalOtorgado += otorgados[i];
@@ -301,7 +301,7 @@ public class VacationCalculatorService {
         return "—";
     }
 
-    private static String etiqueta(PeriodoAcreditado periodo) {
+    public static String etiquetaPeriodo(PeriodoAcreditado periodo) {
         LocalDate inicio = periodo.getFechaInicio();
         LocalDate acreditacion = periodo.getFechaAcreditacion() != null
                 ? periodo.getFechaAcreditacion()
