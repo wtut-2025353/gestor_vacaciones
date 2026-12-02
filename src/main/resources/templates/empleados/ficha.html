@@ -172,14 +172,15 @@
                                     Ajusta los días si aplica feriado, fin de semana u otra excepción.
                                 </p>
 
-                                <div class="alert alert-warn mt-12 no-print" id="overlapAlert">
+                                <div class="alert alert-warn mt-12 no-print hidden" id="overlapAlert"
+                                     th:data-url="@{/api/v1/empleados/{id}/coincidencia(id=${emp.id})}">
                                     <svg fill="none"><use href="#i-alert-circle"/></svg>
                                     <div>
                                         <strong>
-                                            El <span id="overlapPct">40</span>% de
+                                            El <span id="overlapPct">0</span>% de
                                             <span th:text="${emp.departamento}">Recepción</span> ya tiene vacaciones en fechas similares
                                         </strong>
-                                        <p><span th:text="${deptoCoinciden}">2</span> de <span th:text="${deptoActivos}">5</span>
+                                        <p><span id="overlapCoinciden">0</span> de <span id="overlapActivos">0</span>
                                             personas activas del departamento tienen fechas superpuestas. Umbral configurado:
                                             <span th:text="${umbral}">30</span> %.</p>
                                         <p>Aviso informativo: puedes continuar con el registro de la solicitud.</p>
@@ -612,6 +613,6 @@
 </div>
 
 <div th:replace="~{fragments/layout :: toasts}"></div>
-<script th:src="@{/js/ficha.js}" defer></script>
+<script th:src="@{/js/ficha.js?v=6}" defer></script>
 </body>
 </html>

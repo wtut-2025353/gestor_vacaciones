@@ -2,6 +2,7 @@ package com.GHCorp.gestor_vacaciones.service;
 
 import com.GHCorp.gestor_vacaciones.dto.Dashboard;
 import com.GHCorp.gestor_vacaciones.dto.EstadoRegistro;
+import com.GHCorp.gestor_vacaciones.entity.Configuracion;
 import com.GHCorp.gestor_vacaciones.entity.Empleado;
 import com.GHCorp.gestor_vacaciones.entity.EstadoVacacion;
 import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
@@ -25,6 +26,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class DashboardService {
+
+    private static final String CLAVE_UMBRAL_ALERTA = "vacaciones.umbral_alerta";
+    private static final int UMBRAL_ALERTA_DEFECTO = 30;
 
     private final EmpleadoRepository empleadoRepository;
     private final VacacionRegistroRepository registroRepository;
@@ -125,7 +129,7 @@ public class DashboardService {
                 regresos,
                 avisoNombre,
                 avisoAnios,
-                umbralAlerta());
+                obtenerUmbralAlerta());
     }
 
     private Dashboard.SolicitudReciente mapearSolicitud(VacacionRegistro registro) {
@@ -139,16 +143,35 @@ public class DashboardService {
                 claseEstado(estado));
     }
 
-    private int umbralAlerta() {
-        return configuracionRepository.findById("vacaciones.umbral_alerta")
+    public int obtenerUmbralAlerta() {
+        return configuracionRepository.findById(CLAVE_UMBRAL_ALERTA)
                 .map(configuracion -> {
+                    String valor = configuracion.getValor();
+                    if (valor == null) {
+                        return UMBRAL_ALERTA_DEFECTO;
+                    }
                     try {
-                        return Integer.parseInt(configuracion.getValor());
+                        int umbral = Integer.parseInt(valor.trim());
+                        return umbral >= 1 && umbral <= 100 ? umbral : UMBRAL_ALERTA_DEFECTO;
                     } catch (NumberFormatException ex) {
-                        return 30;
+                        return UMBRAL_ALERTA_DEFECTO;
                     }
                 })
-                .orElse(30);
+                .orElse(UMBRAL_ALERTA_DEFECTO);
+    }
+
+    @Transactional
+    public void guardarUmbralAlerta(int umbral) {
+        if (umbral < 1 || umbral > 100) {
+            throw new IllegalArgumentException("El umbral de alerta debe estar entre 1 y 100.");
+        }
+        Configuracion configuracion = configuracionRepository.findById(CLAVE_UMBRAL_ALERTA)
+                .orElseGet(() -> Configuracion.builder()
+                        .clave(CLAVE_UMBRAL_ALERTA)
+                        .descripcion("Umbral porcentual para alertas de coincidencia departamental")
+                        .build());
+        configuracion.setValor(String.valueOf(umbral));
+        configuracionRepository.save(configuracion);
     }
 
     private static LocalDate fechaRegreso(VacacionRegistro registro) {

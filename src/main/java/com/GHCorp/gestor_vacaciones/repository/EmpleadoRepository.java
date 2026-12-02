@@ -62,4 +62,6 @@ public interface EmpleadoRepository extends JpaRepository<Empleado, Long>, JpaSp
     Page<Empleado> findAll(Specification<Empleado> spec, Pageable pageable);
 
     long countByEstado(EstadoEmpleado estado);
+
+    long countByDepartamentoIdAndEstado(Long departamentoId, EstadoEmpleado estado);
 }

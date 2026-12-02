@@ -2,6 +2,7 @@ package com.GHCorp.gestor_vacaciones.service;
 
 import com.GHCorp.gestor_vacaciones.dto.Pagina;
 import com.GHCorp.gestor_vacaciones.dto.CambioRegla;
+import com.GHCorp.gestor_vacaciones.dto.CoincidenciaDepartamental;
 import com.GHCorp.gestor_vacaciones.dto.Empleado;
 import com.GHCorp.gestor_vacaciones.dto.Empresa;
 import com.GHCorp.gestor_vacaciones.dto.EstadoEmpleado;
@@ -10,6 +11,7 @@ import com.GHCorp.gestor_vacaciones.dto.Periodo;
 import com.GHCorp.gestor_vacaciones.dto.RegistroVacacion;
 import com.GHCorp.gestor_vacaciones.dto.Saldo;
 import com.GHCorp.gestor_vacaciones.entity.Anulacion;
+import com.GHCorp.gestor_vacaciones.entity.EstadoVacacion;
 import com.GHCorp.gestor_vacaciones.entity.PeriodoAcreditado;
 import com.GHCorp.gestor_vacaciones.entity.ReglaIndividual;
 import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
@@ -214,6 +216,23 @@ public class EmpleadoService {
     public com.GHCorp.gestor_vacaciones.entity.Empleado obtenerEntidad(Long id) {
         return empleadoRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("No existe el colaborador con id " + id));
+    }
+
+    public CoincidenciaDepartamental obtenerCoincidenciaDepartamental(Long empleadoId, LocalDate inicio,
+                                                                       LocalDate fin, int umbral) {
+        if (inicio == null || fin == null || fin.isBefore(inicio)) {
+            throw new IllegalArgumentException("El rango de fechas para la coincidencia no es válido.");
+        }
+        com.GHCorp.gestor_vacaciones.entity.Empleado empleado = obtenerEntidad(empleadoId);
+        Long departamentoId = empleado.getDepartamento().getId();
+        long activos = empleadoRepository.countByDepartamentoIdAndEstado(
+                departamentoId, com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.ACTIVO);
+        long coinciden = registroRepository.contarCoincidenciasDepartamento(
+                departamentoId, empleadoId, inicio, fin,
+                com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado.ACTIVO, EstadoVacacion.ANULADA);
+        int porcentaje = activos == 0 ? 0 : (int) Math.round(coinciden * 100.0 / activos);
+        return new CoincidenciaDepartamental((int) activos, (int) coinciden, porcentaje,
+                umbral, porcentaje > umbral);
     }
 
     @Cacheable("colaboradores")
