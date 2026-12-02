@@ -2,13 +2,17 @@ package com.GHCorp.gestor_vacaciones.repository;
 
 import com.GHCorp.gestor_vacaciones.entity.Empleado;
 import com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.QueryHint;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -32,6 +36,12 @@ public interface EmpleadoRepository extends JpaRepository<Empleado, Long>, JpaSp
 
     @EntityGraph(attributePaths = {"empresa", "departamento"})
     Optional<Empleado> findById(Long id);
+
+    /** Bloqueo pesimista por fila para serializar registros/anulaciones concurrentes del mismo colaborador. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "5000"))
+    @Query("select e from Empleado e where e.id = :id")
+    Optional<Empleado> findByIdForUpdate(@Param("id") Long id);
 
     @EntityGraph(attributePaths = {"empresa", "departamento"})
     Optional<Empleado> findByCorreoIgnoreCase(String correo);
