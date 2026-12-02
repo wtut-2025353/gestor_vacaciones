@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -171,6 +172,10 @@ public class VacacionService {
 
         List<DistribucionFifo> distribuciones =
                 distribucionRepository.findByVacacionRegistroId(registro.getId());
+        String periodoOrigenAnulacion = distribuciones.stream()
+                .min(Comparator.comparingInt(d -> d.getPeriodoAcreditado().getNumeroAniversario()))
+                .map(d -> VacationCalculatorService.etiquetaPeriodo(d.getPeriodoAcreditado()))
+                .orElse(null);
 
         // Revertir FIFO: los días consumidos vuelven a su periodo.
         for (DistribucionFifo distribucion : distribuciones) {
@@ -200,6 +205,9 @@ public class VacacionService {
         }
 
         for (ComprobanteDoc comprobante : comprobanteRepository.findByVacacionRegistroId(registro.getId())) {
+            if (periodoOrigenAnulacion != null) {
+                comprobante.setPeriodoOrigen(periodoOrigenAnulacion);
+            }
             comprobante.setAnulado(true);
             comprobante.setMotivoAnulacion(motivoFinal);
             comprobante.setAnuladoPor(usuario.getNombreCompleto());

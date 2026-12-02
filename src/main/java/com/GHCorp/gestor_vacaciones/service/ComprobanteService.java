@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -64,13 +65,19 @@ public class ComprobanteService {
                     .orElse(null);
         }
 
-        String periodo = "2024–2025";
+        String periodo = null;
         try {
             var res = calculator.calcularResultado(emp.getId());
-            if (res != null && res.periodoPorRegistro() != null && res.periodoPorRegistro().get(reg.getId()) != null) {
+            if (res != null && res.periodoPorRegistro() != null) {
                 periodo = res.periodoPorRegistro().get(reg.getId());
             }
         } catch (Exception ignored) {
+        }
+        if (periodo == null || periodo.isBlank() || "—".equals(periodo)) {
+            periodo = periodoDesdeDistribucion(reg.getId());
+        }
+        if (periodo == null || periodo.isBlank()) {
+            periodo = "—";
         }
 
         String folio = "CV-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
@@ -296,6 +303,13 @@ public class ComprobanteService {
                 .toList();
     }
 
+    private String periodoDesdeDistribucion(Long registroId) {
+        return distribucionRepository.findByVacacionRegistroId(registroId).stream()
+                .min(Comparator.comparingInt(d -> d.getPeriodoAcreditado().getNumeroAniversario()))
+                .map(d -> VacationCalculatorService.etiquetaPeriodo(d.getPeriodoAcreditado()))
+                .orElse(null);
+    }
+
     private Comprobante mapear(ComprobanteDoc doc, Cache cache) {
         Empleado empleado = doc.getEmpleado();
         VacacionRegistro registro = doc.getVacacionRegistro();
@@ -311,7 +325,7 @@ public class ComprobanteService {
         }
 
         String periodoOrigen = doc.getPeriodoOrigen();
-        if (periodoOrigen == null || periodoOrigen.isBlank()) {
+        if (periodoOrigen == null || periodoOrigen.isBlank() || "—".equals(periodoOrigen)) {
             if (registro != null) {
                 VacationCalculatorService.Resultado resultado = cache.resultado(empleado.getId());
                 periodoOrigen = resultado.periodoPorRegistro().get(registro.getId());
@@ -324,9 +338,12 @@ public class ComprobanteService {
                             .findFirst()
                             .orElse(null);
                 }
+                if (periodoOrigen == null || periodoOrigen.isBlank() || "—".equals(periodoOrigen)) {
+                    periodoOrigen = periodoDesdeDistribucion(registro.getId());
+                }
             }
         }
-        if (periodoOrigen == null) {
+        if (periodoOrigen == null || periodoOrigen.isBlank()) {
             periodoOrigen = cache.periodoPorDefecto(empleado.getId());
         }
 
