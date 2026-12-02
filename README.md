@@ -6,6 +6,7 @@ Sistema web interno para Recursos Humanos orientado al control de vacaciones por
 
 - **Panel general (`/dashboard`):** Resumen de plantilla activa, colaboradores de vacaciones en el día, próximos regresos, saldos negativos y movimientos recientes.
 - **Directorio de colaboradores (`/empleados`):** Listado paginado con filtros por estado, empresa, departamento y saldo. Incluye buscador instantáneo con tolerancia fonética y tipográfica.
+- **Directorio de colaboradores (`/empleados`):** Listado paginado con filtros por estado, empresa, departamento y saldo, buscador con tolerancia fonética/tipográfica y exportación general de saldos a Excel (`/empleados/exportar`).
 - **Ficha individual (`/empleados/{id}`):**
   - Cálculo automático de periodos acreditados por aniversario de ingreso (364 días / 365 en bisiesto) y regla individual configurable (`base`, `incremento`, `tope` y aniversario de inicio).
   - Registro de vacaciones con distribución FIFO sobre el periodo más antiguo pendiente, alerta de coincidencia departamental y soporte para saldo negativo.
@@ -14,7 +15,11 @@ Sistema web interno para Recursos Humanos orientado al control de vacaciones por
   - Exportación limpia de ficha e historial acumulado a PDF, Word y Excel.
 - **Comprobantes (`/comprobantes`):** Consulta, filtrado, reimpresión y descarga de constancias de goce, anulación e historial.
 - **Importación masiva (`/importacion`):** Carga de historial laboral y vacaciones desde archivos Excel.
+  - Exportación de ficha e historial acumulado a PDF, Word y Excel con formato.
+- **Comprobantes (`/comprobantes`):** Consulta, filtrado con búsqueda fonética, reimpresión y descarga de constancias de goce, anulación e historial.
+- **Importación masiva (`/importacion`):** Carga de historial laboral y vacaciones desde Excel, con soporte para crear colaboradores o actualizar datos de colaboradores existentes.
 - **Reportes (`/reportes`):** Generación de reportes filtrables por empresa, fechas y estado.
+- **Administración y cuenta (`/usuarios`, `/cuenta`):** Gestión de usuarios de RRHH con roles `ADMIN` y `RRHH`, activación/desactivación, restablecimiento de contraseñas, catálogo de empresas y cambio de contraseña propia desde el perfil.
 
 ## Stack tecnológico
 
@@ -97,3 +102,11 @@ docker run -p 8080:8080 \
 | `DB_USER` | Usuario de la base de datos |
 | `DB_PASSWORD` | Contraseña de la base de datos |
 | `PORT` | Puerto HTTP asignado por el proveedor (por defecto `8080`) |
+
+## Pruebas unitarias
+
+Las pruebas cubren cálculo FIFO y estados de periodo (`VacationCalculatorServiceTest`), búsqueda fonética/tipográfica (`TextoUtilsTest`) y gestión de usuarios y empresas (`UsuarioServiceTest`):
+
+```powershell
+.\mvnw.cmd test "-Dtest=TextoUtilsTest,VacationCalculatorServiceTest,UsuarioServiceTest"
+```
