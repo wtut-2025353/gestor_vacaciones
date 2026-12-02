@@ -11,6 +11,20 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     input.classList.remove("is-error");
-    window.Vac.toast("success", "Ajustes guardados", "El umbral de alerta quedó en " + value + " %.");
+    var boton = form.querySelector('button[type="submit"]');
+    if (boton) boton.disabled = true;
+    window.Vac.postForm("/dashboard/umbral", { umbral: value })
+      .then(function (response) {
+        if (!response.ok) throw new Error("No se pudo guardar el umbral");
+        var actual = document.getElementById("umbralActual");
+        if (actual) actual.textContent = value + " %";
+        window.Vac.toast("success", "Ajustes guardados", "El umbral de alerta quedó en " + value + " %.");
+      })
+      .catch(function () {
+        window.Vac.toast("error", "No se pudo guardar", "Revisa el umbral e inténtalo de nuevo.");
+      })
+      .finally(function () {
+        if (boton) boton.disabled = false;
+      });
   });
 });

@@ -182,9 +182,8 @@
                         <p class="hint">Se muestra un aviso cuando el porcentaje de personas activas del mismo
                             departamento con
                             vacaciones superpuestas es mayor al umbral. No impide registrar la solicitud.</p>
-                        <p class="hint">Valor de ejemplo: <span th:text="${d.umbralAlerta} + ' %'">30 %</span>. Con 40 %
-                            de
-                            coincidencia se activa el aviso. Si el porcentaje es igual al umbral, no se activa.</p>
+                        <p class="hint">Valor actual: <span id="umbralActual" th:text="${d.umbralAlerta} + ' %'">30 %</span>. El aviso se
+                            activa solo cuando la coincidencia supera ese porcentaje; si es igual, no se activa.</p>
                         <button type="submit" class="btn btn-primary">Guardar ajustes</button>
                     </form>
                 </section>
@@ -195,7 +194,7 @@
     </div>
 
     <div th:replace="~{fragments/layout :: toasts}"></div>
-    <script th:src="@{/js/dashboard.js}" defer></script>
+    <script th:src="@{/js/dashboard.js?v=6}" defer></script>
 </body>
 
 </html>
