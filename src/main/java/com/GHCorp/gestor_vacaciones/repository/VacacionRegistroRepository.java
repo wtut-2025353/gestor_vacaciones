@@ -1,5 +1,6 @@
 package com.GHCorp.gestor_vacaciones.repository;
 
+import com.GHCorp.gestor_vacaciones.entity.EstadoEmpleado;
 import com.GHCorp.gestor_vacaciones.entity.EstadoVacacion;
 import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
 import org.springframework.data.domain.Pageable;
@@ -82,6 +83,19 @@ public interface VacacionRegistroRepository
             + "where v.estado <> :anulada and v.fechaFin between :desde and :hasta")
     long contarEmpleadosQueRegresanEntre(@Param("desde") LocalDate desde,
                                           @Param("hasta") LocalDate hasta,
+                                          @Param("anulada") EstadoVacacion anulada);
+
+    @Query("select count(distinct v.empleado.id) from VacacionRegistro v "
+            + "where v.empleado.departamento.id = :departamentoId "
+            + "and v.empleado.id <> :empleadoId "
+            + "and v.empleado.estado = :estadoEmpleado "
+            + "and v.estado <> :anulada "
+            + "and v.fechaInicio <= :fin and v.fechaFin >= :inicio")
+    long contarCoincidenciasDepartamento(@Param("departamentoId") Long departamentoId,
+                                          @Param("empleadoId") Long empleadoId,
+                                          @Param("inicio") LocalDate inicio,
+                                          @Param("fin") LocalDate fin,
+                                          @Param("estadoEmpleado") EstadoEmpleado estadoEmpleado,
                                           @Param("anulada") EstadoVacacion anulada);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

@@ -1,5 +1,6 @@
 package com.GHCorp.gestor_vacaciones.web;
 
+import com.GHCorp.gestor_vacaciones.dto.CoincidenciaDepartamental;
 import com.GHCorp.gestor_vacaciones.dto.FilaDirectorio;
 import com.GHCorp.gestor_vacaciones.dto.Pagina;
 import com.GHCorp.gestor_vacaciones.dto.Empleado;
@@ -12,10 +13,13 @@ import com.GHCorp.gestor_vacaciones.dto.BajaEmpleadoRequest;
 import com.GHCorp.gestor_vacaciones.dto.EliminarEmpleadoRequest;
 import com.GHCorp.gestor_vacaciones.dto.ReactivarEmpleadoRequest;
 import com.GHCorp.gestor_vacaciones.dto.RegistrarVacacionRequest;
+import com.GHCorp.gestor_vacaciones.entity.Configuracion;
 import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
+import com.GHCorp.gestor_vacaciones.repository.ConfiguracionRepository;
 import com.GHCorp.gestor_vacaciones.service.EmpleadoService;
 import com.GHCorp.gestor_vacaciones.service.VacacionService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +30,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -37,12 +42,18 @@ import java.util.Map;
 @Controller
 public class EmpleadoController {
 
+    private static final String CLAVE_UMBRAL_ALERTA = "vacaciones.umbral_alerta";
+    private static final int UMBRAL_ALERTA_DEFECTO = 30;
+
     private final EmpleadoService empleadoService;
     private final VacacionService vacacionService;
+    private final ConfiguracionRepository configuracionRepository;
 
-    public EmpleadoController(EmpleadoService empleadoService, VacacionService vacacionService) {
+    public EmpleadoController(EmpleadoService empleadoService, VacacionService vacacionService,
+                              ConfiguracionRepository configuracionRepository) {
         this.empleadoService = empleadoService;
         this.vacacionService = vacacionService;
+        this.configuracionRepository = configuracionRepository;
     }
 
 
@@ -152,14 +163,38 @@ public class EmpleadoController {
         model.addAttribute("esBaja", esBaja);
         model.addAttribute("vistaBaja", vistaBaja);
         model.addAttribute("avisoTresAnios", empleadoService.tieneAvisoTresAnios(empleado.id()));
-        model.addAttribute("umbral", 30);
-        model.addAttribute("deptoActivos", 5);
-        model.addAttribute("deptoCoinciden", 2);
+        model.addAttribute("umbral", umbralAlerta());
         model.addAttribute("inicioSugerido", null);
         model.addAttribute("finSugerido", null);
         model.addAttribute("diasSugeridos", null);
         model.addAttribute("regresoSugerido", null);
         return "empleados/ficha";
+    }
+
+    @GetMapping("/api/v1/empleados/{id}/coincidencia")
+    @ResponseBody
+    public CoincidenciaDepartamental coincidenciaDepartamental(
+            @PathVariable long id,
+            @RequestParam("inicio") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam("fin") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
+        return empleadoService.obtenerCoincidenciaDepartamental(id, inicio, fin, umbralAlerta());
+    }
+
+    private int umbralAlerta() {
+        return configuracionRepository.findById(CLAVE_UMBRAL_ALERTA)
+                .map(Configuracion::getValor)
+                .map(valor -> {
+                    if (valor == null) {
+                        return UMBRAL_ALERTA_DEFECTO;
+                    }
+                    try {
+                        int umbral = Integer.parseInt(valor.trim());
+                        return umbral >= 1 && umbral <= 100 ? umbral : UMBRAL_ALERTA_DEFECTO;
+                    } catch (NumberFormatException ex) {
+                        return UMBRAL_ALERTA_DEFECTO;
+                    }
+                })
+                .orElse(UMBRAL_ALERTA_DEFECTO);
     }
 
     @GetMapping("/empleados/{id}/acumulado")

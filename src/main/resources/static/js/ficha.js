@@ -15,6 +15,11 @@ document.addEventListener("DOMContentLoaded", function () {
   var excedeText = document.getElementById("excedeText");
   var diasHint = document.getElementById("diasHint");
   var fifoTotal = document.getElementById("fifoTotal");
+  var overlapAlert = document.getElementById("overlapAlert");
+  var overlapPct = document.getElementById("overlapPct");
+  var overlapCoinciden = document.getElementById("overlapCoinciden");
+  var overlapActivos = document.getElementById("overlapActivos");
+  var overlapRequest = 0;
 
   function filasFifo() {
     if (!fifoTable || !fifoTable.tBodies[0]) return [];
@@ -60,6 +65,34 @@ document.addEventListener("DOMContentLoaded", function () {
       diasHint.textContent = "La fecha final debe ser posterior o igual a la fecha de inicio.";
       diasHint.style.color = "var(--error-text, #dc2626)";
     }
+  }
+
+  function actualizarCoincidenciaDepartamental() {
+    if (!overlapAlert || !inicio || !fin) return;
+    if (!inicio.value || !fin.value) {
+      overlapAlert.classList.add("hidden");
+      return;
+    }
+    var url = overlapAlert.getAttribute("data-url");
+    if (!url) return;
+    var requestId = ++overlapRequest;
+    var params = new URLSearchParams({ inicio: inicio.value, fin: fin.value });
+    fetch(url + "?" + params.toString(), {
+      credentials: "same-origin",
+      headers: { "Accept": "application/json" }
+    }).then(function (response) {
+      if (!response.ok) throw new Error("No se pudo consultar la coincidencia");
+      return response.json();
+    }).then(function (data) {
+      if (requestId !== overlapRequest) return;
+      if (overlapPct) overlapPct.textContent = data.porcentaje;
+      if (overlapCoinciden) overlapCoinciden.textContent = data.coinciden;
+      if (overlapActivos) overlapActivos.textContent = data.activos;
+      overlapAlert.classList.toggle("hidden", !data.alerta);
+    }).catch(function () {
+      if (requestId !== overlapRequest) return;
+      overlapAlert.classList.add("hidden");
+    });
   }
 
   function recalcular() {
@@ -142,6 +175,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (input) input.addEventListener("change", function () {
       sugerirDiasDesdeFechas();
       recalcular();
+      actualizarCoincidenciaDepartamental();
     });
   });
   if (dias) {
@@ -222,7 +256,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     registrarForm.addEventListener("reset", function () {
       regresoEditado = false;
-      window.setTimeout(recalcular, 0);
+      window.setTimeout(function () {
+        recalcular();
+        actualizarCoincidenciaDepartamental();
+      }, 0);
     });
   }
 
