@@ -2,6 +2,7 @@ package com.GHCorp.gestor_vacaciones.config;
 
 import com.GHCorp.gestor_vacaciones.repository.UsuarioRrhhRepository;
 import com.GHCorp.gestor_vacaciones.web.GlobalModelAdvice;
+import com.GHCorp.testsupport.SecurityTestEndpoints;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -22,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
                 classes = GlobalModelAdvice.class))
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, SecurityTestEndpoints.class})
 class SecurityPermissionsTest {
 
     @Autowired
