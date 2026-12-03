@@ -113,10 +113,10 @@
                             data-export-name="reporte-vacaciones">
                         <svg fill="none"><use href="#i-download"/></svg> Exportar Word
                     </button>
-                    <button type="button" class="btn btn-ghost" data-export="excel" data-export-target="#reportTable"
-                            data-export-name="reporte-vacaciones">
+                    <a class="btn btn-ghost"
+                       th:href="@{/reportes/exportar(tipo=${tipo}, periodo=${periodo}, persona=${persona}, empresa=${empresaFiltro}, anio=${anio}, mes=${mes})}">
                         <svg fill="none"><use href="#i-download"/></svg> Exportar Excel
-                    </button>
+                    </a>
                     <button type="button" class="btn btn-ghost" data-export="pdf">
                         <svg fill="none"><use href="#i-download"/></svg> Exportar PDF
                     </button>

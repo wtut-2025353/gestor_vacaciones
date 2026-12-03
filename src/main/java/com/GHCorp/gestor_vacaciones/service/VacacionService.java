@@ -12,6 +12,7 @@ import com.GHCorp.gestor_vacaciones.entity.VacacionRegistro;
 import com.GHCorp.gestor_vacaciones.repository.AnulacionRepository;
 import com.GHCorp.gestor_vacaciones.repository.ComprobanteRepository;
 import com.GHCorp.gestor_vacaciones.repository.DistribucionFifoRepository;
+import com.GHCorp.gestor_vacaciones.repository.EmpleadoRepository;
 import com.GHCorp.gestor_vacaciones.repository.PeriodoAcreditadoRepository;
 import com.GHCorp.gestor_vacaciones.repository.UsuarioRrhhRepository;
 import com.GHCorp.gestor_vacaciones.repository.VacacionRegistroRepository;
@@ -42,6 +43,7 @@ public class VacacionService {
     private final ComprobanteRepository comprobanteRepository;
     private final AnulacionRepository anulacionRepository;
     private final UsuarioRrhhRepository usuarioRepository;
+    private final EmpleadoRepository empleadoRepository;
     private final VacationCalculatorService calculator;
 
     /**
@@ -74,7 +76,7 @@ public class VacacionService {
                                       String notas,
                                       boolean permitirNegativo,
                                       String origen) {
-        if (empleado == null) {
+        if (empleado == null || empleado.getId() == null) {
             throw new IllegalArgumentException("El colaborador es obligatorio.");
         }
         if (inicio == null || fin == null) {
@@ -91,8 +93,12 @@ public class VacacionService {
             throw new IllegalArgumentException("Los días de vacaciones deben ser múltiplos de 0.5 (ej. 0.5, 1, 1.5, 2, 2.5).");
         }
 
+        // Adquirir bloqueo pesimista antes de calcular el saldo para serializar peticiones concurrentes.
+        Empleado empleadoBloqueado = empleadoRepository.findByIdForUpdate(empleado.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No existe el colaborador con id " + empleado.getId()));
+
         VacationCalculatorService.Distribucion distribucion =
-                calculator.distribuir(empleado, dias.doubleValue());
+                calculator.distribuir(empleadoBloqueado, dias.doubleValue());
 
         if (distribucion.dejaSaldoNegativo() && !permitirNegativo) {
             throw new IllegalArgumentException(
@@ -103,7 +109,7 @@ public class VacacionService {
         LocalDate regreso = fechaRegreso != null ? fechaRegreso : fin.plusDays(1);
         UsuarioRrhh usuario = usuarioActual();
         VacacionRegistro registro = registroRepository.save(VacacionRegistro.builder()
-                .empleado(empleado)
+                .empleado(empleadoBloqueado)
                 .usuarioRegistro(usuario)
                 .fechaInicio(inicio)
                 .fechaFin(fin)
@@ -137,11 +143,11 @@ public class VacacionService {
                 ? "—"
                 : distribucion.aplicaciones().get(0).etiqueta();
 
-        generarComprobante(registro, empleado, usuario, periodoOrigen);
+        generarComprobante(registro, empleadoBloqueado, usuario, periodoOrigen);
 
         // El registro ya está en la BD; recalculamos el saldo persistido de los periodos.
         registroRepository.flush();
-        sincronizarPendientes(empleado);
+        sincronizarPendientes(empleadoBloqueado);
         log.info("Vacaciones registradas: empleadoId={} registroId={} dias={} rango={}-{}",
                 empleado.getId(), registro.getId(), dias, inicio, fin);
         return registro;
@@ -160,7 +166,8 @@ public class VacacionService {
                 ? "Anulación registrada"
                 : motivo.trim();
         UsuarioRrhh usuario = usuarioActual();
-        Empleado empleado = registro.getEmpleado();
+        Empleado empleado = empleadoRepository.findByIdForUpdate(registro.getEmpleado().getId())
+                .orElse(registro.getEmpleado());
 
         // Valores que tenía cada periodo antes de anular, para poder restaurar
         // incluso si algún periodo antiguo no tenía pendientes_dias persistido.
