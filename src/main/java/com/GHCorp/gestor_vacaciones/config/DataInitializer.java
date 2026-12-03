@@ -48,10 +48,10 @@ public class DataInitializer implements ApplicationRunner {
     @Value("${app.bootstrap.create-admin:false}")
     private boolean crearAdmin;
 
-    @Value("${app.bootstrap.admin-email:lucia.mendoza@dhic.com}")
+    @Value("${app.bootstrap.admin-email:}")
     private String correoInicial;
 
-    @Value("${app.bootstrap.admin-name:Lucía Mendoza}")
+    @Value("${app.bootstrap.admin-name:Administrador RRHH}")
     private String nombreInicial;
 
     @Value("${app.bootstrap.admin-password:}")
@@ -66,6 +66,13 @@ public class DataInitializer implements ApplicationRunner {
     }
 
     private void obtenerOCrearUsuarioInicial() {
+        if (correoInicial == null || correoInicial.isBlank()) {
+            if (crearAdmin) {
+                log.warn("No se creó el usuario inicial porque app.bootstrap.admin-email está vacío.");
+            }
+            return;
+        }
+
         Optional<UsuarioRrhh> existente = usuarioRrhhRepository.findByCorreo(correoInicial);
         if (existente.isPresent()) {
             UsuarioRrhh usuario = existente.get();
@@ -89,8 +96,11 @@ public class DataInitializer implements ApplicationRunner {
             return;
         }
 
+        String nombre = nombreInicial == null || nombreInicial.isBlank()
+                ? "Administrador RRHH"
+                : nombreInicial.trim();
         UsuarioRrhh usuario = UsuarioRrhh.builder()
-                .nombreCompleto(nombreInicial)
+                .nombreCompleto(nombre)
                 .correo(correoInicial)
                 .passwordHash(passwordEncoder.encode(passwordInicial))
                 .rol("ADMIN")
