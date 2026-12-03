@@ -77,8 +77,10 @@ public class ImportacionService {
         int registrosCreados = 0;
         int registrosOmitidos = 0;
 
+        List<PeriodoImportado> periodosImportados = solicitud.periodos() == null
+                ? List.of() : solicitud.periodos();
         int indice = 1;
-        for (PeriodoImportado periodoImportado : solicitud.periodos()) {
+        for (PeriodoImportado periodoImportado : periodosImportados) {
             if (periodoImportado == null
                     || periodoImportado.fechaInicio() == null
                     || periodoImportado.fechaFin() == null) {

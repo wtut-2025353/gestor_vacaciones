@@ -100,7 +100,7 @@ public class SecurityConfig {
                                         "No tienes autorización para realizar esta operación.");
                                 return;
                             }
-                            response.sendRedirect(request.getContextPath() + "/login?expired");
+                            response.sendError(HttpStatus.FORBIDDEN.value());
                         }));
 
         return http.build();
