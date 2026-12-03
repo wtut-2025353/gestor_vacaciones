@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Comprobantes')}"></head>
+<body data-page="comprobantes">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('comprobantes')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb"><a th:href="@{/dashboard}">Documentos</a> / Comprobantes emitidos</p>
+
+            <div class="page-head">
+                <div>
+                    <h1>Comprobantes emitidos</h1>
+                    <p class="sub">Consulta, reimprime y descarga constancias de vacaciones.</p>
+                </div>
+            </div>
+
+            <!-- Banner cuando se filtra desde el Dashboard: De vacaciones hoy -->
+            <div class="active-filter-banner" th:if="${filtro == 'hoy'}">
+                <div class="active-filter-info">
+                    <svg fill="none" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>Mostrando colaboradores en vacaciones hoy (<strong th:text="${pagina.total}">6</strong> colaboradores)</span>
+                </div>
+                <a th:href="@{/comprobantes}" class="active-filter-clear">
+                    <span>Ver todos los comprobantes</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </a>
+            </div>
+
+            <form class="card filters" th:action="@{/comprobantes}" method="get">
+                <input type="hidden" name="filtro" th:value="${filtro}" th:if="${filtro != null and filtro != ''}">
+                <div class="filters-row">
+                    <div class="field">
+                        <label for="empresa">Empresa</label>
+                        <select class="select" id="empresa" name="empresa">
+                            <option value="TODAS">Todas las empresas</option>
+                            <option th:each="e : ${empresas}" th:value="${e.nombre}" th:text="${e.nombre}"
+                                    th:selected="${empresaFiltro == e.nombre}">-</option>
+                        </select>
+                    </div>
+                    <div class="field" style="position: relative;">
+                        <label for="q">Buscar colaborador</label>
+                        <div class="emp-search-wrapper" style="position: relative;">
+                            <div class="emp-search-input-box" style="position: relative; display: flex; align-items: center;">
+                                <svg fill="none" style="position: absolute; left: 10px; width: 14px; height: 14px; color: var(--muted); pointer-events: none;"><use href="#i-search"/></svg>
+                                <input class="input" id="q" name="q" type="text" th:value="${q}"
+                                       placeholder="Buscar por nombre del colaborador..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
+                                <button type="button" id="clearCompSearchBtn" class="emp-search-clear" style="position: absolute; right: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: none; padding: 4px;" title="Limpiar búsqueda">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div id="compSearchResults" class="emp-search-dropdown" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); max-height: 250px; overflow-y: auto; z-index: 1000;"></div>
+                        </div>
+                    </div>
+                    <div class="field depto-combo-field" style="position:relative;">
+                        <label for="deptoInput">Departamento</label>
+                        <input type="hidden" id="departamento" name="departamento" th:value="${departamentoFiltro != null and departamentoFiltro != 'TODOS' ? departamentoFiltro : ''}">
+                        <div class="depto-combo-wrapper">
+                            <div class="depto-combo-input-box">
+                                <svg fill="none" width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="depto-combo-icon"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                                <input type="text" id="deptoInput" class="input depto-combo-input"
+                                       autocomplete="off" spellcheck="false"
+                                       placeholder="Todos los departamentos"
+                                       th:value="${departamentoFiltro != null and departamentoFiltro != 'TODOS' ? departamentoFiltro : ''}">
+                                <button type="button" id="deptoClearBtn" class="depto-combo-clear" title="Limpiar" style="display:none;">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                </button>
+                            </div>
+                            <div id="deptoDropdown" class="depto-combo-dropdown" style="display:none;">
+                                <div class="depto-combo-option depto-opt-all" data-value="">Todos los departamentos</div>
+                            </div>
+                        </div>
+                        <script th:inline="javascript">
+                        /*<![CDATA[*/
+                        window.DEPTOS_LIST = /*[[${departamentos}]]*/ [];
+                        /*]]>*/
+                        </script>
+                    </div>
+                    <div class="field">
+                        <label for="estado">Estado de vacaciones</label>
+                        <select class="select" id="estado" name="estado">
+                            <option value="TODOS">Todos los estados</option>
+                            <option th:each="e : ${estados}" th:value="${e.name()}" th:text="${e.etiqueta}"
+                                    th:selected="${estadoFiltro == e.name()}">Próximo(a) a gozar</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filters-row">
+                    <div class="field">
+                        <label for="desde">Emisión desde</label>
+                        <input class="input" id="desde" name="desde" type="date"
+                               th:value="${desde != null ? fmt.iso(desde) : ''}">
+                    </div>
+                    <div class="field">
+                        <label for="hasta">Emisión hasta</label>
+                        <input class="input" id="hasta" name="hasta" type="date"
+                               th:value="${hasta != null ? fmt.iso(hasta) : ''}">
+                    </div>
+                    <div class="filters-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <svg fill="none"><use href="#i-filter"/></svg>Aplicar filtros
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="btnExportComprobantesPdf">
+                            <svg fill="none"><use href="#i-download"/></svg>Exportar PDF
+                        </button>
+                        <a class="btn btn-ghost" th:href="@{/comprobantes}">Limpiar</a>
+                    </div>
+                </div>
+            </form>
+
+            <section class="card mt-16">
+                <div class="table-card-head">
+                    <h2>Constancias de vacaciones</h2>
+                    <span class="count" th:text="${pagina.total} + ' documentos en el periodo'">25 documentos en el periodo</span>
+                </div>
+                <p class="aviso-foot" style="padding-top:0">
+                    <span th:text="${(desde != null or hasta != null) ? ((desde != null ? fmt.fecha(desde) : 'Inicio') + ' – ' + (hasta != null ? fmt.fecha(hasta) : 'Hoy')) : 'Todo el historial'}">Todo el historial</span>
+                    · Orden: fecha de emisión, más reciente primero
+                </p>
+
+                <div class="table-wrap">
+                    <table class="table document-table" id="compTable">
+                        <thead>
+                        <tr>
+                            <th>Emisión</th>
+                            <th>Colaborador</th>
+                            <th>Departamento</th>
+                            <th>Correspondientes al periodo</th>
+                            <th>Goce / días</th>
+                            <th>Estado</th>
+                            <th class="actions-cell no-print">Documento</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${pagina.items}" class="clickable-comp-row"
+                            th:attr="data-id=${c.id},
+                                     data-folio=${c.folio != null ? c.folio : 'COMP-' + c.id},
+                                     data-empleado=${c.empleado},
+                                     data-empresa=${c.empresa},
+                                     data-depto=${c.departamento},
+                                     data-puesto=${c.puesto != null ? c.puesto : 'Colaborador'},
+                                     data-emision=${fmt.fecha(c.emision)},
+                                     data-rango=${fmt.fecha(c.goceInicio)} + ' al ' + ${fmt.fecha(c.goceFin)},
+                                     data-regreso=${fmt.fecha(c.fechaRegreso)},
+                                     data-dias=${fmt.dias(c.dias)},
+                                     data-periodo=${c.periodoOrigen},
+                                     data-estado=${c.estado.etiqueta},
+                                     data-estado-raw=${c.estado.name()},
+                                     data-nota=${c.nota != null ? c.nota : 'Goce de vacaciones registrado en el expediente del colaborador.'},
+                                     data-anulado=${c.estado.name() == 'ANULADO'},
+                                     data-motivo=${c.motivoAnulacion},
+                                     data-anulado-por=${c.anuladoPor},
+                                     data-url=@{/comprobantes/{id}(id=${c.id})}">
+                            <td th:text="${fmt.fecha(c.emision)}">27/10/2026</td>
+                            <td>
+                                <div class="cell-person">
+                                    <span>
+                                        <strong th:text="${c.empleado}">-</strong>
+                                    </span>
+                                </div>
+                            </td>
+                            <td th:text="${c.departamento}">Recepción</td>
+                            <td th:text="${c.periodoOrigen}">2024–2025</td>
+                            <td>
+                                <span class="doc-range" th:text="${fmt.fecha(c.goceInicio)} + ' – ' + ${fmt.fecha(c.goceFin)}">02/11/2026 – 08/11/2026</span>
+                                <span class="doc-days" th:text="${fmt.dias(c.dias)} + ' días'">7 días</span>
+                            </td>
+                            <td>
+                                <span class="status"
+                                      th:classappend="${c.estado.name() == 'ANULADO' ? 'status-error' : (c.estado.name() == 'EN_CURSO' ? 'status-warn' : (c.estado.name() == 'PROXIMO' ? 'status-wine' : 'status-green'))}"
+                                      th:text="${c.estado.etiqueta}">Próximo(a) a gozar</span>
+                            </td>
+                            <td class="actions-cell no-print">
+                                <button type="button" class="btn-preview-glass btn-view-comp" title="Vista rápida Liquid Glass">
+                                    <svg fill="none" width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                    Ver recibo
+                                </button>
+                                <a class="doc-link" th:if="${c.estado.name() != 'ANULADO'}" style="margin-left:8px"
+                                   th:href="@{/comprobantes/{id}(id=${c.id})}">Imprimir →</a>
+                                <a class="doc-link" th:if="${c.estado.name() == 'ANULADO'}" style="margin-left:8px"
+                                   th:href="@{/comprobantes/{id}/anulada(id=${c.id})}">PDF →</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(pagina.items)}">
+                            <td colspan="7" class="empty-state">
+                                <svg fill="none"><use href="#i-info"/></svg>
+                                No hay comprobantes con los filtros seleccionados.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-foot">
+                    <span>Mostrando <span th:text="${pagina.desde}">1</span>–<span th:text="${pagina.hasta}">7</span>
+                        de <span th:text="${pagina.total}">25</span> documentos</span>
+                    <div class="pagination">
+                        <a th:classappend="${!pagina.tieneAnterior} ? ' disabled'"
+                           th:href="@{/comprobantes(empresa=${empresaFiltro}, q=${q}, departamento=${departamentoFiltro}, desde=${fmt.iso(desde)}, hasta=${fmt.iso(hasta)}, estado=${estadoFiltro}, filtro=${filtro}, page=${pagina.page - 1})}">Anterior</a>
+                        <span class="current" th:text="${pagina.numeroPagina}">1</span>
+                        <a th:classappend="${!pagina.tieneSiguiente} ? ' disabled'"
+                           th:href="@{/comprobantes(empresa=${empresaFiltro}, q=${q}, departamento=${departamentoFiltro}, desde=${fmt.iso(desde)}, hasta=${fmt.iso(hasta)}, estado=${estadoFiltro}, filtro=${filtro}, page=${pagina.page + 1})}">Siguiente →</a>
+                    </div>
+                </div>
+            </section>
+
+            <div class="alert alert-info mt-16">
+                <svg fill="none"><use href="#i-info"/></svg>
+                <div>
+                    <strong>Cada comprobante conserva el detalle histórico</strong>
+                    <p>El periodo de origen, los días gozados y el saldo del momento no cambian aunque después se
+                        modifiquen las reglas o se anule el registro. Los comprobantes anulados se conservan para
+                        auditoría.</p>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+
+    <div id="compGlassModal" class="comp-glass-backdrop" style="display: none;">
+        <div class="comp-glass-card">
+            <button type="button" class="comp-glass-close" id="compGlassCloseBtn" title="Cerrar (Esc)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+
+            <div class="comp-glass-header">
+                <div class="comp-badge-pill" id="mEstadoPill">Próximo a gozar</div>
+                <div class="comp-header-meta">
+                    <span id="mEmpresa">-</span> ·
+                    <span id="mFolio">FOLIO-024</span>
+                </div>
+                <h3 class="comp-glass-title">Constancia de Vacaciones</h3>
+                <p class="comp-glass-sub" id="mEmisionFecha">Emitido el 27/10/2026</p>
+            </div>
+
+            <div class="comp-glass-body">
+                <div class="comp-info-chip">
+                    <div class="comp-avatar" id="mAvatar">AR</div>
+                    <div class="comp-colab-details">
+                        <strong id="mEmpleado">-</strong>
+                        <span id="mCargoDepto">Recepción · Recepcionista</span>
+                    </div>
+                </div>
+
+                <div class="comp-dates-banner">
+                    <div>
+                        <span class="label">Periodo de descanso</span>
+                        <strong id="mRango">02/11/2026 al 08/11/2026</strong>
+                        <small id="mRegreso">Reincorporación: 09/11/2026</small>
+                    </div>
+                    <div class="comp-days-tag">
+                        <span class="num" id="mDias">7</span>
+                        <span class="unit">días</span>
+                    </div>
+                </div>
+
+                <div class="comp-details-grid">
+                    <div class="detail-cell">
+                        <span class="tit">Periodo de origen (FIFO)</span>
+                        <strong id="mPeriodo">2024–2025</strong>
+                    </div>
+                    <div class="detail-cell">
+                        <span class="tit">Tipo de constancia</span>
+                        <strong id="mTipoDoc">Goce autorizado</strong>
+                    </div>
+                </div>
+
+                <div class="comp-glass-notes" id="mNotasBox">
+                    <span class="tit">Observaciones registradas:</span>
+                    <p id="mNota">Goce de vacaciones registrado en el expediente del colaborador.</p>
+                </div>
+
+                <div class="comp-anulado-alert" id="mAnuladoAlert" style="display:none;">
+                    <strong>Documento Anulado</strong>
+                    <p id="mMotivoAnulado">Motivo: Solicitud cancelada por el colaborador.</p>
+                </div>
+            </div>
+
+            <div class="comp-glass-footer">
+                <button type="button" id="mVerBoletaBtn" class="btn btn-primary" style="flex:1;">
+                    <svg fill="none" width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 14h12v8H6z"></path></svg>
+                    Imprimir boleta formal
+                </button>
+                <button type="button" class="btn btn-secondary" id="mCerrarBtn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:inline="javascript">
+/*<![CDATA[*/
+window.SERVER_COLABORADORES = /*[[${colaboradores}]]*/ [];
+/*]]>*/
+document.addEventListener("DOMContentLoaded", function() {
+    var esc = window.Vac.escapeHtml;
+    var searchInput = document.getElementById("q");
+    var resultsBox = document.getElementById("compSearchResults");
+    var clearBtn = document.getElementById("clearCompSearchBtn");
+    var list = window.SERVER_COLABORADORES || [];
+    if (!searchInput || !resultsBox) return;
+
+    function normalizar(str) {
+        return (str || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+    }
+
+    function resaltarCoincidencias(textoOriginal, busqueda) {
+        if (!textoOriginal || !busqueda) return esc(textoOriginal || "");
+        var str = textoOriginal + "";
+        var qTokens = normalizar(busqueda).trim().split(/\s+/).filter(Boolean);
+        if (qTokens.length === 0) return esc(str);
+
+        var normStr = normalizar(str);
+        var intervals = [];
+
+        qTokens.forEach(function(token) {
+            var pos = 0;
+            while (pos < normStr.length) {
+                var idx = normStr.indexOf(token, pos);
+                if (idx === -1) break;
+                intervals.push([idx, idx + token.length]);
+                pos = idx + token.length;
+            }
+        });
+
+        if (intervals.length === 0) return esc(str);
+
+        intervals.sort(function(a, b) { return a[0] - b[0]; });
+        var merged = [intervals[0]];
+        for (var i = 1; i < intervals.length; i++) {
+            var last = merged[merged.length - 1];
+            var curr = intervals[i];
+            if (curr[0] <= last[1]) {
+                last[1] = Math.max(last[1], curr[1]);
+            } else {
+                merged.push(curr);
+            }
+        }
+
+        var result = "";
+        var lastIdx = 0;
+        merged.forEach(function(interval) {
+            result += esc(str.substring(lastIdx, interval[0]));
+            result += '<mark class="search-highlight">' + esc(str.substring(interval[0], interval[1])) + '</mark>';
+            lastIdx = interval[1];
+        });
+        result += esc(str.substring(lastIdx));
+        return result;
+    }
+
+    if (clearBtn) {
+        if (searchInput.value) clearBtn.style.display = "flex";
+        clearBtn.addEventListener("click", function(e) {
+            e.preventDefault();
+            searchInput.value = "";
+            clearBtn.style.display = "none";
+            resultsBox.style.display = "none";
+            searchInput.focus();
+        });
+    }
+
+    function renderMatches(val) {
+        var rawQ = (val || "").trim();
+        var qNorm = normalizar(rawQ);
+        if (!qNorm) {
+            resultsBox.style.display = "none";
+            return;
+        }
+        var tokens = qNorm.split(/\s+/).filter(Boolean);
+
+        var matches = list.filter(function(e) {
+            var haystack = (e.nombre || "") + " " +
+                (e.departamento || "") + " " +
+                (e.empresa || "") + " " +
+                (e.puesto || "");
+            if (window.Vac && typeof window.Vac.coincideBusqueda === "function") {
+                return window.Vac.coincideBusqueda(haystack, rawQ);
+            }
+            var norm = normalizar(haystack);
+            return tokens.every(function(t) { return norm.indexOf(t) !== -1; });
+        }).slice(0, 10);
+
+        if (matches.length === 0) {
+            resultsBox.innerHTML = '<div class="emp-search-empty">No se encontraron colaboradores coincidentes</div>';
+        } else {
+            resultsBox.innerHTML = matches.map(function(emp) {
+                var initials = (emp.nombre || "E").split(" ").filter(Boolean).slice(0, 2).map(function(w) { return w[0].toUpperCase(); }).join("");
+                var nombreResaltado    = resaltarCoincidencias(emp.nombre, rawQ);
+                var deptoResaltado     = resaltarCoincidencias(emp.departamento || '—', rawQ);
+                var empresaResaltada   = resaltarCoincidencias(emp.empresa || '—', rawQ);
+
+                // Mostrar puesto solo cuando es el campo que hizo coincidir
+                var puestoHtml = "";
+                if (emp.puesto) {
+                    var puestoNorm = normalizar(emp.puesto);
+                    var matchaPuesto = tokens.some(function(t) { return puestoNorm.indexOf(t) !== -1; });
+                    if (matchaPuesto) {
+                        var puestoResaltado = resaltarCoincidencias(emp.puesto, rawQ);
+                        puestoHtml = '<div class="emp-search-puesto">' + puestoResaltado + '</div>';
+                    }
+                }
+
+                return '<div class="emp-search-item" data-nombre="' + esc(emp.nombre) + '">' +
+                    '<div class="emp-search-avatar">' + esc(initials) + '</div>' +
+                    '<div class="emp-search-info">' +
+                        '<div class="emp-search-name">' + nombreResaltado + '</div>' +
+                        '<div class="emp-search-meta">' + deptoResaltado + ' · ' + empresaResaltada + '</div>' +
+                        puestoHtml +
+                    '</div>' +
+                '</div>';
+            }).join("");
+
+            resultsBox.querySelectorAll(".emp-search-item").forEach(function(item) {
+                item.addEventListener("mousedown", function(e) {
+                    e.preventDefault();
+                    searchInput.value = item.getAttribute("data-nombre");
+                    resultsBox.style.display = "none";
+                    if (clearBtn) clearBtn.style.display = "flex";
+                    searchInput.closest("form").submit();
+                });
+            });
+        }
+        resultsBox.style.display = "block";
+    }
+
+    searchInput.addEventListener("input", function() {
+        if (clearBtn) clearBtn.style.display = searchInput.value ? "flex" : "none";
+        renderMatches(searchInput.value);
+    });
+
+    searchInput.addEventListener("focus", function() {
+        if (searchInput.value) renderMatches(searchInput.value);
+    });
+
+    // Navegación con teclado
+    searchInput.addEventListener("keydown", function(e) {
+        var isOpen = resultsBox.style.display !== "none";
+        var items  = resultsBox.querySelectorAll(".emp-search-item");
+
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (!isOpen || items.length === 0) return;
+            var cur = resultsBox.querySelector(".emp-search-item.kb-focus");
+            var idx = Array.from(items).indexOf(cur);
+            if (cur) cur.classList.remove("kb-focus");
+            var next = items[idx + 1] !== undefined ? items[idx + 1] : items[0];
+            if (next) { next.classList.add("kb-focus"); next.scrollIntoView({ block: "nearest" }); }
+
+        } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!isOpen || items.length === 0) return;
+            var cur = resultsBox.querySelector(".emp-search-item.kb-focus");
+            var idx = Array.from(items).indexOf(cur);
+            if (cur) cur.classList.remove("kb-focus");
+            var prev = idx > 0 ? items[idx - 1] : items[items.length - 1];
+            if (prev) { prev.classList.add("kb-focus"); prev.scrollIntoView({ block: "nearest" }); }
+
+        } else if (e.key === "Enter") {
+            var cur = resultsBox.querySelector(".emp-search-item.kb-focus");
+            if (cur) {
+                e.preventDefault();
+                cur.dispatchEvent(new MouseEvent("mousedown"));
+            }
+
+        } else if (e.key === "Escape") {
+            resultsBox.style.display = "none";
+            resultsBox.querySelectorAll(".emp-search-item.kb-focus").forEach(function(el) { el.classList.remove("kb-focus"); });
+        }
+    });
+
+    document.addEventListener("click", function(e) {
+        if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+            resultsBox.style.display = "none";
+        }
+    });
+});
+
+// ============================================================
+// MODAL DETALLE RÁPIDO COMPROBANTE
+// ============================================================
+document.addEventListener("DOMContentLoaded", function() {
+    var modal = document.getElementById("compGlassModal");
+    var closeBtn = document.getElementById("compGlassCloseBtn");
+    var cancelBtn = document.getElementById("mCerrarBtn");
+    if (!modal) return;
+
+    function closeModal() {
+        modal.classList.remove("active");
+        setTimeout(function() { modal.style.display = "none"; }, 200);
+    }
+
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+
+    modal.addEventListener("click", function(e) {
+        if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && modal.classList.contains("active")) {
+            closeModal();
+        }
+    });
+
+    document.querySelectorAll(".btn-view-comp").forEach(function(btn) {
+        btn.addEventListener("click", function(e) {
+            e.stopPropagation();
+            var row = btn.closest("tr");
+            if (!row) return;
+
+            var d = row.dataset;
+            document.getElementById("mEmpleado").textContent = d.empleado || "—";
+            document.getElementById("mFolio").textContent = d.folio || "COMP";
+            document.getElementById("mEmpresa").textContent = d.empresa || "—";
+            document.getElementById("mCargoDepto").textContent = (d.depto || "") + (d.puesto ? " · " + d.puesto : "");
+            document.getElementById("mEmisionFecha").textContent = "Emitido el " + (d.emision || "—");
+            document.getElementById("mRango").textContent = d.rango || "—";
+            document.getElementById("mRegreso").textContent = "Reincorporación: " + (d.regreso || "—");
+            document.getElementById("mDias").textContent = d.dias || "0";
+            document.getElementById("mPeriodo").textContent = d.periodo || "—";
+            document.getElementById("mNota").textContent = d.nota || "Sin observaciones adicionales.";
+
+            // Avatar initials
+            var initials = (d.empleado || "E").split(" ").filter(Boolean).slice(0, 2).map(function(w) { return w[0].toUpperCase(); }).join("");
+            document.getElementById("mAvatar").textContent = initials;
+
+            // Estado Pill
+            var pill = document.getElementById("mEstadoPill");
+            pill.textContent = d.estado || "Aprobado";
+            pill.className = "comp-badge-pill";
+            if (d.estadoRaw === "ANULADO") pill.classList.add("error");
+            else if (d.estadoRaw === "EN_CURSO") pill.classList.add("warn");
+            else if (d.estadoRaw === "PROXIMO") pill.classList.add("wine");
+            else pill.classList.add("green");
+
+            // Anulado alert
+            var anulAlert = document.getElementById("mAnuladoAlert");
+            if (d.anulado === "true") {
+                anulAlert.style.display = "block";
+                document.getElementById("mMotivoAnulado").textContent = "Motivo: " + (d.motivo || "Cancelación") + " (Por: " + (d.anuladoPor || "RRHH") + ")";
+            } else {
+                anulAlert.style.display = "none";
+            }
+
+            // Link a boleta completa
+            var boletaUrl = d.url || "#";
+            var boletaBtn = document.getElementById("mVerBoletaBtn");
+            if (boletaBtn) {
+                boletaBtn.onclick = function() {
+                    // Cerrar modal y navegar en la misma pestaña
+                    modal.classList.remove("active");
+                    setTimeout(function() {
+                        modal.style.display = "none";
+                        window.location.href = boletaUrl;
+                    }, 200);
+                };
+            }
+
+            modal.style.display = "flex";
+            setTimeout(function() { modal.classList.add("active"); }, 10);
+        });
+    });
+});
+
+/* ── Departamento combobox buscable ── */
+document.addEventListener("DOMContentLoaded", function() {
+    var esc = window.Vac.escapeHtml;
+    var deptos = window.DEPTOS_LIST || [];
+    var input   = document.getElementById("deptoInput");
+    var hidden  = document.getElementById("departamento");
+    var dropdown = document.getElementById("deptoDropdown");
+    var clearBtn = document.getElementById("deptoClearBtn");
+    if (!input || !dropdown) return;
+
+    function normalizar(s) {
+        return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+
+    function resaltar(texto, q) {
+        var original = String(texto == null ? "" : texto);
+        if (!q) return esc(original);
+        var tokens = normalizar(q).split(/\s+/).filter(Boolean);
+        var normOriginal = normalizar(original);
+        var intervals = [];
+        tokens.forEach(function(tok) {
+            var pos = 0;
+            while (pos < normOriginal.length) {
+                var idx = normOriginal.indexOf(tok, pos);
+                if (idx === -1) break;
+                intervals.push([idx, idx + tok.length]);
+                pos = idx + tok.length;
+            }
+        });
+        if (intervals.length === 0) return esc(original);
+        intervals.sort(function(a, b) { return a[0] - b[0]; });
+        var merged = [intervals[0]];
+        for (var i = 1; i < intervals.length; i++) {
+            var last = merged[merged.length - 1];
+            var curr = intervals[i];
+            if (curr[0] <= last[1]) {
+                last[1] = Math.max(last[1], curr[1]);
+            } else {
+                merged.push(curr);
+            }
+        }
+        var result = "";
+        var lastIdx = 0;
+        merged.forEach(function(interval) {
+            result += esc(original.substring(lastIdx, interval[0]));
+            result += "<mark class='search-highlight'>" + esc(original.substring(interval[0], interval[1])) + "</mark>";
+            lastIdx = interval[1];
+        });
+        result += esc(original.substring(lastIdx));
+        return result;
+    }
+
+    function renderOpts(q) {
+        dropdown.innerHTML = "";
+        var allOpt = document.createElement("div");
+        allOpt.className = "depto-combo-option depto-opt-all";
+        allOpt.dataset.value = "";
+        allOpt.textContent = "Todos los departamentos";
+        if (!hidden.value) allOpt.classList.add("selected");
+        allOpt.addEventListener("mousedown", function(e) {
+            e.preventDefault();
+            selectDepto("", "");
+        });
+        dropdown.appendChild(allOpt);
+
+        var filtered = q
+            ? deptos.filter(function(d) { return normalizar(d).indexOf(normalizar(q)) !== -1; })
+            : deptos;
+
+        if (filtered.length === 0) {
+            var empty = document.createElement("div");
+            empty.className = "depto-combo-empty";
+            empty.textContent = "Sin resultados";
+            dropdown.appendChild(empty);
+        }
+
+        filtered.forEach(function(d) {
+            var opt = document.createElement("div");
+            opt.className = "depto-combo-option";
+            if (hidden.value === d) opt.classList.add("selected");
+            opt.dataset.value = d;
+            opt.innerHTML = resaltar(d, q);
+            opt.addEventListener("mousedown", function(e) {
+                e.preventDefault();
+                selectDepto(d, d);
+            });
+            dropdown.appendChild(opt);
+        });
+    }
+
+    function selectDepto(value, label) {
+        hidden.value = value;
+        input.value = label;
+        closeDropdown();
+        clearBtn.style.display = value ? "flex" : "none";
+    }
+
+    function openDropdown() {
+        renderOpts(input.value);
+        dropdown.style.display = "block";
+    }
+
+    function closeDropdown() {
+        dropdown.style.display = "none";
+    }
+
+    clearBtn.style.display = hidden.value ? "flex" : "none";
+
+    input.addEventListener("focus", function() { openDropdown(); });
+    input.addEventListener("input", function() {
+        hidden.value = "";
+        clearBtn.style.display = input.value ? "flex" : "none";
+        renderOpts(input.value);
+        dropdown.style.display = "block";
+    });
+
+    input.addEventListener("keydown", function(e) {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter" && e.key !== "Escape") return;
+
+        var isOpen = dropdown.style.display !== "none";
+
+        if (e.key === "Escape") {
+            e.preventDefault();
+            input.value = hidden.value || "";
+            dropdown.querySelectorAll(".kb-focus").forEach(function(el) { el.classList.remove("kb-focus"); });
+            closeDropdown();
+            return;
+        }
+
+        if (!isOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            openDropdown();
+            return;
+        }
+
+        var allOpts = Array.from(dropdown.querySelectorAll(".depto-combo-option"));
+        if (!allOpts.length) return;
+
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            var cur = dropdown.querySelector(".depto-combo-option.kb-focus");
+            var nextIdx = cur ? allOpts.indexOf(cur) + 1 : 0;
+            if (nextIdx >= allOpts.length) nextIdx = 0;
+            allOpts.forEach(function(el) { el.classList.remove("kb-focus"); });
+            allOpts[nextIdx].classList.add("kb-focus");
+            allOpts[nextIdx].scrollIntoView({ block: "nearest" });
+            return;
+        }
+
+        if (e.key === "ArrowUp") {
+            e.preventDefault();
+            var cur = dropdown.querySelector(".depto-combo-option.kb-focus");
+            var prevIdx = cur ? allOpts.indexOf(cur) - 1 : allOpts.length - 1;
+            if (prevIdx < 0) prevIdx = allOpts.length - 1;
+            allOpts.forEach(function(el) { el.classList.remove("kb-focus"); });
+            allOpts[prevIdx].classList.add("kb-focus");
+            allOpts[prevIdx].scrollIntoView({ block: "nearest" });
+            return;
+        }
+
+        if (e.key === "Enter") {
+            var cur = dropdown.querySelector(".depto-combo-option.kb-focus");
+            if (cur) {
+                e.preventDefault();
+                selectDepto(cur.dataset.value, cur.dataset.value);
+            }
+        }
+    });
+
+    clearBtn.addEventListener("click", function(e) {
+        e.preventDefault();
+        selectDepto("", "");
+        input.focus();
+    });
+
+    document.addEventListener("click", function(e) {
+        if (!input.contains(e.target) && !dropdown.contains(e.target) && !clearBtn.contains(e.target)) {
+            closeDropdown();
+            if (!hidden.value && input.value) {
+                input.value = "";
+                clearBtn.style.display = "none";
+            }
+        }
+    });
+});
+
+// ============================================================
+// EXPORTAR TODOS LOS COMPROBANTES FILTRADOS A PDF CON BARRA DE PROGRESO
+// ============================================================
+document.addEventListener("DOMContentLoaded", function () {
+    var btnPdf = document.getElementById("btnExportComprobantesPdf");
+    var table = document.getElementById("compTable");
+    if (!btnPdf || !table) return;
+
+    // Overlay dinámico de progreso (no se imprime por clase .no-print)
+    var overlay = document.createElement("div");
+    overlay.id = "pdfLoadingOverlay";
+    overlay.className = "no-print";
+    overlay.style.cssText = "display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.55); backdrop-filter:blur(4px); align-items:center; justify-content:center;";
+    overlay.innerHTML =
+        '<div style="background:#fff; border-radius:12px; padding:24px 28px; width:min(400px,90vw); box-shadow:0 20px 50px rgba(0,0,0,0.22); text-align:center;">' +
+            '<div style="width:36px; height:36px; border:3px solid #f1f5f9; border-top-color:#7e0305; border-radius:50%; margin:0 auto 14px; animation:spin 0.8s linear infinite;"></div>' +
+            '<h3 style="margin:0 0 6px; font-size:15px; color:#0f172a;">Preparando reporte PDF</h3>' +
+            '<p id="pdfLoadingMsg" style="margin:0 0 14px; font-size:12px; color:#64748b;">Consultando todos los comprobantes filtrados...</p>' +
+            '<div style="height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden;">' +
+                '<div id="pdfProgressBar" style="height:100%; width:15%; background:linear-gradient(90deg,#7e0305,#b91c1c); transition:width 0.3s ease;"></div>' +
+            '</div>' +
+        '</div>';
+    document.body.appendChild(overlay);
+
+    function esc(s) {
+        return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function fmtFecha(iso) {
+        if (!iso) return "—";
+        var p = String(iso).split("T")[0].split("-");
+        return p.length === 3 ? (p[2] + "/" + p[1] + "/" + p[0]) : esc(iso);
+    }
+
+    function fmtDias(n) {
+        var v = Number(n) || 0;
+        return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100);
+    }
+
+    function estadoInfo(raw) {
+        switch (raw) {
+            case "ANULADO": return { cls: "status-error", txt: "Anulado" };
+            case "EN_CURSO": return { cls: "status-warn", txt: "En curso" };
+            case "PROXIMO": return { cls: "status-wine", txt: "Próximo(a) a gozar" };
+            default: return { cls: "status-green", txt: "Finalizado" };
+        }
+    }
+
+    btnPdf.addEventListener("click", function () {
+        var msg = document.getElementById("pdfLoadingMsg");
+        var bar = document.getElementById("pdfProgressBar");
+        overlay.style.display = "flex";
+        bar.style.width = "25%";
+        msg.textContent = "Consultando todos los comprobantes filtrados...";
+
+        var params = new URLSearchParams(window.location.search);
+        params.delete("page");
+
+        fetch("/api/v1/comprobantes/exportar?" + params.toString(), {
+            headers: { "Accept": "application/json" }
+        })
+        .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            bar.style.width = "65%";
+            return r.json();
+        })
+        .then(function (items) {
+            msg.textContent = "Renderizando " + items.length + " comprobantes para impresión...";
+            bar.style.width = "90%";
+
+            var tbody = table.tBodies[0];
+            var originalHtml = tbody.innerHTML;
+
+            if (items.length > 0) {
+                tbody.innerHTML = items.map(function (c) {
+                    var est = estadoInfo(c.estado);
+                    return "<tr>" +
+                        "<td>" + fmtFecha(c.emision) + "</td>" +
+                        "<td><strong>" + esc(c.empleado) + "</strong></td>" +
+                        "<td>" + esc(c.departamento || "—") + "</td>" +
+                        "<td>" + esc(c.periodoOrigen || "—") + "</td>" +
+                        "<td><span class='doc-range'>" + fmtFecha(c.goceInicio) + " – " + fmtFecha(c.goceFin) + "</span>" +
+                        "<span class='doc-days'>" + fmtDias(c.dias) + " días</span></td>" +
+                        "<td><span class='status " + est.cls + "'>" + est.txt + "</span></td>" +
+                        "<td class='actions-cell no-print'></td>" +
+                    "</tr>";
+                }).join("");
+            }
+
+            bar.style.width = "100%";
+            setTimeout(function () {
+                overlay.style.display = "none";
+                var restore = function () {
+                    tbody.innerHTML = originalHtml;
+                    window.removeEventListener("afterprint", restore);
+                };
+                window.addEventListener("afterprint", restore);
+                window.print();
+                // Respaldo por si el navegador no dispara afterprint en cancelación rápida
+                setTimeout(restore, 1000);
+            }, 180);
+        })
+        .catch(function (err) {
+            console.error("Error exportando comprobantes:", err);
+            overlay.style.display = "none";
+            if (window.Vac && Vac.toast) {
+                Vac.toast("error", "Error al exportar", "No se pudieron cargar todos los comprobantes.");
+            }
+        });
+    });
+});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Constancia histórica')}"></head>
+
+<body class="letter-page">
+    <div th:replace="~{fragments/layout :: sprite}"></div>
+
+    <div class="letter-bar no-print">
+        <a class="back" th:href="@{/comprobantes}">← Volver a comprobantes</a>
+        <div class="report-sub exports" style="margin:0">
+            <a class="btn btn-ghost" th:href="@{/comprobantes/{id}(id=${c.id})}">
+                <svg fill="none">
+                    <use href="#i-file" />
+                </svg> Constancia de goce
+            </a>
+            <button type="button" class="btn btn-ghost" data-print>
+                <svg fill="none">
+                    <use href="#i-printer" />
+                </svg> Imprimir
+            </button>
+            <button type="button" class="btn btn-primary" data-export="pdf">
+                <svg fill="none">
+                    <use href="#i-download" />
+                </svg> Descargar PDF
+            </button>
+        </div>
+    </div>
+
+    <article class="letter compact">
+        <p class="letter-kicker">Copia única · Uso interno</p>
+        <p class="person-line" th:text="'Emisión: ' + ${fmt.hora(c.emisionHora)}">Emisión: 27/10/2026 10:30</p>
+
+        <h1>Constancia histórica de vacaciones</h1>
+        <p class="person-line" th:text="'Relación de periodos y saldos al ' + ${fmt.fecha(c.emision)} + '.'">
+            Relación de periodos y saldos al 27/10/2026.
+        </p>
+
+        <div class="band" style="align-items:center">
+            <div>
+                <strong th:text="${c.empleado}">-</strong>
+                <p th:text="'Empresa: ' + ${c.empresa}">Empresa: -</p>
+                <p th:text="'Departamento: ' + ${c.departamento}">Departamento: Recepción</p>
+                <p th:text="'Puesto: ' + ${c.puesto}">Puesto: Recepcionista</p>
+            </div>
+            <span th:text="'Ingreso: ' + ${fmt.fecha(c.ingreso)}">Ingreso: 15/03/2024</span>
+        </div>
+
+        <h2 class="letter-h2">Detalle de las vacaciones</h2>
+
+        <div class="letter-period" th:each="p : ${periodos}" th:if="${!p.futuro}">
+            <p class="letter-period-title" th:text="${p.etiqueta}">2024–2025</p>
+            <div class="detail-pair">
+                <table>
+                    <caption>Detalle de días tomados</caption>
+                    <thead>
+                        <tr>
+                            <th>Del</th>
+                            <th>Al</th>
+                            <th>Total días</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${registrosPorPeriodo[p.etiqueta]}">
+                            <td th:text="${fmt.fecha(r.inicio)}">05/05/2025</td>
+                            <td th:text="${fmt.fecha(r.fin)}">10/05/2025</td>
+                            <td th:text="${fmt.dias(r.dias)}">6</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(registrosPorPeriodo[p.etiqueta])}">
+                            <td colspan="3">Sin días tomados en este periodo</td>
+                        </tr>
+                        <tr class="total">
+                            <td colspan="2">Total</td>
+                            <td th:text="${fmt.dias(totalesPorPeriodo[p.etiqueta] ?: 0)}">13</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <table>
+                    <caption>Correspondientes al periodo</caption>
+                    <thead>
+                        <tr>
+                            <th>Del</th>
+                            <th>Al</th>
+                            <th>Notas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td th:text="${fmt.fecha(p.inicio)}">15/03/2024</td>
+                            <td th:text="${fmt.fecha(p.fin)}">14/03/2025</td>
+                            <td
+                                th:text="'Acreditación ' + ${fmt.fecha(p.acreditacion)} + ' · ' + ${fmt.dias(p.otorgados)} + ' días'">
+                                Acreditación 15/03/2025 · 15 días
+                            </td>
+                        </tr>
+                        <tr class="total">
+                            <td colspan="2">Total</td>
+                            <td
+                                th:text="${fmt.dias(p.otorgados)} + ' otorgados · ' + ${fmt.dias(p.pendientes)} + ' pendientes'">
+                                15 otorgados · 2 pendientes
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="letter-section">
+            <div class="letter-section-head">
+                <strong>Registros anulados</strong>
+                <span th:text="${#lists.size(anulaciones)} + ' anulación(es) registrada(s)'">1 anulación
+                    registrada</span>
+            </div>
+            <table th:if="${!#lists.isEmpty(anulaciones)}">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Días</th>
+                        <th>Periodo de origen</th>
+                        <th>Motivo</th>
+                        <th>Quién anuló</th>
+                        <th>Fecha de anulación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="a : ${anulaciones}">
+                        <td th:text="${fmt.fecha(a.inicio)} + ' – ' + ${fmt.fecha(a.fin)}">12/04/2025 – 13/04/2025</td>
+                        <td th:text="${fmt.dias(a.dias)}">2</td>
+                        <td th:text="${a.periodoOrigen}">2024–2025</td>
+                        <td th:text="${a.motivoAnulacion}">Registro duplicado</td>
+                        <td th:text="${a.anuladoPor}">-</td>
+                        <td th:text="${fmt.fecha(a.fechaAnulacion)}">27/10/2026</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="letter-fine" th:if="${#lists.isEmpty(anulaciones)}">Sin registros anulados.</p>
+            <p class="letter-fine">Los registros anulados restituyen días al periodo de origen y se excluyen del total
+                de días gozados.</p>
+        </div>
+
+        <div class="summary-final">
+            <div class="head">
+                <h2>Resumen final</h2>
+                <span class="tag-note">Todos los periodos acreditados</span>
+            </div>
+            <div class="figures">
+                <div>
+                    <strong th:text="${fmt.dias(saldo.otorgados)}">30</strong>
+                    <span>Días otorgados</span>
+                </div>
+                <div>
+                    <strong th:text="${fmt.dias(saldo.utilizados)}">13</strong>
+                    <span>Días utilizados</span>
+                </div>
+                <div>
+                    <strong th:text="${fmt.dias(saldo.acumuladoTotal)}">17</strong>
+                    <span>Acumulado disponible</span>
+                </div>
+            </div>
+            <p class="note"
+                th:text="${fmt.dias(saldo.acumuladoTotal)} + ' días disponibles como referencia para finiquito manual. No calcula pagos.'">
+                17 días disponibles como referencia para finiquito manual. No calcula pagos.
+            </p>
+        </div>
+
+        <div class="letter-foot letter-foot-qr">
+            <div class="foot-meta">
+                <span th:text="'Emitido: ' + ${fmt.hora(c.emisionHora)} + ' · Código: ' + ${c.folio}">
+                    Emitido: - · Código: -
+                </span>
+                <span
+                    th:text="'Usuario: ' + ${c.usuarioEmitio != null ? c.usuarioEmitio : usuario} + ' · Documento informativo de uso interno'">
+                    Usuario: - · Documento informativo de uso interno
+                </span>
+            </div>
+            <div class="qr qr-foot">
+                <div class="qr-box"
+                    th:attr="data-qr=${'GH Corp · Historial de Vacaciones' + '&#10;' + 'Folio: ' + c.folio + '&#10;' + 'Colaborador: ' + c.empleado + '&#10;' + 'Saldo disponible: ' + fmt.dias(saldo.acumuladoTotal) + ' días'}"
+                    th:title="'Verificación ' + ${c.folio}"></div>
+                <small th:text="'Código: ' + ${c.folio}">Código: -</small>
+            </div>
+        </div>
+    </article>
+
+    <script th:src="@{/js/qrcode.min.js}"></script>
+    <script th:src="@{/js/comprobantes-qr.js}"></script>
+</body>
+
+</html>

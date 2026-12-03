@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Estadísticas')}"></head>
+<body data-page="reportes">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('reportes')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb"><a th:href="@{/dashboard}">Gestión de vacaciones</a> / Reportes</p>
+
+            <div class="page-head">
+                <div>
+                    <h1>Estadística de vacaciones</h1>
+                    <p class="sub">Consulta los días efectivamente gozados por persona, empresa o de forma general.</p>
+                </div>
+            </div>
+
+            <form class="card report-filters" th:action="@{/reportes}" method="get" id="reportForm" novalidate>
+                <div class="report-grid">
+                    <div class="report-col">
+                        <span class="field-label">Tipo</span>
+                        <div class="radio-list">
+                            <label class="radio-card" th:classappend="${tipo == 'PERSONA'} ? ' selected'">
+                                <input type="radio" name="tipo" value="PERSONA" th:checked="${tipo == 'PERSONA'}">
+                                <span><strong>Por persona</strong><small>Un colaborador</small></span>
+                            </label>
+                            <label class="radio-card" th:classappend="${tipo == 'EMPRESA'} ? ' selected'">
+                                <input type="radio" name="tipo" value="EMPRESA" th:checked="${tipo == 'EMPRESA'}">
+                                <span><strong>Por empresa</strong><small>Una empresa</small></span>
+                            </label>
+                            <label class="radio-card" th:classappend="${tipo == 'GENERAL'} ? ' selected'">
+                                <input type="radio" name="tipo" value="GENERAL" th:checked="${tipo == 'GENERAL'}">
+                                <span><strong>General</strong><small>Todas las personas y empresas</small></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="report-col">
+                        <div class="field" style="position: relative;">
+                            <label for="persona">Persona · para Por persona</label>
+                            <div class="emp-search-wrapper" style="position: relative;">
+                                <div class="emp-search-input-box" style="position: relative; display: flex; align-items: center;">
+                                    <svg fill="none" style="position: absolute; left: 10px; width: 14px; height: 14px; color: var(--muted); pointer-events: none;"><use href="#i-search"/></svg>
+                                    <input class="input" id="persona" name="persona" type="text" th:value="${persona}"
+                                           placeholder="Buscar por nombre del colaborador..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
+                                    <button type="button" id="clearPersonaBtn" class="emp-search-clear" style="position: absolute; right: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: none; padding: 4px;" title="Limpiar búsqueda">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div id="personaSearchResults" class="emp-search-dropdown" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 250px; overflow-y: auto; z-index: 1000;"></div>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="empresa">Empresa · para Por empresa</label>
+                            <select class="select" id="empresa" name="empresa">
+                                <option value="">Seleccionar empresa</option>
+                                <option th:each="e : ${empresas}" th:value="${e.nombre}" th:text="${e.nombre}"
+                                        th:selected="${empresaFiltro == e.nombre}">-</option>
+                            </select>
+                        </div>
+                        <p class="report-note">En general no se requiere una selección.</p>
+                    </div>
+
+                    <div class="report-col">
+                        <span class="field-label">Periodo</span>
+                        <label class="radio-card" th:classappend="${periodo == 'MES'} ? ' selected'">
+                            <input type="radio" name="periodo" value="MES" th:checked="${periodo == 'MES'}">
+                            <span><strong>Mes específico</strong><small>Un mes del año</small></span>
+                        </label>
+                        <label class="radio-card" th:classappend="${periodo == 'ANIO'} ? ' selected'">
+                            <input type="radio" name="periodo" value="ANIO" th:checked="${periodo == 'ANIO'}">
+                            <span><strong>Año completo</strong><small>Enero a diciembre · solo se selecciona el año</small></span>
+                        </label>
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="anio">Año</label>
+                                <select class="select" id="anio" name="anio">
+                                    <option th:each="a : ${anios}" th:value="${a}"
+                                            th:text="${a}" th:selected="${anio == a}">2026</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="mes">Mes</label>
+                                <select class="select" id="mes" name="mes">
+                                    <option th:each="m, it : ${nombresMeses}" th:value="${it.index + 1}"
+                                            th:text="${m}" th:selected="${mes == it.index + 1}">Octubre</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row-end" style="justify-content:flex-end;margin-top:16px">
+                    <button class="btn btn-primary" type="submit">
+                        <svg fill="none"><use href="#i-filter"/></svg> Consultar
+                    </button>
+                </div>
+            </form>
+
+            <div class="report-sub">
+                <div>
+                    <h2 th:text="${reporte.periodoTexto}">Octubre 2026</h2>
+                </div>
+                <div class="exports">
+                    <button type="button" class="btn btn-ghost" data-export="word" data-export-target="#reportTable"
+                            data-export-name="reporte-vacaciones">
+                        <svg fill="none"><use href="#i-download"/></svg> Exportar Word
+                    </button>
+                    <a class="btn btn-ghost"
+                       th:href="@{/reportes/exportar(tipo=${tipo}, periodo=${periodo}, persona=${persona}, empresa=${empresaFiltro}, anio=${anio}, mes=${mes})}">
+                        <svg fill="none"><use href="#i-download"/></svg> Exportar Excel
+                    </a>
+                    <button type="button" class="btn btn-ghost" data-export="pdf">
+                        <svg fill="none"><use href="#i-download"/></svg> Exportar PDF
+                    </button>
+                </div>
+            </div>
+
+            <p class="report-scope">
+                <span th:text="${reporte.alcance}">General · todas las personas y empresas</span>
+                <span> · </span>
+                <span th:text="${rangoTexto}">01/10/2026 – 31/10/2026</span>
+            </p>
+
+            <div class="report-stats">
+                <div class="summary-card is-wine">
+                    <span class="label">Total efectivamente gozado</span>
+                    <strong class="value" th:text="|${fmt.dias(reporte.totalGozado)} ${reporte.totalGozado == 1 ? 'día' : 'días'}|">32 días</strong>
+                    <span class="foot" th:text="${reporte.notaTotal}">Del 1 al 27 de octubre de 2026</span>
+                </div>
+                <div class="summary-card">
+                    <span class="label">Personas con goce</span>
+                    <strong class="value" th:text="${reporte.personas}">5</strong>
+                    <span class="foot" th:text="${reporte.notaPersonas}">5 registros en el periodo</span>
+                </div>
+                <div class="summary-card">
+                    <span class="label">Empresas</span>
+                    <strong class="value" th:text="${reporte.empresas}">2</strong>
+                    <span class="foot" th:text="${reporte.notaEmpresas}">- y Empresa Costa</span>
+                </div>
+            </div>
+
+            <section class="card chart">
+                <div class="section-card-head" style="padding:0;border:0;background:none">
+                    <div>
+                        <h2 th:text="${tipo == 'PERSONA' ? 'Días gozados por persona' : 'Días gozados por empresa'}">Días gozados por empresa</h2>
+                        <p class="card-sub" th:text="${reporte.periodoTexto} + ' · días contabilizados al ' + ${fmt.fecha(fechaHoy)}">
+                            Octubre 2026 · días contabilizados al 27/10/2026
+                        </p>
+                    </div>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(reporte.porEmpresa)}">
+                    <div class="bar-row" th:each="f : ${reporte.porEmpresa}">
+                        <span class="name" th:text="${f.nombre}">-</span>
+                        <span class="track">
+                            <span class="fill"
+                                  th:style="|width:${maxDias != null and maxDias > 0 ? (f.dias * 100 / maxDias) : 0}%|"
+                                  th:title="|${f.nombre}: ${fmt.dias(f.dias)} ${f.dias == 1 ? 'día' : 'días'}|"></span>
+                        </span>
+                        <span class="value" th:text="|${fmt.dias(f.dias)} ${f.dias == 1 ? 'día' : 'días'}|">22 días</span>
+                    </div>
+                    <div class="axis">
+                        <span th:each="t : ${ticks}" th:text="${t == techo ? fmt.dias(t) + ' días' : fmt.dias(t)}">0</span>
+                    </div>
+                </div>
+                <div class="empty-state" th:if="${#lists.isEmpty(reporte.porEmpresa)}">
+                    <svg fill="none"><use href="#i-chart"/></svg>
+                    <p>No hay días gozados para los filtros seleccionados.</p>
+                </div>
+            </section>
+
+            <section class="card" style="margin-top:16px">
+                <div class="section-card-head">
+                    <div>
+                        <h2>Detalle por persona</h2>
+                    </div>
+                    <span class="meta" th:text="|${#lists.size(reporte.detalle)} ${#lists.size(reporte.detalle) == 1 ? 'registro' : 'registros'}|">5 registros</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="table report-table" id="reportTable">
+                        <thead>
+                        <tr>
+                            <th>Colaborador</th>
+                            <th>Empresa</th>
+                            <th>Fechas del registro</th>
+                            <th class="num">Días gozados</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="f : ${reporte.detalle}">
+                            <td>
+                                <strong th:text="${f.nombre}">Mariana López</strong>
+                            </td>
+                            <td th:text="${f.empresa}">-</td>
+                            <td>
+                                <span th:text="${f.fechas}">15/10/2026 – 31/10/2026</span>
+                                <span class="doc-range" style="display:block" th:text="${f.estado}">En curso</span>
+                            </td>
+                            <td class="num" th:text="${fmt.dias(f.dias)}">13</td>
+                        </tr>
+                        <tr class="report-total-row" th:if="${!#lists.isEmpty(reporte.detalle)}">
+                            <td colspan="3">Total efectivamente gozado</td>
+                            <td class="num" th:text="|${fmt.dias(reporte.totalGozado)} ${reporte.totalGozado == 1 ? 'día' : 'días'}|">32 días</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty-state" th:if="${#lists.isEmpty(reporte.detalle)}">
+                        <svg fill="none"><use href="#i-calendar"/></svg>
+                        <p>No se encontraron registros para los filtros seleccionados.</p>
+                    </div>
+                </div>
+            </section>
+
+            <div class="alert alert-info" style="margin-top:16px">
+                <svg fill="none"><use href="#i-info"/></svg>
+                <div>
+                    <strong>Solo días efectivamente gozados</strong>
+                    <p>No se suman solicitudes futuras ni registros anulados. Si un registro cruza meses, solo se
+                        cuentan los días gozados dentro del periodo y hasta la fecha de corte.</p>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:inline="javascript">
+/*<![CDATA[*/
+window.SERVER_COLABORADORES = /*[[${colaboradores}]]*/ [];
+/*]]>*/
+</script>
+<script th:src="@{/js/xlsx.full.min.js}"></script>
+<script th:src="@{/js/reportes.js?v=6}" defer></script>
+</body>
+</html>

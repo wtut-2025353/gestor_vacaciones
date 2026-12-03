@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Eliminar permanentemente')}"></head>
+<body data-page="modal">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="modal-backdrop">
+    <div th:replace="~{fragments/modales :: eliminarPaso1(${emp})}"></div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

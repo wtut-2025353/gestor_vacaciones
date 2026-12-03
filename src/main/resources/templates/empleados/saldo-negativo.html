@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Saldo negativo')}"></head>
+<body data-page="saldo-negativo">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('empleados')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb">
+                <a th:href="@{/empleados}">Empleados</a> /
+                <a th:href="@{/empleados/{id}(id=${emp.id})}" th:text="${emp.nombre}">-</a> /
+                Saldo negativo
+            </p>
+
+            <div class="page-head">
+                <div>
+                    <h1 th:text="${emp.nombre}">-</h1>
+                    <p class="sub">
+                        <span th:text="${emp.puesto}">Recepcionista</span> ·
+                        <span th:text="${emp.departamento}">Recepción</span> ·
+                        Ingreso: <span th:text="${fmt.fecha(emp.ingreso)}">15/03/2024</span>
+                    </p>
+                    <div class="badge-line">
+                        <span class="status status-error">Estado de ejemplo · saldo negativo</span>
+                    </div>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-secondary" th:href="@{/empleados/{id}(id=${emp.id})}">
+                        <svg fill="none"><use href="#i-arrow-left"/></svg>Volver a la ficha
+                    </a>
+                    <button type="button" class="btn btn-secondary" data-export="pdf">
+                        <svg fill="none"><use href="#i-download"/></svg>Exportar PDF
+                    </button>
+                </div>
+            </div>
+
+            <div class="alert alert-error mb-16">
+                <svg fill="none"><use href="#i-alert-circle"/></svg>
+                <div>
+                    <strong>Ejemplo de estado: la solicitud excede el saldo</strong>
+                    <p>El banco incluye los periodos acreditados y puede quedar en negativo, sin límite inferior. Si se
+                        agotan los días, el siguiente periodo se abre anticipadamente con Otorgados: 0. En su aniversario
+                        real, la acreditación compensa automáticamente el negativo.</p>
+                </div>
+            </div>
+
+            <div class="summary-cards" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+                <article class="summary-card">
+                    <span class="label">Días disponibles hoy</span>
+                    <p class="value"><span th:text="${fmt.dias(disponible)}">17</span> días</p>
+                    <p class="foot">Banco acumulado de periodos acreditados</p>
+                </article>
+                <article class="summary-card">
+                    <span class="label">Días solicitados</span>
+                    <p class="value"><span th:text="${fmt.dias(dias)}">24</span> días</p>
+                    <p class="foot">Rango inclusive del <span th:text="${fmt.fecha(inicio)}">01/12/2026</span> al
+                        <span th:text="${fmt.fecha(fin)}">24/12/2026</span></p>
+                </article>
+                <article class="summary-card is-negative">
+                    <span class="label">Saldo después de la solicitud</span>
+                    <p class="value"><span th:text="${fmt.dias(proyectado)}">-7</span> días</p>
+                    <p class="foot">Excedente de <span th:text="${fmt.dias(excedente)}">7</span> días · sin límite inferior</p>
+                </article>
+            </div>
+
+            <section class="card">
+                <div class="section-card-head">
+                    <h2>Registrar vacaciones</h2>
+                    <span class="meta">Los campos * son obligatorios</span>
+                </div>
+                <div class="section-card-body">
+                    <form id="saldoNegativoForm" th:attr="data-id=${emp.id}">
+                        <div class="form-grid three">
+                            <div class="field">
+                                <label for="inicio">Fecha de inicio *</label>
+                                <input class="input" id="inicio" type="date" th:value="${inicio}" required>
+                            </div>
+                            <div class="field">
+                                <label for="fin">Fecha de fin *</label>
+                                <input class="input" id="fin" type="date" th:value="${fin}" required>
+                            </div>
+                            <div class="field">
+                                <label for="dias">Días a descontar *</label>
+                                <input class="input" id="dias" type="number" step="0.5" min="0.5" th:value="${dias}" required>
+                            </div>
+                        </div>
+                        <p class="hint-stack">Rango inclusive · los días se calculan automáticamente, pero pueden
+                            corregirse manualmente.</p>
+
+                        <div class="alert alert-error mt-12">
+                            <svg fill="none"><use href="#i-alert-triangle"/></svg>
+                            <div>
+                                <strong>La solicitud excede el saldo disponible por
+                                    <span th:text="${fmt.dias(excedente)}">7</span> días</strong>
+                                <p>Antes de registrar se pedirá confirmación del saldo negativo. El banco puede quedar en
+                                    negativo sin límite inferior.</p>
+                            </div>
+                        </div>
+
+                        <div class="fifo-box">
+                            <h3>Distribución FIFO</h3>
+                            <p class="fifo-lead">Primero se consume el saldo del periodo más antiguo.</p>
+                            <table class="fifo-table">
+                                <thead>
+                                <tr>
+                                    <th>Periodo de origen · acreditación</th>
+                                    <th>Acreditados</th>
+                                    <th>Gozados</th>
+                                    <th>Pendientes antes</th>
+                                    <th>Consumidos</th>
+                                    <th>Saldo después</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr>
+                                    <td>2024–2025 · <span class="muted">15/03/2025</span></td>
+                                    <td class="num">15</td>
+                                    <td class="num">13</td>
+                                    <td class="num">2</td>
+                                    <td class="num">2</td>
+                                    <td class="num">0</td>
+                                </tr>
+                                <tr>
+                                    <td>2025–2026 · <span class="muted">15/03/2026</span></td>
+                                    <td class="num">15</td>
+                                    <td class="num">0</td>
+                                    <td class="num">15</td>
+                                    <td class="num">15</td>
+                                    <td class="num">0</td>
+                                </tr>
+                                <tr>
+                                    <td>2026–2027 · <b>anticipado</b></td>
+                                    <td class="num">0</td>
+                                    <td class="num">0</td>
+                                    <td class="num">0</td>
+                                    <td class="num" th:text="${fmt.dias(excedente)}">7</td>
+                                    <td class="num error-text strong" th:text="${fmt.dias(proyectado)}">-7</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <div class="fifo-total">
+                                <span th:text="'Solicitados: ' + ${fmt.dias(dias)} + ' días'">Solicitados: 24 días</span>
+                                <span th:text="'Saldo final: ' + ${fmt.dias(proyectado)} + ' días'">Saldo final: -7 días</span>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <a class="btn btn-secondary left" th:href="@{/empleados/{id}(id=${emp.id})}">Cancelar</a>
+                            <button type="submit" class="btn btn-primary" id="btnConfirmar">
+                                <svg fill="none"><use href="#i-file-check"/></svg>Registrar y crear comprobante
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card mt-16">
+                <div class="section-card-head">
+                    <h2>Próximo aniversario</h2>
+                    <span class="meta">La acreditación compensa el saldo negativo</span>
+                </div>
+                <div class="section-card-body">
+                    <p class="card-sub" style="padding:0">
+                        <b th:text="${fmt.fecha(emp.ingreso.plusYears(3))}">15/03/2027</b> ·
+                        <span th:text="'+' + emp.reglaBase + ' días'">+15 días</span> · Periodo 2026–2027
+                    </p>
+                    <p class="hint mt-8">Al acreditarse los 15 días, el saldo de
+                        <span th:text="${fmt.dias(proyectado)}">-7</span> se compensa y quedan
+                        <span th:text="${fmt.dias(emp.reglaBase + proyectado)}">8</span> días disponibles.</p>
+                </div>
+            </section>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<div class="overlay" id="modalSaldo" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal" th:replace="~{fragments/modales :: registrarSaldo(${emp}, ${fmt.fecha(inicio)}, ${fmt.fecha(fin)}, ${dias}, ${proyectado})}"></div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:src="@{/js/saldo-negativo.js}" defer></script>
+</body>
+</html>

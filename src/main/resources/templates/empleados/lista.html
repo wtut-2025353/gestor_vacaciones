@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Empleados')}"></head>
+<body data-page="empleados">
+<div th:replace="~{fragments/layout :: sprite}"></div>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('empleados')}"></aside>
+    <main>
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="page">
+            <p class="breadcrumb"><a th:href="@{/dashboard}">Directorio</a> / Empleados</p>
+
+            <div class="page-head">
+                <div>
+                    <h1>El saldo de cada persona</h1>
+                    <p class="sub">Consulta el banco de vacaciones y accede al expediente de cada colaborador.</p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-secondary"
+                       th:href="@{/empleados/exportar(q=${q}, estado=${estadoFiltro}, empresa=${empresaFiltro}, departamento=${departamentoFiltro}, saldo=${saldoFiltro})}">
+                        <svg fill="none"><use href="#i-download"/></svg>Exportar saldos (Excel)
+                    </a>
+                </div>
+            </div>
+
+            <form class="card filters" th:action="@{/empleados}" method="get">
+                <div class="filters-row filters-row-emp-1">
+                    <div class="field" style="position: relative;">
+                        <label for="q">Nombre del colaborador</label>
+                        <div class="emp-search-wrapper" style="position: relative;">
+                            <div class="emp-search-input-box" style="position: relative; display: flex; align-items: center;">
+                                <svg fill="none" style="position: absolute; left: 10px; width: 14px; height: 14px; color: var(--muted); pointer-events: none;"><use href="#i-search"/></svg>
+                                <input class="input" id="q" name="q" type="text" th:value="${q}"
+                                       placeholder="Buscar por nombre del colaborador..." style="width: 100%; padding-left: 30px; padding-right: 30px;" autocomplete="off">
+                                <button type="button" id="clearEmpSearchBtn" class="emp-search-clear" style="position: absolute; right: 8px; border: none; background: none; color: var(--muted); cursor: pointer; display: none; padding: 4px;" title="Limpiar búsqueda">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div id="empSearchResults" class="emp-search-dropdown" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); max-height: 250px; overflow-y: auto; z-index: 1000;"></div>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="empresa">Empresa</label>
+                        <select class="select" id="empresa" name="empresa">
+                            <option value="TODAS">Todas las empresas</option>
+                            <option th:each="e : ${empresas}" th:value="${e.nombre}" th:text="${e.nombre}"
+                                    th:selected="${empresaFiltro == e.nombre}">-</option>
+                        </select>
+                    </div>
+            <div class="field depto-combo-field" style="position:relative;">
+                <label for="deptoInput">Departamento</label>
+                <input type="hidden" id="departamento" name="departamento" th:value="${departamentoFiltro != null and departamentoFiltro != 'TODOS' ? departamentoFiltro : ''}">
+                <div class="depto-combo-wrapper">
+                    <div class="depto-combo-input-box">
+                        <svg fill="none" width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="depto-combo-icon"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        <input type="text" id="deptoInput" class="input depto-combo-input"
+                                autocomplete="off" spellcheck="false"
+                                placeholder="Todos los departamentos"
+                                th:value="${departamentoFiltro != null and departamentoFiltro != 'TODOS' ? departamentoFiltro : ''}">
+                        <button type="button" id="deptoClearBtn" class="depto-combo-clear" title="Limpiar" style="display:none;">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                    <div id="deptoDropdown" class="depto-combo-dropdown" style="display:none;">
+                        <div class="depto-combo-option depto-opt-all" data-value="">Todos los departamentos</div>
+                        <!-- Opciones generadas por JS -->
+                    </div>
+                </div>
+                <!-- Datos iniciales para el buscador -->
+                <script th:inline="javascript">
+                    /*<![CDATA[*/
+                    window.DEPTOS_LIST = /*[[${departamentos}]]*/ [];
+                    /*]]>*/
+                </script>
+                    </div>
+                </div>
+                <div class="filters-row filters-row-emp-2">
+                    <div class="field estado-field">
+                        <label>Estado</label>
+                        <div class="estado-radio-group">
+                            <label class="radio-card" th:classappend="${estadoFiltro == 'ACTIVO'} ? ' selected'">
+                                <input type="radio" name="estado" value="ACTIVO"
+                                       th:checked="${estadoFiltro == 'ACTIVO'}">
+                                <span><strong>Activo</strong></span>
+                            </label>
+                            <label class="radio-card" th:classappend="${estadoFiltro == 'BAJA' or estadoFiltro == 'DADO_DE_BAJA'} ? ' selected'">
+                                <input type="radio" name="estado" value="BAJA"
+                                       th:checked="${estadoFiltro == 'BAJA' or estadoFiltro == 'DADO_DE_BAJA'}">
+                                <span><strong>Dado de baja</strong></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="saldo">Saldo de vacaciones</label>
+                        <select class="select" id="saldo" name="saldo">
+                            <option value="TODOS" th:selected="${saldoFiltro == 'TODOS'}">Todos los saldos</option>
+                            <option value="POSITIVO" th:selected="${saldoFiltro == 'POSITIVO'}">Saldo positivo (+)</option>
+                            <option value="NEGATIVO" th:selected="${saldoFiltro == 'NEGATIVO'}">Saldo negativo (−)</option>
+                        </select>
+                    </div>
+                    <div class="filters-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <svg fill="none"><use href="#i-search"/></svg>Buscar
+                        </button>
+                        <a class="btn btn-secondary" th:href="@{/empleados}">Limpiar</a>
+                    </div>
+                </div>
+    
+            </form>
+
+            <section class="card mt-16">
+                <div class="table-card-head">
+                    <h2>Plantilla activa</h2>
+                    <span class="count" th:text="${totalActivos} + ' colaboradores'">128 colaboradores</span>
+                </div>
+
+                <div class="alert alert-error directory-note" th:if="${ejemploNegativo}">
+                    <svg fill="none"><use href="#i-alert-circle"/></svg>
+                    <div>
+                        <strong>Estado de ejemplo: saldo negativo</strong>
+                        <p>El banco incluye los periodos acreditados y puede quedar en negativo, sin límite inferior.
+                            Esta vista muestra el estado de un colaborador con saldo negativo.</p>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>Colaborador / código</th>
+                            <th>Empresa</th>
+                            <th>Departamento</th>
+                            <th>Ingreso</th>
+                            <th>Disponibles del periodo no cerrado</th>
+                            <th>Acumulado total en su historial laboral</th>
+                            <th class="actions-cell">Expediente</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="fila, i : ${filas}">
+                            <td>
+                                <div class="cell-person">
+                                    <span>
+                                        <strong th:text="${fila.empleado.nombre}">-</strong>
+                                        <span class="badge badge-error" th:if="${fila.empleado.isBaja()}" style="margin-left: 6px; font-size: 10px;">Dado de baja</span>
+                                    </span>
+                                </div>
+                            </td>
+                            <td th:text="${fila.empleado.empresa}">-</td>
+                            <td th:text="${fila.empleado.departamento}">Recepción</td>
+                            <td th:text="${fmt.fecha(fila.empleado.ingreso)}">15/03/2024</td>
+                            <td class="num">
+                                <span th:if="${ejemploNegativo and fila.empleado.id == 1}" class="error-text strong">-7 días</span>
+                                <span th:unless="${ejemploNegativo and fila.empleado.id == 1}"
+                                      th:text="${fmt.dias(fila.saldo.disponiblePeriodoNoCerrado)} + ' días'">2 días</span>
+                            </td>
+                            <td class="num">
+                                <span th:if="${ejemploNegativo and fila.empleado.id == 1}" class="error-text strong">-7 días</span>
+                                <span th:unless="${ejemploNegativo and fila.empleado.id == 1}"
+                                      th:text="${fmt.dias(fila.saldo.acumuladoTotal)} + ' días'">17 días</span>
+                            </td>
+                            <td class="actions-cell">
+                                <a class="link-arrow" th:href="@{/empleados/{id}(id=${fila.empleado.id})}">Ver ficha →</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(filas)}">
+                            <td colspan="7" class="empty-state">
+                                <svg fill="none"><use href="#i-search"/></svg>
+                                No se encontraron colaboradores con los filtros aplicados.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-info history-note" th:unless="${ejemploNegativo}">
+                    <svg fill="none"><use href="#i-info"/></svg>
+                    <div>
+                        <strong>Acceso al historial de estados</strong>
+                        <p>Al cambiar el filtro a Dado de baja o Inactivo, podrás consultar el historial de empleados
+                            fuera de plantilla activa sin modificar la plantilla actual.</p>
+                    </div>
+                </div>
+
+                <div class="table-foot">
+                    <span>Mostrando <span th:text="${pagina.desde}">1</span>–<span th:text="${pagina.hasta}">8</span>
+                        de <span th:text="${pagina.total}">128</span> colaboradores</span>
+                    <div class="pagination">
+                        <a th:classappend="${!pagina.tieneAnterior} ? ' disabled'"
+                           th:href="@{/empleados(q=${q}, estado=${estadoFiltro}, empresa=${empresaFiltro}, departamento=${departamentoFiltro}, saldo=${saldoFiltro}, page=${pagina.page - 1})}">Anterior</a>
+                        <span class="current" th:text="${pagina.numeroPagina}">1</span>
+                        <a th:classappend="${!pagina.tieneSiguiente} ? ' disabled'"
+                           th:href="@{/empleados(q=${q}, estado=${estadoFiltro}, empresa=${empresaFiltro}, departamento=${departamentoFiltro}, saldo=${saldoFiltro}, page=${pagina.page + 1})}">Siguiente →</a>
+                    </div>
+                </div>
+            </section>
+
+            <div class="card card-pad bank-note">
+                <div class="alert alert-info" th:unless="${ejemploNegativo}" style="background:var(--soft);padding:0">
+                    <svg fill="none"><use href="#i-info"/></svg>
+                    <div>
+                        <strong>El disponible es el banco acumulado no utilizado</strong>
+                        <p>Incluye todos los periodos ya acreditados, sin límite ni reinicio. El periodo vigente no
+                            genera saldo hasta el próximo aniversario. Los registros descuentan por FIFO.</p>
+                    </div>
+                </div>
+                <div class="alert alert-info" th:if="${ejemploNegativo}" style="background:var(--soft);padding:0">
+                    <svg fill="none"><use href="#i-info"/></svg>
+                    <div>
+                        <strong>Saldo negativo sin límite inferior</strong>
+                        <p>El banco incluye los periodos acreditados y puede quedar en negativo, sin límite inferior.
+                            Si se agotan los días, el siguiente periodo se abre anticipadamente con Otorgados: 0. En su
+                            aniversario real, la acreditación compensa automáticamente el negativo.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: pie}"></footer>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    var radios = document.querySelectorAll(".estado-radio-group input[type='radio']");
+    var form = document.querySelector(".filters");
+
+    radios.forEach(function(radio) {
+        radio.addEventListener("change", function() {
+            // Actualizar clase selected en las labels
+            document.querySelectorAll(".estado-radio-group .radio-card").forEach(function(card) {
+                card.classList.remove("selected");
+            });
+            radio.closest(".radio-card").classList.add("selected");
+            if (form) form.submit();
+        });
+    });
+});
+</script>
+<script th:inline="javascript">
+/*<![CDATA[*/
+window.SERVER_COLABORADORES = /*[[${colaboradores}]]*/ [];
+/*]]>*/
+document.addEventListener("DOMContentLoaded", function() {
+    var esc = window.Vac.escapeHtml;
+    var searchInput = document.getElementById("q");
+    var resultsBox = document.getElementById("empSearchResults");
+    var clearBtn = document.getElementById("clearEmpSearchBtn");
+    var list = window.SERVER_COLABORADORES || [];
+    if (!searchInput || !resultsBox) return;
+
+    function normalizar(str) {
+        return (str || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+    }
+
+    function resaltarCoincidencias(textoOriginal, busqueda) {
+        if (!textoOriginal || !busqueda) return esc(textoOriginal || "");
+        var str = textoOriginal + "";
+        var qTokens = normalizar(busqueda).trim().split(/\s+/).filter(Boolean);
+        if (qTokens.length === 0) return esc(str);
+
+        var normStr = normalizar(str);
+        var intervals = [];
+
+        qTokens.forEach(function(token) {
+            var pos = 0;
+            while (pos < normStr.length) {
+                var idx = normStr.indexOf(token, pos);
+                if (idx === -1) break;
+                intervals.push([idx, idx + token.length]);
+                pos = idx + token.length;
+            }
+        });
+
+        if (intervals.length === 0) return esc(str);
+
+        intervals.sort(function(a, b) { return a[0] - b[0]; });
+        var merged = [intervals[0]];
+        for (var i = 1; i < intervals.length; i++) {
+            var last = merged[merged.length - 1];
+            var curr = intervals[i];
+            if (curr[0] <= last[1]) {
+                last[1] = Math.max(last[1], curr[1]);
+            } else {
+                merged.push(curr);
+            }
+        }
+
+        var result = "";
+        var lastIdx = 0;
+        merged.forEach(function(interval) {
+            result += esc(str.substring(lastIdx, interval[0]));
+            result += '<mark class="search-highlight">' + esc(str.substring(interval[0], interval[1])) + '</mark>';
+            lastIdx = interval[1];
+        });
+        result += esc(str.substring(lastIdx));
+        return result;
+    }
+
+    if (clearBtn) {
+        if (searchInput.value) clearBtn.style.display = "flex";
+        clearBtn.addEventListener("click", function(e) {
+            e.preventDefault();
+            searchInput.value = "";
+            clearBtn.style.display = "none";
+            resultsBox.style.display = "none";
+            searchInput.focus();
+        });
+    }
+
+    function renderMatches(val) {
+        var rawQ = (val || "").trim();
+        var qNorm = normalizar(rawQ);
+        if (!qNorm) {
+            resultsBox.style.display = "none";
+            return;
+        }
+        var tokens = qNorm.split(/\s+/).filter(Boolean);
+
+        var matches = list.filter(function(e) {
+            var haystack = (e.nombre || "") + " " +
+                (e.departamento || "") + " " +
+                (e.empresa || "") + " " +
+                (e.puesto || "");
+            if (window.Vac && typeof window.Vac.coincideBusqueda === "function") {
+                return window.Vac.coincideBusqueda(haystack, rawQ);
+            }
+            var norm = normalizar(haystack);
+            return tokens.every(function(t) { return norm.indexOf(t) !== -1; });
+        }).slice(0, 10);
+
+        if (matches.length === 0) {
+            resultsBox.innerHTML = '<div class="emp-search-empty">No se encontraron colaboradores coincidentes</div>';
+        } else {
+            resultsBox.innerHTML = matches.map(function(emp) {
+                var initials = (emp.nombre || "E").split(" ").filter(Boolean).slice(0, 2).map(function(w) { return w[0].toUpperCase(); }).join("");
+                var nombreResaltado    = resaltarCoincidencias(emp.nombre, rawQ);
+                var deptoResaltado     = resaltarCoincidencias(emp.departamento || '—', rawQ);
+                var empresaResaltada   = resaltarCoincidencias(emp.empresa || '—', rawQ);
+
+                // Mostrar puesto solo cuando es el campo que hizo coincidir
+                var puestoHtml = "";
+                if (emp.puesto) {
+                    var puestoNorm = normalizar(emp.puesto);
+                    var matchaPuesto = tokens.some(function(t) { return puestoNorm.indexOf(t) !== -1; });
+                    if (matchaPuesto) {
+                        var puestoResaltado = resaltarCoincidencias(emp.puesto, rawQ);
+                        puestoHtml = '<div class="emp-search-puesto">' + puestoResaltado + '</div>';
+                    }
+                }
+
+                return '<div class="emp-search-item" data-nombre="' + esc(emp.nombre) + '">' +
+                    '<div class="emp-search-avatar">' + esc(initials) + '</div>' +
+                    '<div class="emp-search-info">' +
+                        '<div class="emp-search-name">' + nombreResaltado + '</div>' +
+                        '<div class="emp-search-meta">' + deptoResaltado + ' · ' + empresaResaltada + '</div>' +
+                        puestoHtml +
+                    '</div>' +
+                '</div>';
+            }).join("");
+
+            resultsBox.querySelectorAll(".emp-search-item").forEach(function(item) {
+                item.addEventListener("mousedown", function(e) {
+                    e.preventDefault();
+                    searchInput.value = item.getAttribute("data-nombre");
+                    resultsBox.style.display = "none";
+                    if (clearBtn) clearBtn.style.display = "flex";
+                    searchInput.closest("form").submit();
+                });
+            });
+        }
+        resultsBox.style.display = "block";
+    }
+
+    searchInput.addEventListener("input", function() {
+        if (clearBtn) clearBtn.style.display = searchInput.value ? "flex" : "none";
+        renderMatches(searchInput.value);
+    });
+
+    searchInput.addEventListener("focus", function() {
+        if (searchInput.value) renderMatches(searchInput.value);
+    });
+
+    // Navegación con teclado en el buscador de nombre
+    searchInput.addEventListener("keydown", function(e) {
+        var isOpen = resultsBox.style.display !== "none";
+        var items  = resultsBox.querySelectorAll(".emp-search-item");
+
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (!isOpen || items.length === 0) return;
+            var cur = resultsBox.querySelector(".emp-search-item.kb-focus");
+            var idx = Array.from(items).indexOf(cur);
+            if (cur) cur.classList.remove("kb-focus");
+            // Primera vez: idx es -1, next = items[0] ✓
+            var next = items[idx + 1] !== undefined ? items[idx + 1] : items[0];
+            if (next) { next.classList.add("kb-focus"); next.scrollIntoView({ block: "nearest" }); }
+
+        } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!isOpen || items.length === 0) return;
+            var cur = resultsBox.querySelector(".emp-search-item.kb-focus");
+            var idx = Array.from(items).indexOf(cur);
+            if (cur) cur.classList.remove("kb-focus");
+            var prev = idx > 0 ? items[idx - 1] : items[items.length - 1];
+            if (prev) { prev.classList.add("kb-focus"); prev.scrollIntoView({ block: "nearest" }); }
+
+        } else if (e.key === "Enter") {
+            var cur = resultsBox.querySelector(".emp-search-item.kb-focus");
+            if (cur) {
+                e.preventDefault();
+                cur.dispatchEvent(new MouseEvent("mousedown"));
+            }
+            // Si no hay kb-focus, el Enter envía el formulario normalmente
+
+        } else if (e.key === "Escape") {
+            resultsBox.style.display = "none";
+            resultsBox.querySelectorAll(".emp-search-item.kb-focus").forEach(function(el) { el.classList.remove("kb-focus"); });
+        }
+    });
+
+    document.addEventListener("click", function(e) {
+        if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+            resultsBox.style.display = "none";
+        }
+    });
+});
+</script>
+
+<script>
+/* ── Departamento combobox buscable ── */
+(function() {
+    function esc(value) {
+        return String(value === undefined || value === null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+    var deptos = window.DEPTOS_LIST || [];
+    var input   = document.getElementById("deptoInput");
+    var hidden  = document.getElementById("departamento");
+    var dropdown = document.getElementById("deptoDropdown");
+    var clearBtn = document.getElementById("deptoClearBtn");
+    if (!input || !dropdown) return;
+
+    function normalizar(s) {
+        return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+
+    function resaltar(texto, q) {
+        var original = String(texto == null ? "" : texto);
+        if (!q) return esc(original);
+        var tokens = normalizar(q).split(/\s+/).filter(Boolean);
+        var normOriginal = normalizar(original);
+        var intervals = [];
+        tokens.forEach(function(tok) {
+            var pos = 0;
+            while (pos < normOriginal.length) {
+                var idx = normOriginal.indexOf(tok, pos);
+                if (idx === -1) break;
+                intervals.push([idx, idx + tok.length]);
+                pos = idx + tok.length;
+            }
+        });
+        if (intervals.length === 0) return esc(original);
+        intervals.sort(function(a, b) { return a[0] - b[0]; });
+        var merged = [intervals[0]];
+        for (var i = 1; i < intervals.length; i++) {
+            var last = merged[merged.length - 1];
+            var curr = intervals[i];
+            if (curr[0] <= last[1]) {
+                last[1] = Math.max(last[1], curr[1]);
+            } else {
+                merged.push(curr);
+            }
+        }
+        var result = "";
+        var lastIdx = 0;
+        merged.forEach(function(interval) {
+            result += esc(original.substring(lastIdx, interval[0]));
+            result += "<mark class='search-highlight'>" + esc(original.substring(interval[0], interval[1])) + "</mark>";
+            lastIdx = interval[1];
+        });
+        result += esc(original.substring(lastIdx));
+        return result;
+    }
+
+    function renderOpts(q) {
+        dropdown.innerHTML = "";
+        // "Todos" option always first
+        var allOpt = document.createElement("div");
+        allOpt.className = "depto-combo-option depto-opt-all";
+        allOpt.dataset.value = "";
+        allOpt.textContent = "Todos los departamentos";
+        if (!hidden.value) allOpt.classList.add("selected");
+        allOpt.addEventListener("mousedown", function(e) {
+            e.preventDefault();
+            selectDepto("", "");
+        });
+        dropdown.appendChild(allOpt);
+
+        var filtered = q
+            ? deptos.filter(function(d) { return normalizar(d).indexOf(normalizar(q)) !== -1; })
+            : deptos;
+
+        if (filtered.length === 0) {
+            var empty = document.createElement("div");
+            empty.className = "depto-combo-empty";
+            empty.textContent = "Sin resultados";
+            dropdown.appendChild(empty);
+        }
+
+        filtered.forEach(function(d) {
+            var opt = document.createElement("div");
+            opt.className = "depto-combo-option";
+            if (hidden.value === d) opt.classList.add("selected");
+            opt.dataset.value = d;
+            opt.innerHTML = resaltar(d, q);
+            opt.addEventListener("mousedown", function(e) {
+                e.preventDefault();
+                selectDepto(d, d);
+            });
+            dropdown.appendChild(opt);
+        });
+    }
+
+    function selectDepto(value, label) {
+        hidden.value = value;
+        input.value = label;
+        closeDropdown();
+        clearBtn.style.display = value ? "flex" : "none";
+    }
+
+    function openDropdown() {
+        renderOpts(input.value);
+        dropdown.style.display = "block";
+    }
+
+    function closeDropdown() {
+        dropdown.style.display = "none";
+    }
+
+    // Sync clear button on load
+    clearBtn.style.display = hidden.value ? "flex" : "none";
+
+    input.addEventListener("focus", function() { openDropdown(); });
+    input.addEventListener("input", function() {
+        hidden.value = ""; // reset selection while typing
+        clearBtn.style.display = input.value ? "flex" : "none";
+        renderOpts(input.value);
+        dropdown.style.display = "block";
+    });
+
+    // Keyboard navigation
+    input.addEventListener("keydown", function(e) {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter" && e.key !== "Escape") return;
+
+        var isOpen = dropdown.style.display !== "none";
+
+        if (e.key === "Escape") {
+            e.preventDefault();
+            input.value = hidden.value || "";
+            dropdown.querySelectorAll(".kb-focus").forEach(function(el) { el.classList.remove("kb-focus"); });
+            closeDropdown();
+            return;
+        }
+
+        if (e.key === "Enter") {
+            var cur = dropdown.querySelector(".depto-combo-option.kb-focus");
+            if (cur) { e.preventDefault(); cur.dispatchEvent(new MouseEvent("mousedown")); }
+            return;
+        }
+
+        // ArrowDown / ArrowUp
+        e.preventDefault();
+        if (!isOpen) openDropdown();
+
+        // Opciones navegables: todas excepto "Todos" (depto-opt-all) si hay texto buscado
+        // Siempre incluimos todas para no confundir, pero empezamos desde la primera real
+        var allOpts = Array.from(dropdown.querySelectorAll(".depto-combo-option"));
+        // Para ↓ desde inicio, saltamos la opción "Todos" e iniciamos en la primera real
+        var realOpts = allOpts.filter(function(o) { return !o.classList.contains("depto-opt-all"); });
+        var navOpts  = realOpts.length > 0 ? realOpts : allOpts;
+
+        var cur = dropdown.querySelector(".depto-combo-option.kb-focus");
+        var idx = navOpts.indexOf(cur);
+
+        if (cur) cur.classList.remove("kb-focus");
+
+        var next;
+        if (e.key === "ArrowDown") {
+            // Si no hay foco o estaba en la última, va a la primera
+            next = idx < navOpts.length - 1 ? navOpts[idx + 1] : navOpts[0];
+        } else {
+            // ArrowUp: si no hay foco o estaba en la primera, va a la última
+            next = idx > 0 ? navOpts[idx - 1] : navOpts[navOpts.length - 1];
+        }
+        if (next) { next.classList.add("kb-focus"); next.scrollIntoView({ block: "nearest" }); }
+    });
+
+    clearBtn.addEventListener("click", function() {
+        selectDepto("", "");
+        input.focus();
+        openDropdown();
+    });
+
+    document.addEventListener("click", function(e) {
+        if (!input.contains(e.target) && !dropdown.contains(e.target) && !clearBtn.contains(e.target)) {
+            // If input text doesn't match a depto, restore hidden value label
+            if (hidden.value && input.value !== hidden.value) input.value = hidden.value;
+            if (!hidden.value && !deptos.includes(input.value)) input.value = "";
+            closeDropdown();
+        }
+    });
+})();
+</script>
+</body>
+</html>
