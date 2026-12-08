@@ -322,6 +322,8 @@ public class EmpleadoService {
         List<Periodo> todosPeriodos = obtenerPeriodos(empleadoId);
         List<Periodo> acreditados = todosPeriodos.stream().filter(p -> !p.futuro()).toList();
         List<RegistroVacacion> registros = obtenerRegistros(empleadoId);
+        Map<String, List<RegistroVacacion>> porPeriodo =
+                obtenerRegistrosPorPeriodo(empleadoId, todosPeriodos, registros);
 
         // Filtrar por rango de etiquetas si se especificó
         boolean filtrar = desdeEtiqueta != null && !desdeEtiqueta.isBlank()
@@ -487,9 +489,7 @@ public class EmpleadoService {
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(sec2Row, sec2Row, 0, 5));
 
             for (Periodo p : filtrados) {
-                List<RegistroVacacion> regsPeriodo = registros.stream()
-                        .filter(reg -> p.etiqueta().equals(reg.periodoOrigen()) && !reg.isAnulado())
-                        .toList();
+                List<RegistroVacacion> regsPeriodo = porPeriodo.getOrDefault(p.etiqueta(), List.of());
                 if (regsPeriodo.isEmpty()) continue;
 
                 r++;
